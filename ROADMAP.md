@@ -5,13 +5,19 @@ The order reflects technical dependencies. Milestones have no committed release 
 | Milestone | Work | Evidence needed to complete it |
 | --- | --- | --- |
 | 0 · Design studies | Compare layouts and construction styles | Twelve layouts in two styles, with a plan view and an offline viewer. Current baseline. |
-| 1 · Integration prototype | Inspect Procedural Parts v2.8.0.0, identify supported extension points, document local build setup and make one simple body | Load a part in KSP 1.12.5, attach above, below and to the side, launch and reload without losing connections |
+| 1 · Standalone prototype | Document the build and create a simple body with two axial nodes and one side node. Compare fixed and generated nodes. | Attach, resize, launch and reload on stock KSP 1.12.5 with only Procedural Hubs installed. Capture the first performance baseline and teardown counts. |
 | 2 · Editor geometry | Implement 0–16 side positions, symmetric and preset layouts, custom angles, diameter presets and Auto Fit | Reproduce the twelve layouts, reject overlap, preserve attached parts through resizing and undo |
 | 3 · Structural release | Add closed empty bodies and open trusses, external handles, end finishes, dry mass, cost and collision geometry | Pass the [game tests](docs/architecture/README.md#game-test-matrix), document limits and ship with original default materials |
 | 4 · Resources | Add tank and battery variants | Compare usable volume, resource amounts, dry mass and cost against documented reference parts. Test save and load. |
 | 5 · Crew access | Add pressure hulls, crew capacity and a static EVA exit | Demonstrate exit, re-entry and obstruction handling with a one-sided spacer. Check occupied seats when resizing. |
 
+## Performance at every milestone
+
+Use the [performance plan](docs/architecture/performance.md) from the first game build. Measure editor work, idle flight, scaling, repeated removal and scene transitions as each feature becomes available. Compare CPU, GPU and memory costs against the last accepted build. Resolve confirmed leaks before release.
+
 ## Optional work
+
+- Follow [ADR-0001](docs/architecture/ADR-0001-standalone-architecture.md). After the standalone baseline, test permitted texture packs with and without Procedural Parts. Verify that a missing integration leaves saved attachments intact.
 
 - Once a working prototype exists, ask Nertea / Post-Kerbin Mining Corporation about local texture and endcap references. Record the scope of any permission before shipping patches.
 - Test a single integrated docking port before attempting several on one part. Retain ordinary attachment points for separate docking parts.

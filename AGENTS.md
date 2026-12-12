@@ -15,6 +15,14 @@ Read [README.md](README.md), the [roadmap](ROADMAP.md) and the relevant [design]
 - Maintain a usable default appearance when optional mods are absent. Consult the [licensing matrix](docs/licensing/README.md) before adding references or files.
 - Keep KSP and Unity game binaries, local paths, saves and generated build output out of source control.
 
+## Standalone and performance requirements
+
+Follow [ADR-0001](docs/architecture/ADR-0001-standalone-architecture.md). The core must work on stock KSP 1.12.5. Keep optional mod types and dependencies outside the core and provide stock-compatible defaults.
+
+- For runtime changes, identify what triggers each update, who owns each resource and what releases it on replacement, cancellation, unload and destruction.
+- Avoid idle allocations, per-frame rebuilds and unbounded caches. Check managed and native memory, CPU time, physics cost and GPU load separately.
+- Apply the [performance test plan](docs/architecture/performance.md) to affected scenarios. Report before/after evidence and unmeasured items. Confirmed leaks block release. Add a regression case for each fix.
+
 ## Verification
 
 Run the checks supported by the changed files. There is currently no C# project or game test runner.
