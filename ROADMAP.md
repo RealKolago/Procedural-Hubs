@@ -11,6 +11,17 @@ The order reflects technical dependencies. Milestones have no committed release 
 | 4 · Resources | Add tank and battery variants | Compare usable volume, resource amounts, dry mass and cost against documented reference parts. Test save and load. |
 | 5 · Crew access | Add pressure hulls, crew capacity and a static EVA exit | Demonstrate exit, re-entry and obstruction handling with a one-sided spacer. Check occupied seats when resizing. |
 
+## Planned modules
+
+Both [module designs](docs/design/README.md#planned-modules) build on the structural baseline. Their release order is open.
+
+| Module | What players build | Acceptance checks |
+| --- | --- | --- |
+| Curved Junction | A bend with optional branches for spokes and bridges between rings | Check a curved T with an inward branch, an axial branch and both together. Verify mating planes, clearance and stable node IDs after resizing and reloading. |
+| Procedural Wheel | One part containing the rim, spokes and central hub | Verify a wheel with eight spokes and a rim alone. Check that the bore stays clear in the latter. Compare physics, CPU, GPU and memory costs with an equivalent segmented build. |
+
+Players assemble spacedocks from parts. A complete procedural spacedock is outside the current scope. Revisit pearlescent finishes and bioluminescent details later.
+
 ## Performance at every milestone
 
 Use the [performance plan](docs/architecture/performance.md) from the first game build. Measure editor work, idle flight, scaling, repeated removal and scene transitions as each feature becomes available. Compare CPU, GPU and memory costs against the last accepted build. Resolve confirmed leaks before release.
