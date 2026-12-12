@@ -55,3 +55,29 @@ These are proposed editor shortcuts. The 0.300 m Pico fit and 0.3125 m preset ar
 Download [viewer.html](viewer.html) and open it locally. Select a layout, switch styles and drag to rotate. Use **Top** to compare angles with Study 05. The EVA spacer keeps a closed inner body in both styles. Its truss reinforces the hull.
 
 The viewer generates a mesh in memory from the layout angles and an implicit surface. It illustrates the shape only. It does not simulate airtightness, loads, collision, attachment or gameplay. The static images and viewer use original geometry without third-party game textures.
+
+## Planned modules
+
+These designs extend the [roadmap](../../ROADMAP.md#planned-modules). The twelve viewer layouts stay unchanged.
+
+### Curved Junction
+
+Two end connections follow the tangents of a circular arc. Choose the bend angle and centreline radius. For a ring of N identical arcs, each turns through 360° / N. A curved T places a branch halfway along the arc, leaving the curve continuous through the junction.
+
+At the midpoint, choose any combination of the following directions, subject to clearance.
+
+| Branch direction | Typical use |
+| --- | --- |
+| Inward, towards the centre of curvature | Attach a spoke |
+| Outward, away from the centre | Extend the station |
+| Above or below the ring plane | Connect neighbouring rings along their common axis |
+
+A segment can carry both a spoke and a bridge. Keep each branch ID independent of which other branches are enabled. Check occupied nodes before changing the layout. Matching arc endpoints establish geometric fit only. Test physical closure of a segmented ring separately.
+
+### Procedural Wheel
+
+Generate the rim, evenly spaced spokes and central hub as one KSP part. The player chooses the ring diameter, spoke count and hub dimensions. With zero spokes and the hub disabled, the same part provides a clear ring for a player-built dock. Keep the opening clear in both the mesh and the colliders.
+
+Choose construction independently for rim, spokes and hub. For example, combine a windowed Organic Shell habitat rim, tubular spokes and an industrial hub. Support additional styles beyond the two in the viewer. Where the structure has room, allow a separate inner tube for utilities, crew transit or storage. Keep open trusses unobstructed by default.
+
+Expose attachment nodes for external modules, including axial connections on the hub and bridges on the rim. Internal spoke joints belong to the part geometry. Players choose how to connect wheels and what to build around them.
