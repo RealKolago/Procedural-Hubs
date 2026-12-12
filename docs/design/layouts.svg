@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920"><title>Study 05 | Radial layouts in plan view</title><rect width="100%" height="100%" fill="#f4f5f2"/>
+<g transform="translate(150 115)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">01 · Inline</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">No side ports</text></g>
+<g transform="translate(450 115)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-30.0" y="-98" width="60" height="41" rx="4" fill="white"/><rect x="-32.0" y="-104" width="64" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">02 · EVA spacer</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">Single EVA hatch</text></g>
+<g transform="translate(750 115)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(180)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">03 · Opposed</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">180° apart</text></g>
+<g transform="translate(1050 115)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(90)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">04 · Elbow</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">90° apart</text></g>
+<g transform="translate(150 420)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(90)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(270)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">05 · T-junction</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">0° / 90° / 270°</text></g>
+<g transform="translate(450 420)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(120)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(240)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">06 · Y-junction</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">120° apart</text></g>
+<g transform="translate(750 420)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(90)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(180)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(270)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">07 · Cross</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">90° apart</text></g>
+<g transform="translate(1050 420)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(72)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(144)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(216)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(288)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">08 · Pentagon</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">72° apart</text></g>
+<g transform="translate(150 725)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(60)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(120)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(180)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(240)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(300)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">09 · Hexagon</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">60° apart</text></g>
+<g transform="translate(450 725)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(45)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(90)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(135)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(180)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(225)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(270)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(315)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">10 · Octagon</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">45° apart</text></g>
+<g transform="translate(750 725)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(30)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(60)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(90)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(120)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(150)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(180)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(210)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(240)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(270)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(300)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<g transform="rotate(330)"><rect x="-12.5" y="-98" width="25" height="41" rx="4" fill="white"/><rect x="-14.5" y="-104" width="29" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">11 · Dodecagon</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">30° apart</text></g>
+<g transform="translate(1050 725)" stroke="#192d38" stroke-width="2"><circle r="71" fill="#d2dbdc"/><circle r="37" fill="#fff"/><circle r="29" fill="#344852"/>
+<g transform="rotate(0)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(55)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(145)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(215)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<g transform="rotate(295)"><rect x="-17.0" y="-98" width="34" height="41" rx="4" fill="white"/><rect x="-19.0" y="-104" width="38" height="9" fill="#ed752b"/></g>
+<text y="143" text-anchor="middle" stroke="none" fill="#192d38" font-family="Arial,sans-serif" font-size="21" font-weight="bold">12 · Custom</text><text y="171" text-anchor="middle" stroke="none" fill="#485e68" font-family="Arial,sans-serif" font-size="16">0° / 55° / 145° / 215° / 295°</text></g>
+</svg>

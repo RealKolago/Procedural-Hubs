@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Procedural Hubs · 06</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#192d38;font:16px Arial;background:#f6f6f2}header{background:#192d38;color:white;padding:22px 5%;font-weight:bold;letter-spacing:2px}b{color:#ff9157}main{display:grid;grid-template-columns: minmax(265px,32%) 1fr;max-width:1180px;margin:auto}section{padding:30px 6%}h1{font-size:30px}select,button{padding:11px;border:1px solid #b2bfc4;background:white;border-radius:6px;color:inherit;font:inherit;cursor:pointer;margin:4px 0}select,input{width:100%;accent-color:#c35522}button.active{background:#19303b;color:white}label{display:block;color:#4a606b;margin:18px 0 7px;font-size:14px}p{line-height:1.55}canvas{width:100%;max-width:78vh;touch-action:none;cursor:grab}aside{text-align:center;align-self:center}small{color:#546875} @media(max-width:720px){main{display:flex;flex-direction:column}aside{order:-1}canvas{max-width:43vh}section{padding:0 6%}h1{margin:6px 0}}</style>
+<header>PROCEDURAL HUBS &nbsp; <b>06 / 3D STUDY</b></header>
+<main><section><label for="sel">Layout</label><select id="sel"></select><h1 id="title"></h1>
+<button id="tr">Bionic Truss</button> <button id="sh">Organic Shell</button><p id="desc"></p>
+<button id="iso">Oblique</button> <button id="topview">Top</button> <button id="side">Side</button>
+<label for="az">Rotation</label><input id="az" type="range" min="0" max="360">
+<label for="el">Elevation</label><input id="el" type="range" min="-90" max="90"><p><small>Drag to rotate. In the top view, angles increase clockwise from 12 o’clock.</small></p></section><aside><canvas width="820" height="820"></canvas></aside></main><script>
+const {PI,sin,cos,sqrt,abs,min,max,hypot,floor,ceil}=Math, rad=PI/180
+const list=[[],[0],[0,180],[0,90],[0,90,270],[0,120,240],...[4,5,6,8,12].map(n=>Array.from({length:n},(_,i)=>360*i/n)),[0,55,145,215,295]]
+const names=["Inline", "EVA spacer", "Opposed", "Elbow", "T-junction", "Y-junction", "Cross", "Pentagon", "Hexagon", "Octagon", "Dodecagon", "Custom"]
+function model(id,org){
+let verts=[],tri=[],norm=[],angles=list[id],ports=angles.length,R=ports>8?.195:ports==8?.257:id==1?.39:.303;
+function v(x,y,z){norm.push([0,0,0]);return verts.push([x,y,z])-1}
+function t(a,b,c,m=0){tri.push([a,b,c,m]);let A=verts[a],B=verts[b],C=verts[c],x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],i=C[0]-A[0],j=C[1]-A[1],k=C[2]-A[2];for(let q of [a,b,c]){let n=norm[q];n[0]+=y*k-z*j;n[1]+=z*i-x*k;n[2]+=x*j-y*i}}
+function quad(a,b,c,d,m){t(a,b,c,m);t(c,d,a,m)}
+let sectors=[],aa=ports?angles:[0]
+for(let i=0;i<aa.length;i++){let s=aa[i],gap=(aa[i+1]??360)-s,n=ceil(gap/90);for(let j=0;j<n;j++)sectors.push((s+j*gap/n)*rad)}
+sectors.push(2*PI)
+const N=100,h=2.6/N,L=N*N,F=new Float32Array(L*N),I=new Int32Array(L*N),S=[1,N,L],dirs=angles.map(a=>[sin(a*rad),cos(a*rad)])
+function smin(a,b,r){let g=max(r-abs(a-b),0);return min(a,b)-g*g/(4*r)}
+for(let x=0;x<N;x++)for(let y=0;y<N;y++){
+ let X=(x-N/2)*h,Y=(y-N/2)*h,r=sqrt(X*X+Y*Y),a=Math.atan2(X,Y);if(a<0)a+=2*PI
+ let l=1;while(sectors[l]<a)l++
+ let d=sectors[l]-sectors[l-1],u=(a-sectors[l-1])/d,off=abs(u-.5)*d,along=-2
+ for(let b of dirs)along=max(along,b[0]*X+b[1]*Y)
+ let cross=max(0,r*r-along*along)
+ for(let z=0;z<N;z++){
+ let Z=abs(z-N/2)*h,rr=id==1?.764-.185*Z*Z:.985-.45*Z*Z,th=org?.079:.056,body=max(abs(r-rr)-th,Z-.912)
+ let win=org?(sqrt(((off/(.36*d))**2)+((Z-.412)/.283)**2)-1)*.25:
+ min((sqrt((off/(.46*d))**2+((Z-.23)/.51)**2)-1)*.28,(sqrt(((d*.5-off)/(.32*d))**2+((Z-.718)/.335)**2)-1)*.24)
+ if(id==1)win=1
+ body=-smin(-body,win-(org?.04:.03)+abs(r-rr)*.55,.043)
+ if(!org){
+ let f=min(1,Z/.78),shift=(.5-.5*cos(PI*f))*.50
+ let rib=(abs((.5*d-off)-shift*d)*rr)/sqrt(1+(sin(PI*f)*d*rr*1.01)**2)
+ body=smin(sqrt((r-rr)**2+rib*rib)-(ports>=8?.048:.069),sqrt((r-rr)**2+Z*Z)-.052,.074)
+ if(id==1)body=smin(body,abs(r-rr+.073)-.048,.035)
+ body=max(body,Z-.91)
+ }
+ if(id==1){body=max(body,Z-.56);body=smin(body,max(abs(r-.615)-.09,.46-Z,Z-.576),.06)}
+ let ax=max(abs(r-.545)-.069,(id==1?.48:.755)-Z,Z-(id==1?.656:.99))
+ body=smin(body,ax,.09)
+ if(ports&&along>.42){
+ let w=sqrt(cross+Z*Z)
+ body=smin(body,max(w-R,along-(id==1?.964:1.174),(id==1?.49:.68)-along),.108)
+ body=max(body,R-.095-w)
+ }
+ F[x+N*y+L*z]=body
+ }}
+const corners=[0,1,N,N+1,L,L+1,L+N,L+N+1]
+for(let z=1;z<N-1;z++)for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
+ let p=x+y*N+z*L,sg=F[p]<0,k=1;while(k<8&&(F[p+corners[k]]<0)==sg)k++;if(k==8)continue
+ let P=[0,0,0],num=0
+ for(let j=0;j<8;j++)for(let b=0;b<3;b++)if(!(j&(1<<b))){
+ let f=F[p+corners[j]],g=F[p+corners[j]+S[b]];if((f<0)==(g<0))continue
+ P[0]+=j&1;P[1]+=j>>1&1;P[2]+=j>>2;P[b]+=f/(f-g);num++}
+ I[p]=v((x-50+P[0]/num)*h,(y-50+P[1]/num)*h,(z-50+P[2]/num)*h)
+ for(let b=0;b<3;b++)if((F[p+S[b]]<0)!=sg){let i=S[(b+1)%3],j=S[(b+2)%3];if(!sg)[i,j]=[j,i];quad(I[p],I[p-i],I[p-i-j],I[p-j])}
+}
+let adj=verts.map(()=>[])
+for(let [a,b,c] of tri){adj[a].push(b);adj[b].push(c);adj[c].push(a)}
+for(let j=0;j<4;j++)for(let i=0;i<verts.length;i++){
+ let V=verts[i],A=adj[i];if(!A.length)continue
+ for(let b=0;b<3;b++){let q=0,r=0;for(let p of A){q+=verts[p][b];r+=norm[p][b]}V[b]+=.34*(q/A.length-V[b]);norm[i][b]+=.54*(r/A.length-norm[i][b])}
+}
+function flange(a,sign,r,base,eva){
+ let A=sin(a*rad),B=cos(a*rad)
+ function vertex(x,y,z){return sign?v(x,y*sign,z*sign):v(A*z+B*x,B*z-A*x,-y)}
+ function lathe(profile,m,n=72,dx=0,dy=0,start=0,len=2*PI){
+ let prev
+ for(let [w,z] of profile){let row=[]
+ for(let j=0;j<=n;j++){let q=start+len*j/n;row.push(vertex(dx+w*cos(q),dy+w*sin(q),base+z));if(prev&&j)quad(prev[j-1],prev[j],row[j],row[j-1],m)}
+ prev=row}
+ }
+ function band(ri,ro,b,e,m){lathe([[ri,b],[ro-.009,b],[ro,b+.007],[ro,e-.007],[ro-.009,e],[ri+.006,e],[ri,e-.006],[ri,b]],m)}
+ let hole=r-.095
+ band(hole,r+.014,-.102,-.053,2);band(hole,r+.025,-.051,-.027,3);band(hole,r+.033,-.027,.058,1);band(hole,r-.08,.058,.061,2)
+ let n=r>.5?20:12
+ for(let j=0;j<n;j++){let q=j*2*PI/n;lathe([[.014,.059],[.012,.063],[0,.063]],2,7,(r-.026)*cos(q),(r-.026)*sin(q))}
+ if(eva){band(0,hole+.004,.014,.026,2);band(0,hole-.026,.027,.039,0);band(0,.063,.04,.05,1)
+ for(let j=0;j<4;j++){let q=j*PI/2+.18;lathe([[r+.048,-.143],[r+.065,-.14],[r+.065,-.116],[r+.048,-.113],[r+.048,-.143]],4,28,0,0,q,1.21)
+ for(let z of [q,q+1.21])lathe([[.018,-.159],[.018,-.095],[0,-.095]],2,8,(r+.053)*cos(z),(r+.053)*sin(z))}
+ }}
+for(let a of angles)flange(a,0,R,id==1?.953:1.163,id==1)
+for(let sign of [1,-1])flange(0,sign,.616,id==1?.657:.991,false)
+for(let n of norm){let w=hypot(...n)||1;for(let i=0;i<3;i++)n[i]/=w}
+return {verts,norm,tri}
+}
+function draw(mesh,W,az,el){
+const {verts,norm,tri}=mesh,H=W,B=W*W,depth=new Float32Array(B).fill(-10),img=new Uint8ClampedArray(B*4),k=W*.351,co=cos(az),si=sin(az),s=sin(el),c=cos(el)
+function rot([x,y,z]){let d=x*si+y*co;return [x*co-y*si,-d*s-z*c,z*s-d*c]}
+let V=verts.map(p=>{let [x,y,z]=rot(p);return [W/2+k*x,H/2+k*y,z]}),N=norm.map(rot)
+let pal=[[229,227,218],[180,189,193],[58,69,76],[243,98,22],[255,186,22]]
+for(let f of tri){
+let [a,b,g,m]=f,[x,y,z]=V[a],u=V[b][0]-x,v=V[b][1]-y,p=V[g][0]-x,q=V[g][1]-y,D=u*q-v*p
+if(abs(D)<1e-8)continue
+let lo=max(0,ceil(x+min(0,u,p))),hi=min(W-1,floor(x+max(0,u,p))),top=max(0,ceil(y+min(0,v,q))),bot=min(H-1,floor(y+max(0,v,q)))
+let na=N[a],nb=N[b],ng=N[g]
+for(let j=top;j<=bot;j++)for(let i=lo;i<=hi;i++){
+ let h=((i-x)*q-(j-y)*p)/D,o=((j-y)*u-(i-x)*v)/D,l=1-h-o;if(min(l,h,o)<-1e-6)continue
+ let t=l*z+h*V[b][2]+o*V[g][2],idx=j*W+i;if(t<=depth[idx])continue;depth[idx]=t
+ let X=l*na[0]+h*nb[0]+o*ng[0],Y=l*na[1]+h*nb[1]+o*ng[1],Z=l*na[2]+h*nb[2]+o*ng[2],r=(Z<0?-1:1)/sqrt(X*X+Y*Y+Z*Z+1e-10);X*=r;Y*=r;Z*=r
+ let light=.61+.45*max(0,-X*.45-Y*.72+Z*.53)+.14*max(0,X*.85-Y*.52)+.088*t
+ let spec=(m==1?70:21)*max(0,-.262*X-.413*Y+.872*Z)**19
+ if(m==1)light+=.115*sin(Y*14+X*5)
+ for(let b=0;b<3;b++)img[4*idx+b]=pal[m][b]*light+spec
+ img[4*idx+3]=255
+}}
+let offsets=[1,2.2,5,11].flatMap(d=>Array.from({length:8},(_,j)=>Math.round(d*W/400*cos(j*.785))+W*Math.round(d*W/400*sin(j*.785))))
+for(let i=0;i<B;i++)if(depth[i]>-9){let occ=0;for(let dx of offsets){let diff=depth[i+dx]-depth[i];if(diff>.035)occ+=1/(1+diff*1.6)}
+for(let j=0;j<3;j++)img[4*i+j]*=1-.036*occ}
+return img}
+
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),sel=$('sel')
+names.forEach((s,i)=>sel.add(new Option(String(i+1).padStart(2,'0')+'   '+s,i)))
+let id=4,org=0,mesh,drag,frame,timer
+function paint(w){cv.width=cv.height=w;ctx.putImageData(new ImageData(draw(mesh,w,+$('az').value*rad,+$('el').value*rad),w,w),0,0)}
+function update(){clearTimeout(timer);cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>paint(360));timer=setTimeout(()=>paint(850),190)}
+function view(a,e){$('az').value=(a+3600)%360;$('el').value=max(-90,min(90,e));update()}
+function choose(i,o){id=i;sel.value=i;org=o;$('tr').className=o?'':'active';$('sh').className=o?'active':'';$('title').textContent=names[i];$('desc').textContent=(i===1?'One EVA hatch with external rails and a pressure hull.':list[i].length+' side ports')+' · 2 axial'+(i?'\n — '+list[i].join('°, ')+'°':'');mesh=model(i,o);update()}
+sel.onchange=()=>choose(+sel.value,org);$('tr').onclick=()=>choose(id,0);$('sh').onclick=()=>choose(id,1)
+$('az').oninput=$('el').oninput=update;$('iso').onclick=()=>view(206,40);$('topview').onclick=()=>view(0,90);$('side').onclick=()=>view(180,0)
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,+$('az').value,+$('el').value]}
+cv.onpointermove=e=>{if(drag)view(drag[2]+(e.clientX-drag[0])*.65,drag[3]+(e.clientY-drag[1])*.5)}
+cv.onlostpointercapture=()=>drag=null;choose(id,org);view(206,40)
+</script></html>
