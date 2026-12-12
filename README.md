@@ -18,6 +18,8 @@ Download [viewer.html](docs/design/viewer.html) using GitHub’s **Download raw 
 
 The first in-game prototype will focus on stable stack attachment, resizing and save compatibility. Docking, crew access and resource storage require separate tests.
 
+Two [planned modules](docs/design/README.md#planned-modules) give builders a choice. Assemble a ring from curved junctions or place a complete Procedural Wheel with a hub and spokes as one part. Players can connect rings and build their own spacedocks. These modules are outside the current viewer and first prototype.
+
 ## Project guide
 
 | Document | What to look for |
