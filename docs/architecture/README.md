@@ -2,7 +2,7 @@
 
 [Design inputs](../design/README.md) · [Milestones](../../ROADMAP.md)
 
-Target KSP 1.12.5 and [Procedural Parts v2.8.0.0](https://github.com/KSP-RO/ProceduralParts/releases/tag/v2.8.0.0). That release requires ROUtils. Start with a separate extension. The [v2.8.0.0 source review](procedural-parts-2.8.0.0.md) recommends a dedicated hub PartModule with a PP texture adapter. The first experiment must verify when KSP resolves saved side attachments. The components below describe responsibilities, not existing C# classes.
+Target stock KSP 1.12.5 with Procedural Hubs as the only installed mod. [ADR-0001](ADR-0001-standalone-architecture.md) records the decision. The [Procedural Parts v2.8.0.0 review](procedural-parts-2.8.0.0.md) remains a technical reference. The first experiment must verify when KSP resolves saved side attachments. The components below describe planned responsibilities.
 
 ## One layout for geometry and attachments
 
@@ -37,6 +37,12 @@ For a local Y-up frame, use +Z as the top of the plan view and +X as its right e
 Size visual geometry in metres. Map KSP node size and bulkhead profile separately. A functional docking module also needs its own compatible type and transform. An integrated port remains experimental.
 
 For trusses, estimate material volume from member cross-sections and lengths. For closed structures use shell area and thickness. Add fitting and equipment mass once. Exclude walls, tunnels and equipment from usable volume and exclude stored resources from dry mass. Calibrate coefficients against comparable parts before setting gameplay values.
+
+## Runtime resource ownership
+
+Follow the [performance and lifetime plan](performance.md). The hub owns its live geometry and subscriptions. A candidate edit owns its temporary resources until commit. On success, transfer ownership and release the replaced objects. On failure, discard the candidate without destroying the active geometry. Keep borrowed materials and shared assets under their original owners.
+
+Use change notifications to invalidate affected work. Keep collision and drag refresh separate from paint changes. Check idle costs, edit spikes and retained objects on the standalone build before measuring integrations.
 
 ## Game test matrix
 

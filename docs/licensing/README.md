@@ -6,14 +6,14 @@ The project intends to publish free releases. The [MIT License](https://opensour
 
 ## Integration strategy
 
-Ship original fallback materials. Detect optional packs locally and show their options only when the required files are present and the intended use is permitted. A local reference avoids bundling a file, but does not by itself establish permission. A matching color scheme can use independently created textures.
+[ADR-0001](../architecture/ADR-0001-standalone-architecture.md) requires a standalone core. Ship original default materials. Keep compatibility patches and any provider-specific dependencies optional. Detect optional packs locally and show their options only when the required files are present and the intended use is permitted. A local reference avoids bundling a file, but does not by itself establish permission. A matching color scheme can use independently created textures.
 
 Review the exact release and file before importing, editing or referencing third-party content. A mod listing or the license on a plugin DLL can differ from the terms on artwork. The table records research leads and implementation decisions. No third-party artwork is included or cleared by this document.
 
 | Project | Evidence and scope | Proposed action |
 | --- | --- | --- |
 | KSP 1 | Proprietary game installation | Keep game files and assemblies outside the repository. Use original stock-style finishes. |
-| [Procedural Parts v2.8.0.0](https://github.com/KSP-RO/ProceduralParts/blob/v2.8.0.0/GameData/ProceduralParts/Licence.txt) | Package license is CC BY-SA 3.0. [STTextures.cfg](https://github.com/KSP-RO/ProceduralParts/blob/v2.8.0.0/GameData/ProceduralParts/STTextures.cfg) describes side and end maps. | Investigate local integration first. Verify individual credits, UVs and [ShareAlike terms](https://creativecommons.org/licenses/by-sa/3.0/) before adapting content. |
+| [Procedural Parts v2.8.0.0](https://github.com/KSP-RO/ProceduralParts/blob/v2.8.0.0/GameData/ProceduralParts/Licence.txt) | Package license is CC BY-SA 3.0. [STTextures.cfg](https://github.com/KSP-RO/ProceduralParts/blob/v2.8.0.0/GameData/ProceduralParts/STTextures.cfg) describes side and end maps. | Evaluate an independently written config reader for permitted local packs. Verify individual credits, UVs and [ShareAlike terms](https://creativecommons.org/licenses/by-sa/3.0/) before adapting content. |
 | [PicoPort](https://github.com/linuxgurugamer/PicoPort/blob/master/LICENSE) | CC BY-NC-SA 4.0 | Provide a 0.300 m fitting for a separate part. Matching diameter alone does not provide docking behavior. |
 | [ReStock](https://github.com/PorktoberRevolution/ReStocked/blob/master/Distribution/Restock/license.txt) and [ReStock+](https://github.com/PorktoberRevolution/ReStocked/blob/master/Distribution/RestockPlus/license.txt) | Reserved artwork with limited named exceptions | Check the asset author and exact exception. Request permission for other reuse. |
 | [Station Parts Expansion Redux](https://github.com/post-kerbin-mining-corporation/StationPartsExpansionRedux#licensing) | Reserved artwork, including models and textures | Use original endcaps. Request permission for local artwork references after a working prototype exists. |

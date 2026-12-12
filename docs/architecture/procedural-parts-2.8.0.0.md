@@ -2,7 +2,9 @@
 
 [Architecture](README.md) · [Design inputs](../design/README.md) · [Roadmap](../../ROADMAP.md)
 
-**Recommendation.** Keep Procedural Parts (PP) installed and unmodified. Build the first hub as a separate C# PartModule that owns its layout, geometry and attachments. Use a narrow adapter for PP texture sets. Test one lateral stack connection before generating many nodes. A native PP shape would need a different integration contract.
+> **Historical review.** [ADR-0001](ADR-0001-standalone-architecture.md) supersedes the dependency recommendation below. PP and ROUtils are optional integration targets. The build references in section 6 describe upstream PP. The first hub test runs on stock KSP.
+
+**Original recommendation.** Keep Procedural Parts (PP) installed and unmodified. Build the first hub as a separate C# PartModule that owns its layout, geometry and attachments. Use a narrow adapter for PP texture sets. Test one lateral stack connection before generating many nodes. A native PP shape would need a different integration contract.
 
 **Evidence.** Reviewed the source tree at [v2.8.0.0](https://github.com/KSP-RO/ProceduralParts/tree/c97060685b32dbc0c604b67f9ec5dd85e70d8474) (`c97060685b32dbc0c604b67f9ec5dd85e70d8474`). The inventory matched the [29 compiled C# files](https://github.com/KSP-RO/ProceduralParts/blob/c97060685b32dbc0c604b67f9ec5dd85e70d8474/Source/ProceduralParts.csproj#L99-L129). The review focuses on the relevant paths below. The local probes isolate C# accessibility and position arithmetic. No game assembly, installed PP binary, Unity scene or saved vessel was exercised.
 
