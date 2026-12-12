@@ -1,6 +1,6 @@
 # Roadmap
 
-The order reflects technical dependencies. Milestones have no committed release dates. Only the design studies exist today.
+The order reflects technical dependencies. Milestones have no committed release dates. [PH-01](docs/prototype.md) is in development. Milestone 1 remains open until the stock game tests and measurements pass.
 
 | Milestone | Work | Evidence needed to complete it |
 | --- | --- | --- |

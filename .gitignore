@@ -1,0 +1,9 @@
+/out/
+__pycache__/
+*.pyc
+*.dll
+*.exe
+*.user
+.vs/
+bin/
+obj/
