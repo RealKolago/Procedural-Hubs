@@ -2,7 +2,7 @@
 
 [Design inputs](../design/README.md) · [Milestones](../../ROADMAP.md)
 
-Target KSP 1.12.5 and [Procedural Parts v2.8.0.0](https://github.com/KSP-RO/ProceduralParts/releases/tag/v2.8.0.0). That release requires ROUtils. Start with a separate extension. Confirm the shape API, attachment callbacks, resource updates, dependency versions and drag-cube refresh path against the pinned source before choosing an implementation. The components below describe responsibilities, not existing C# classes.
+Target KSP 1.12.5 and [Procedural Parts v2.8.0.0](https://github.com/KSP-RO/ProceduralParts/releases/tag/v2.8.0.0). That release requires ROUtils. Start with a separate extension. The [v2.8.0.0 source review](procedural-parts-2.8.0.0.md) recommends a dedicated hub PartModule with a PP texture adapter. The first experiment must verify when KSP resolves saved side attachments. The components below describe responsibilities, not existing C# classes.
 
 ## One layout for geometry and attachments
 
