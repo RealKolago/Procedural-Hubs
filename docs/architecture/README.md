@@ -2,7 +2,7 @@
 
 [Design inputs](../design/README.md) · [Milestones](../../ROADMAP.md)
 
-Target stock KSP 1.12.5 with Procedural Hubs as the only installed mod. [ADR-0001](ADR-0001-standalone-architecture.md) records the decision. The [Procedural Parts v2.8.0.0 review](procedural-parts-2.8.0.0.md) remains a technical reference. The first experiment must verify when KSP resolves saved side attachments. The components below describe planned responsibilities.
+Target stock KSP 1.12.5 with Procedural Hubs as the only installed mod. [ADR-0001](ADR-0001-standalone-architecture.md) records the decision. The [Procedural Parts v2.8.0.0 review](procedural-parts-2.8.0.0.md) remains a technical reference. The [PH-01 experiment](../prototype.md) must verify when KSP resolves saved side attachments. The components below describe planned responsibilities.
 
 ## One layout for geometry and attachments
 

@@ -1,0 +1,63 @@
+"""Build from local KSP references only. Never write into the game installation."""
+from pathlib import Path
+import argparse
+import subprocess
+import tempfile
+import zipfile
+
+from model import model, texture
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCES = ("mscorlib", "System", "System.Core", "Assembly-CSharp", "UnityEngine",
+              "UnityEngine.CoreModule", "UnityEngine.PhysicsModule", "UnityEngine.UI",
+              "UnityEngine.UIModule", "UnityEngine.AnimationModule")
+
+
+def compile_cs(managed, output, sources, target):
+    sdk = subprocess.check_output(["dotnet", "--list-sdks"], text=True).strip().splitlines()
+    version, base = sdk[-1].split(" [", 1)
+    compiler = Path(base.rstrip("]")) / version / "Roslyn/bincore/csc.dll"
+    refs = [managed / (name + ".dll") for name in REFERENCES]
+    for path in [compiler, *refs]:
+        if not path.is_file():
+            raise SystemExit("Missing build input: " + str(path))
+    subprocess.run(["dotnet", str(compiler), "/nologo", "/nostdlib+", "/deterministic+",
+                    "/optimize+", "/warnaserror+", "/target:" + target, "/out:" + str(output),
+                    *("/reference:" + str(p) for p in refs), *sources], check=True)
+
+
+def config():
+    template = (ROOT / "parts/Hub.cfg").read_text(encoding="utf-8")
+    fixed = "node_stack_phSide0 = 0, 0, 0.875, 0, 0, 1, 1"
+    return "\n".join(template.replace("@MODE@", mode).replace("@GENERATE@", flag)
+                     .replace("@SIDE@", side) for mode, flag, side in
+                     [("Fixed", "false", fixed), ("Generated", "true", "// Side supplied by PHPrototype")])
+
+
+def build(ksp):
+    managed = ksp.resolve() / "KSP_x64_Data/Managed"
+    out = ROOT / "out"
+    out.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as folder:
+        folder = Path(folder)
+        dll = folder / "ProceduralHubs.dll"
+        compile_cs(managed, dll, sorted((ROOT / "src").glob("*.cs")), "library")
+        checks = folder / "LayoutTests.exe"
+        compile_cs(managed, checks, [ROOT / "src/HubLayout.cs", ROOT / "tests/LayoutTests.cs"], "exe")
+        subprocess.run([str(checks)], check=True)
+        archive = folder / "ProceduralHubs-prototype.zip"
+        prefix = "GameData/ProceduralHubs/"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
+            package.write(dll, prefix + "Plugins/ProceduralHubs.dll")
+            package.writestr(prefix + "Parts/Hub.cfg", config())
+            package.writestr(prefix + "Parts/Hub.mu", model())
+            package.writestr(prefix + "Parts/PHFinish.png", texture())
+            package.write(ROOT / "LICENSE", prefix + "LICENSE")
+        archive.replace(out / archive.name)
+        print(out / archive.name)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("ksp", type=Path, help="Windows KSP 1.12.5 installation directory")
+    build(parser.parse_args().ksp)
