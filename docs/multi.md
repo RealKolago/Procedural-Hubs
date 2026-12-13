@@ -19,18 +19,18 @@ With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside
 
 ![Uniform and Blended at the same dimensions](blended.png)
 
-Offline render of the generated skins. Both cylinders use six regular 1250 mm arms at Joint 100%, Core 2563 mm, Overall 3478 mm, Core height 1950 mm and separate Top and Bottom extensions of 400 and 250 mm.
+Offline render of the generated skins. Both cylinders use six regular 1250 mm arms at Joint 100%, Core 2563 mm, Overall 3478 mm, Core height 2400 mm and separate Top and Bottom extensions of 400 and 250 mm.
 
-Under **Cylinder > Rounding**, click **Joint mode** to switch between **Uniform** (default) and **Blended**. Keep the same Joint percentage to compare. Blended adds a curved saddle across each eligible gap. It preserves the ordinary joint fillets. At zero percent no saddles appear. A low percentage can leave the saddle inside the body, in which case it is omitted.
+Under **Cylinder > Rounding**, click **Joint mode** to switch between **Uniform** (default) and **Blended**. Keep the same Joint percentage to compare. Blended adds a curved saddle across each eligible gap. In 0.8.9.1 the fillet also grows above and below each side arm. The radius varies smoothly with the squared sine of the angle around the arm. Neighbor clearance controls the flanks. The top and underside can use up to one quarter of the diameter, leaving 100 mm straight at the tip. In the example the radius varies from 9.3 to 312.5 mm. At zero percent no saddles appear. A low percentage can leave the saddle inside the body, in which case it is omitted.
 
 The first version considers consecutive equal-diameter arms separated by at most 75 degrees, with half the chord between their roots at most 1.16 times the arm radius. A visible saddle also needs enough extension behind the 100 mm straight reserve. The editor shows how many pairs qualify. If none fit, increase Joint, reduce Core at fixed Overall, or increase Overall at fixed Core. Other shapes retain their existing joints.
 
-The saddle is a closed render surface overlapping the body and seats. Its hidden back is inside the hub. This is a visual experiment. The collider, mass estimate, node locations and core height calculation stay unchanged at equal settings. Each saddle adds 170 vertices and 336 triangles to the existing skin. Draft refreshes reuse a single row of points. Applied meshes use the existing part ownership and disposal paths. No new flight updates or materials.
+The saddle is a closed render surface overlapping the body and seats. Its hidden back is inside the hub. This is a visual experiment. The saddle itself adds no collider or mass. The upper and lower fillets can increase the minimum core height, moving axial attachments and updating the mass estimate. A smaller manual height rises to the required minimum. Side node locations stay fixed. Each saddle adds 170 vertices and 336 triangles to the existing skin. Draft refreshes reuse a single row of points. Applied meshes use the existing part ownership and disposal paths. No new flight updates or materials.
 
 ### Focused VAB checks
 
 1. Reproduce the image settings. Expect six blended pairs. Orbit the preview and applied hub, especially at grazing angles. Check the edges for seams and flicker.
-2. Switch between modes with parts attached at fixed Joint. Verify the attachments stay put. Cancel a preview and check the previous shape returns.
+2. Switch between modes with parts attached at fixed Joint and 2400 mm height. Verify the attachments stay put. Repeat from Uniform at 1950 mm and check that Blended raises the height to 2323 mm. Inspect both the top and underside of each arm. Cancel a preview and check the previous shape returns.
 3. Set one side to 625 mm in Expert ports. Expect four pairs. Set Joint to zero and verify all saddles disappear.
 4. Save and reload a Blended hub. Verify mode, appearance and attachment positions in the editor and at launch.
 

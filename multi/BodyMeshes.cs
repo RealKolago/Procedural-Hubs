@@ -43,7 +43,7 @@ namespace ProceduralHubs.Multi
             for(int i=0;i<Layout.Slots;i++)
             {
                 var a=source.Ports[i]; var b=l.Ports[i];
-                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter || a.Reach!=b.Reach || a.Blend!=b.Blend)))
+                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter || a.Reach!=b.Reach || a.Blend!=b.Blend || a.ExtraBlend!=b.ExtraBlend)))
                     return false;
             }
             return radius==l.Radius && height==l.HalfHeight;
@@ -293,6 +293,15 @@ namespace ProceduralHubs.Multi
             return depth;
         }
 
+        // For b <= r/2 the lateral extent (r + b sin² a) cos a
+        // is greatest at the flanks, so the crown cannot invade a neighbour.
+        internal static float JointRadius(Port p,int i)
+        {
+            if(p.ExtraBlend==0) return p.Blend;
+            double y=Math.Sin(i*2*Math.PI/Segments);
+            return p.Blend+(float)(p.ExtraBlend*y*y);
+        }
+
         internal static Vector3 Joint(Layout l,Port p,int i,int step)
         {
             double tilt;
@@ -302,10 +311,11 @@ namespace ProceduralHubs.Multi
         private static Vector3 Joint(Layout l,Port p,int i,int step,out double tilt)
         {
             double t=step*(Math.PI*.5/JointSteps);
-            double radius=p.Diameter*.5+p.Blend*(1-Math.Cos(t));
+            double blend=JointRadius(p,i);
+            double radius=p.Diameter*.5+blend*(1-Math.Cos(t));
             double wall=WallDepth(l,p,radius*Math.Cos(i*2*Math.PI/Segments),out tilt);
-            double reach=wall+p.Blend*(1-Math.Sin(t));
-            if(step==JointSteps) reach-=Math.Min(.0005,p.Blend*.1);
+            double reach=wall+blend*(1-Math.Sin(t));
+            if(step==JointSteps) reach-=Math.Min(.0005,blend*.1);
             p.Diameter=(float)(2*radius);
             return Rim(p,i,(float)reach);
         }
@@ -323,7 +333,7 @@ namespace ProceduralHubs.Multi
                 int a=f+2+i*4,c=f+2+(i+1)%Segments*4;
                 var tip=Rim(p,i,p.Reach);
                 var back=p;
-                back.Diameter+=2*p.Blend;
+                back.Diameter+=2*JointRadius(p,i);
                 var basePoint=Rim(back,i,rear);
                 v[a]=v[a+2]=new Vector3(tip.x/l.Radius,tip.y/l.HalfHeight,tip.z/l.Radius);
                 v[a+1]=v[a+3]=new Vector3(basePoint.x/l.Radius,basePoint.y/l.HalfHeight,basePoint.z/l.Radius);
@@ -354,6 +364,16 @@ namespace ProceduralHubs.Multi
                             double x=Math.Cos(i*2*Math.PI/Segments)*Math.Cos(angle);
                             double y=Math.Sin(i*2*Math.PI/Segments)*Math.Cos(angle);
                             double z=Math.Sin(angle);
+                            if(p.ExtraBlend>0)
+                            {
+                                // Circumferential derivative of the variable-radius arc.
+                                double a0=i*2*Math.PI/Segments;
+                                double cosine=Math.Cos(angle);
+                                double radial=p.Diameter*.5+JointRadius(p,i)*(1-cosine);
+                                double turn=p.ExtraBlend*Math.Sin(2*a0)*(cosine+z-1)/radial;
+                                x+=turn*Math.Sin(a0);
+                                y-=turn*Math.Cos(a0);
+                            }
                             x+=z*tilt;
                             double nx=(p.Y!=0 ? x : p.Z*x+p.X*z)*l.Radius;
                             double ny=(p.Y!=0 ? p.Y*z : y)*l.HalfHeight;

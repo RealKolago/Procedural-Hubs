@@ -391,7 +391,7 @@ namespace ProceduralHubs.Multi
     internal struct Port
     {
         public bool Enabled;
-        public float X, Y, Z, Diameter, Reach, Blend;
+        public float X, Y, Z, Diameter, Reach, Blend, ExtraBlend;
         public int StackSize;
     }
 
@@ -758,7 +758,16 @@ namespace ProceduralHubs.Multi
                 double blend=limit*spec.JointRate/Spec.Full;
                 if(blend<.0001) continue;
                 Ports[i].Blend=(float)blend;
-                if(i>=2) sideNeck=Math.Max(sideNeck,(r+blend)/.94);
+                if(i>=2)
+                {
+                    // Grow only vertically. At the flanks the uniform fillet
+                    // still fits between adjacent arms, even on a dense hub.
+                    double vertical=blend;
+                    if(spec.Blended && spec.Body==0 && spec.Stubs)
+                        vertical=Math.Max(blend,Math.Min(r*.5,free*.001)*spec.JointRate/Spec.Full);
+                    Ports[i].ExtraBlend=(float)(vertical-blend);
+                    sideNeck=Math.Max(sideNeck,(r+vertical)/.94);
+                }
             }
             height = Math.Max(height,sideNeck+spec.EdgeMm*.001);
             MinimumHeightMm=(int)Math.Ceiling(height*2000-1e-6);

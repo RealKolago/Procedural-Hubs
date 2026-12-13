@@ -121,6 +121,7 @@ namespace ProceduralHubs.Multi
             for(int i=1;i<=BodyMeshes.Segments;i++)
             {
                 var c=BodyMeshes.Rim(p,i%BodyMeshes.Segments,p.Reach);
+                back.Diameter=p.Diameter+2*BodyMeshes.JointRadius(p,i%BodyMeshes.Segments);
                 var d=BodyMeshes.Rim(back,i%BodyMeshes.Segments,rear);
                 faces.Add(centre); faces.Add(a); faces.Add(c);
                 var left=a; var right=c;
