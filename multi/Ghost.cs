@@ -11,7 +11,7 @@ namespace ProceduralHubs.Multi
     {
         private readonly List<Vector3> faces = new List<Vector3>(1024);
         private readonly List<Vector3> edges = new List<Vector3>(512);
-        private readonly Vector3[] bridgeRow=new Vector3[BodyMeshes.Row];
+        private readonly Vector3[] bridgeRow=new Vector3[2*BodyMeshes.Row];
         private readonly Material ink;
         private readonly Transform root;
         private Vector3 shift;
@@ -203,22 +203,18 @@ namespace ProceduralHubs.Multi
             if (shell) Shell(draft);
             if(draft.SaddleCount>0)
             {
-                var row=bridgeRow;
+                int width=BodyMeshes.Row;
                 for(int pair=0;pair<draft.SaddleCount;pair++)
-                for(int j=0;j<BodyMeshes.Row;j++)
+                for(int j=0;j<BodyMeshes.Rows;j++)
                 {
-                    Vector3 last=default(Vector3);
-                    for(int i=0;i<BodyMeshes.Row;i++)
+                    int current=(j%2)*width, previous=width-current;
+                    BodyMeshes.BridgeRow(draft,draft.Saddles[pair],j,bridgeRow,current,null);
+                    if(j==0) continue;
+                    for(int i=0;i<width-1;i++)
                     {
-                        Vector3 normal;
-                        var p=BodyMeshes.BridgePoint(draft,draft.Saddles[pair],i,j,out normal);
-                        if(i>0 && j>0)
-                        {
-                            faces.Add(last); faces.Add(row[i]); faces.Add(row[i-1]);
-                            faces.Add(row[i-1]); faces.Add(row[i]); faces.Add(p);
-                        }
-                        last=row[i];
-                        row[i]=p;
+                        int a=previous+i,b=current+i;
+                        faces.Add(bridgeRow[a]); faces.Add(bridgeRow[a+1]); faces.Add(bridgeRow[b]);
+                        faces.Add(bridgeRow[b]); faces.Add(bridgeRow[a+1]); faces.Add(bridgeRow[b+1]);
                     }
                 }
             }
