@@ -12,6 +12,8 @@ The base mod will require only KSP. Procedural Parts is an optional compatibilit
 
 PH-02 v0.8.0 adds [linked or independent edge directions, degree presets and tooltip checks](docs/multi.md#dual-edges-and-slope-angles-080). The in-game test card is pending.
 
+PH-02 v0.8.9 adds [experimental blended saddles](docs/multi.md#blended-saddles-089) between close cylinder arms.
+
 PH-02 v0.8.8 adds [manual core height, side clearance feedback and numeric editing](docs/multi.md#core-height-and-number-entry-088).
 
 **PH-02 v0.8.7 requires new craft.** Only schema 13 is supported. See [joint rounding and editor changes](docs/multi.md#joint-rounding-and-editor-changes-087).

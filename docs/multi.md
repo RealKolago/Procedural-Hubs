@@ -15,6 +15,25 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Blended saddles (0.8.9)
+
+![Uniform and Blended at the same dimensions](blended.png)
+
+Offline render of the generated skins. Both cylinders use six regular 1250 mm arms at Joint 100%, Core 2563 mm, Overall 3478 mm, Core height 1950 mm and separate Top and Bottom extensions of 400 and 250 mm.
+
+Under **Cylinder > Rounding**, click **Joint mode** to switch between **Uniform** (default) and **Blended**. Keep the same Joint percentage to compare. Blended adds a curved saddle across each eligible gap. It preserves the ordinary joint fillets. At zero percent no saddles appear. A low percentage can leave the saddle inside the body, in which case it is omitted.
+
+The first version considers consecutive equal-diameter arms separated by at most 75 degrees, with half the chord between their roots at most 1.16 times the arm radius. A visible saddle also needs enough extension behind the 100 mm straight reserve. The editor shows how many pairs qualify. If none fit, increase Joint, reduce Core at fixed Overall, or increase Overall at fixed Core. Other shapes retain their existing joints.
+
+The saddle is a closed render surface overlapping the body and seats. Its hidden back is inside the hub. This is a visual experiment. The collider, mass estimate, node locations and core height calculation stay unchanged at equal settings. Each saddle adds 170 vertices and 336 triangles to the existing skin. Draft refreshes reuse a single row of points. Applied meshes use the existing part ownership and disposal paths. No new flight updates or materials.
+
+### Focused VAB checks
+
+1. Reproduce the image settings. Expect six blended pairs. Orbit the preview and applied hub, especially at grazing angles. Check the edges for seams and flicker.
+2. Switch between modes with parts attached at fixed Joint. Verify the attachments stay put. Cancel a preview and check the previous shape returns.
+3. Set one side to 625 mm in Expert ports. Expect four pairs. Set Joint to zero and verify all saddles disappear.
+4. Save and reload a Blended hub. Verify mode, appearance and attachment positions in the editor and at launch.
+
 ## Core height and number entry (0.8.8)
 
 ![Same mesh settings with automatic and manual core height](height.png)

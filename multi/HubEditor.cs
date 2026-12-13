@@ -189,7 +189,9 @@ namespace ProceduralHubs.Multi
                     sizeText[4]=draft.BottomStub.ToString();
                     sizeText[5]=target.Spec.CoreHeightMm==0 ? target.MinimumHeightMm.ToString() : target.Spec.CoreHeightMm.ToString();
                     heightHint="Min " + target.MinimumHeightMm + " mm";
-                    sideHint=target.SideConstraint==null ? "No side ports" :
+                    sideHint=draft.Blended && draft.Body==0 ?
+                        (draft.JointRate==0 ? "Raise Joint to blend adjacent arms" : target.SaddleCount==0 ? "No saddle fits at this setting" : "Blended pairs: "+target.SaddleCount) :
+                        target.SideConstraint==null ? "No side ports" :
                         string.Format("Side {0:0.#} / {1:0.#} mm  |  limit: {2}",
                             target.SideLimit*1000*draft.JointRate/Spec.Full,target.SideLimit*1000,target.SideConstraint);
                 }
@@ -318,7 +320,7 @@ namespace ProceduralHubs.Multi
                 int radiusHeight=draft.Relative ? 64 : 32;
                 window.height = 302 + (transitions ? 128 + (draft.Linked ? 1 : 2)*96 +
                     (draft.Split ? 2 : 1)*radiusHeight : 0) +
-                    (rounding ? 96+(draft.Body==0 ? 0 : radiusHeight) : 0) +
+                    (rounding ? 96+(draft.Body==0 ? 32 : radiusHeight) : 0) +
                     (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 if (draft.Tubes) window.height += (geometry ? 64 : 0) - 64 + (ports ? 32 : 0);
@@ -476,6 +478,16 @@ namespace ProceduralHubs.Multi
                 y += 32;
                 if (rounding)
                 {
+                    if(draft.Body==0)
+                    {
+                        if(Button(10,y,378,draft.Blended ? "Joint mode: Blended" : "Joint mode: Uniform",
+                            "Blend close, equal side ports. Increase Joint and Side if no saddle fits."))
+                        {
+                            draft.Blended=!draft.Blended;
+                            Evaluate();
+                        }
+                        y+=32;
+                    }
                     RadiusRow(ref y,4);
                     GUI.Label(new Rect(10,y,378,26),sideHint);
                     y+=32;

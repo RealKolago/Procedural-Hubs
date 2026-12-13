@@ -39,7 +39,7 @@ namespace ProceduralHubs.Multi
         private bool SameSides(Layout l)
         {
             if (source==null || tubes) return true;
-            if(source.Spec.JointRate!=l.Spec.JointRate) return false;
+            if(source.Spec.Blended!=l.Spec.Blended || source.Spec.JointRate!=l.Spec.JointRate) return false;
             for(int i=0;i<Layout.Slots;i++)
             {
                 var a=source.Ports[i]; var b=l.Ports[i];
@@ -166,8 +166,9 @@ namespace ProceduralHubs.Multi
             int rings=0;
             if(seats>0 && layout.Spec.JointRate!=0)
                 foreach(var port in layout.Ports) if(port.Blend>0) rings+=JointSteps+1;
-            var vertices = new Vector3[count*(6+4*bands)+seats*(4*Segments+2)+rings*Segments];
-            var indices = new int[count*(6+6*bands)+seats*12*Segments+rings*6*Segments];
+            int bridges=layout==null ? 0 : layout.SaddleCount;
+            var vertices = new Vector3[count*(6+4*bands)+seats*(4*Segments+2)+rings*Segments+bridges*BridgeVertices];
+            var indices = new int[count*(6+6*bands)+seats*12*Segments+rings*6*Segments+bridges*BridgeIndices];
             var uv = proxy ? null : new Vector2[vertices.Length];
             var normals = profile == null ? null : new Vector3[vertices.Length];
             int v = 0, t = 0;
@@ -231,6 +232,8 @@ namespace ProceduralHubs.Multi
             if(seats>0)
                 for(int i=0;i<Layout.Slots;i++)
                     if(NeedsSeat(layout,i)) Seat(layout,layout.Ports[i],vertices,normals,uv,indices,ref v,ref t);
+            for(int i=0;i<bridges;i++)
+                Bridge(layout,layout.Saddles[i],vertices,normals,uv,indices,ref v,ref t);
             mesh.vertices = vertices;
             if (!proxy) mesh.uv = uv;
             mesh.triangles = indices;
@@ -365,6 +368,67 @@ namespace ProceduralHubs.Multi
             }
             int end=f+2+(4+(p.Blend>0 ? JointSteps+1 : 0))*Segments;
             while(start<end) uv[start++]=new Vector2(.125f,.5f);
+        }
+
+        // A ruled grid spanning the facing flanks. At u = +/-1 the quartic
+        // has the slope of each tube axis. Its centre has a horizontal tangent.
+        internal const int Steps=12, Row=Steps+1;
+        internal const int BridgeVertices=Row*Row+1, BridgeIndices=6*Steps*Steps+12*Steps;
+        internal static Vector3 BridgePoint(Layout l,Saddle s,int i,int j,out Vector3 normal)
+        {
+            double u=2.0*i/Steps-1, a=(j-Steps/2)*2*Math.PI/Segments;
+            double sin=Math.Sin(a), cos=Math.Cos(a), w=s.Radius*cos;
+            double end=Math.Sin(Steps*Math.PI/Segments);
+            double bend=(.90*l.Radius-s.Depth)/(end*end);
+            double d=s.Depth+bend*sin*sin;
+            double half=d*s.Sin-w*s.Cos, x=u*half;
+            double k=s.Cos/s.Sin, z=d*s.Cos+w*s.Sin-half*k*(1-u*u*u*u)*.25;
+            double slope=k*u*u*u;
+            double dw=-sin/cos, dd=2*bend*sin/s.Radius;
+            double dy=dd*s.Cos+dw*s.Sin-(dd*s.Sin-dw*s.Cos)*k*(1+3*u*u*u*u)*.25;
+            double nx=s.X-s.Z*slope, nz=s.Z+s.X*slope;
+            // Fade into the barrel normal where the saddle meets the cylinder.
+            double dist=Math.Sqrt(x*x+z*z);
+            double fade=Math.Max(0,Math.Min(1,(dist-l.Radius)/(.28*s.Radius)));
+            fade=fade*fade*(3-2*fade);
+            // Along the boundary the exact normal agrees with the arm.
+            fade+=(1-fade)*u*u*u*u;
+            double inv=fade/Math.Sqrt(nx*nx+nz*nz+dy*dy);
+            nx=nx*inv+(1-fade)*(s.X*z+s.Z*x)/dist;
+            nz=nz*inv+(1-fade)*(s.Z*z-s.X*x)/dist;
+            dy*=inv;
+            double length=Math.Sqrt(nx*nx+nz*nz+dy*dy);
+            normal=new Vector3((float)(nx/length),(float)(-dy/length),(float)(nz/length));
+            return new Vector3((float)(s.X*z+s.Z*x),(float)(s.Radius*sin),(float)(s.Z*z-s.X*x));
+        }
+
+        private static void Bridge(Layout l,Saddle s,Vector3[] v,Vector3[] normals,Vector2[] uv,int[] t,ref int start,ref int k)
+        {
+            int first=start, centre=first+Row*Row;
+            for(int j=0;j<Row;j++)
+            for(int i=0;i<Row;i++)
+            {
+                Vector3 n;
+                var p=BridgePoint(l,s,i,j,out n);
+                int a=start++;
+                v[a]=new Vector3(p.x/l.Radius,p.y/l.HalfHeight,p.z/l.Radius);
+                double y=n.y*l.HalfHeight/l.Radius, len=Math.Sqrt(n.x*n.x+n.z*n.z+y*y);
+                normals[a]=new Vector3((float)(n.x/len),(float)(y/len),(float)(n.z/len));
+                uv[a]=new Vector2(.125f,.5f);
+                if(i<Steps && j<Steps) Strip(t,ref k,a,a+Row,a+1,a+Row+1);
+            }
+            // Close the hidden perimeter inside the cylinder and the two seats.
+            v[centre]=new Vector3((float)(s.X*.65),0,(float)(s.Z*.65));
+            normals[centre]=new Vector3((float)-s.X,0,(float)-s.Z);
+            uv[start++]=new Vector2(.125f,.5f);
+            for(int i=0;i<Steps;i++)
+            {
+                int a=first+i,b=first+i*Row;
+                t[k++]=centre; t[k++]=a+1; t[k++]=a;
+                t[k++]=centre; t[k++]=a+Steps*Row; t[k++]=a+Steps*Row+1;
+                t[k++]=centre; t[k++]=b; t[k++]=b+Row;
+                t[k++]=centre; t[k++]=b+Steps+Row; t[k++]=b+Steps;
+            }
         }
 
         private static void Strip(int[] t,ref int k,int a,int b,int c,int d)

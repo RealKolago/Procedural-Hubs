@@ -11,6 +11,7 @@ namespace ProceduralHubs.Multi
     {
         private readonly List<Vector3> faces = new List<Vector3>(1024);
         private readonly List<Vector3> edges = new List<Vector3>(512);
+        private readonly Vector3[] bridgeRow=new Vector3[BodyMeshes.Row];
         private readonly Material ink;
         private readonly Transform root;
         private Vector3 shift;
@@ -185,7 +186,7 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Spec.JointRate!=draft.Spec.JointRate || live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
+            bool shell = live.Spec.Blended!=draft.Spec.Blended || live.Spec.JointRate!=draft.Spec.JointRate || live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
                 live.Spec.BottomStub!=draft.Spec.BottomStub || live.UpperWall!=draft.UpperWall || live.LowerWall!=draft.LowerWall ||
                 (draft.Spec.Tubes && live.Spec.Sizes!=draft.Spec.Sizes) ||
                 live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||
@@ -199,6 +200,27 @@ namespace ProceduralHubs.Multi
                 live.Spec.Value != draft.Spec.Value || live.Spec.Count != draft.Spec.Count ||
                 live.Spec.Branches != draft.Spec.Branches));
             if (shell) Shell(draft);
+            if(draft.SaddleCount>0)
+            {
+                var row=bridgeRow;
+                for(int pair=0;pair<draft.SaddleCount;pair++)
+                for(int j=0;j<BodyMeshes.Row;j++)
+                {
+                    Vector3 last=default(Vector3);
+                    for(int i=0;i<BodyMeshes.Row;i++)
+                    {
+                        Vector3 normal;
+                        var p=BodyMeshes.BridgePoint(draft,draft.Saddles[pair],i,j,out normal);
+                        if(i>0 && j>0)
+                        {
+                            faces.Add(last); faces.Add(row[i]); faces.Add(row[i-1]);
+                            faces.Add(row[i-1]); faces.Add(row[i]); faces.Add(p);
+                        }
+                        last=row[i];
+                        row[i]=p;
+                    }
+                }
+            }
             if (draft.Spec.Tubes && shell) return; // Tube preview includes the actual end outlines.
             for (int i = 0; i < Layout.Slots; ++i)
             {

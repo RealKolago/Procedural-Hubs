@@ -857,6 +857,70 @@ internal static class BodyTests
         Console.WriteLine("PASS: dimensions, 5 to 6 sides at 3478 mm, 100 mm floor, save formats");
     }
 
+    private static void SaddleTests()
+    {
+        int count=0;
+        foreach(int sides in new[]{5,6,8,12,16})
+        foreach(int rate in new[]{250000,500000,Spec.Full})
+        foreach(int extension in new[]{100,150,458})
+        {
+            var s=Spec.Fresh;
+            s.SetCount(sides); s.EnableStubs(); s.SideTwice=2*extension;
+            s.Offset=17; s.JointRate=rate;
+            var plain=new Layout(s);
+            s.Blended=true;
+            var l=s.Restore(13);
+            Check(l.SpanMm==plain.SpanMm && l.TotalHeight==plain.TotalHeight);
+            if(extension==100) Check(l.SaddleCount==0);
+            if(extension==458 && rate==Spec.Full) Check(l.SaddleCount==sides);
+            using(var pair=new BodyMeshes(l))
+            {
+                Check(pair.Matches(l) && !pair.Matches(plain));
+                var mesh=pair.Skin;
+                Check(mesh.vertices.Length<65535);
+                var edges=new HashSet<Tuple<int,int>>();
+                int begin=mesh.triangles.Length-l.SaddleCount*BodyMeshes.BridgeIndices;
+                for(int k=begin;k<mesh.triangles.Length;k+=3)
+                {
+                    int a=mesh.triangles[k],b=mesh.triangles[k+1],c=mesh.triangles[k+2];
+                    var u=mesh.vertices[b]-mesh.vertices[a]; var v=mesh.vertices[c]-mesh.vertices[a];
+                    double x=u.y*v.z-u.z*v.y,y=u.z*v.x-u.x*v.z,z=u.x*v.y-u.y*v.x;
+                    Check(x*x+y*y+z*z>0);
+                    Check(edges.Add(Tuple.Create(a,b)) && edges.Add(Tuple.Create(b,c)) && edges.Add(Tuple.Create(c,a)));
+                }
+                foreach(var e in edges) Check(edges.Contains(Tuple.Create(e.Item2,e.Item1)));
+                for(int k=0;k<l.SaddleCount;k++)
+                {
+                    var saddle=l.Saddles[k];
+                    int first=mesh.vertices.Length-(l.SaddleCount-k)*BodyMeshes.BridgeVertices;
+                    for(int j=first;j<first+BodyMeshes.BridgeVertices;j++)
+                    {
+                        var n=mesh.normals[j];
+                        Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
+                        var v=mesh.vertices[j];
+                        foreach(int slot in new[]{saddle.A,saddle.B})
+                        {
+                            var p=l.Ports[slot];
+                            Check(plain.Ports[slot].Reach==p.Reach);
+                            Check(p.Reach-(p.X*v.x+p.Z*v.z)*l.Radius>.09999);
+                        }
+                    }
+                    count++;
+                }
+            }
+        }
+        var demo=Spec.Fresh;
+        demo.EnableStubs(); demo.SetCount(6); demo.Fit=FitMode.Manual;
+        demo.ManualMm=2563; demo.SideTwice=915; demo.Blended=true; demo.JointRate=Spec.Full;
+        Check(new Layout(demo).SaddleCount==6);
+        demo.Resize(2,625,false);
+        Check(new Layout(demo).SaddleCount==4);
+        demo.JointRate=0;
+        Check(new Layout(demo).SaddleCount==0);
+        Check(!demo.SelectBody(1).Blended && !demo.SelectBody(3).Blended);
+        Console.WriteLine("PASS: "+count+" closed saddles, mixed ports, cache, normals and straight reserve");
+    }
+
     private static void EditHeightTests()
     {
         var e=new NumberEdit();
@@ -954,6 +1018,7 @@ internal static class BodyTests
         EditorDimensions();
         JointTests();
         EditHeightTests();
+        SaddleTests();
         Extensions();
         SideSeats();
         IndependentArms();
