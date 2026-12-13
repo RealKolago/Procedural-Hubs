@@ -434,12 +434,10 @@ namespace ProceduralHubs.Multi
                 normals[start]=leftN;
                 normals[start+Steps]=rightN;
             }
-            double width=s.Depth*s.Sin-s.Radius*s.Cos;
-            double peak=s.Depth*s.Cos+s.Radius*s.Sin-width*s.Cos/(4*s.Sin);
             double ty=Math.Abs(left.y)/(Math.Sin(Flank*2*Math.PI/Segments)*(s.Radius+JointRadius(l.Ports[s.A],Flank)));
             double weight=Math.Max(0,1-ty*ty);
             weight*=weight;
-            double mid=.993*l.Radius+(peak-.993*l.Radius)*weight;
+            double mid=.993*l.Radius+(s.Throat-.993*l.Radius)*weight;
             for(int i=1;i<Steps;i++)
             {
                 double u=2.0*i/Steps-1, q=u*u;
@@ -480,7 +478,14 @@ namespace ProceduralHubs.Multi
                 double up=j==0 || j==Rows-1 ? 0 : -(s.X*w.x+s.Z*w.z)/w.y;
                 double u=(2.0*i/Steps-1);
                 var edge=normals[first+j*Row+(u<0 ? 0 : Steps)];
-                double f=u*u, d=(1-f)/Math.Sqrt(1+up*up);
+                // Blend the linear and cubic derivatives to match the
+                // clearance-limited profile before easing back into the crown.
+                double radial=edge.x*s.X+edge.z*s.Z;
+                double slope=Math.Abs(u)*(s.Curve+(1-s.Curve)*u*u);
+                double waist=slope/(slope+(1-slope)*radial);
+                double rise=Math.Min(1,Math.Abs(j-Half)/(double)Flank);
+                double f=waist+(u*u-waist)*rise*rise*(3-2*rise);
+                double d=(1-f)/Math.Sqrt(1+up*up);
                 double x=d*s.X+f*edge.x,y=d*up+f*edge.y,z=d*s.Z+f*edge.z;
                 double len=Math.Sqrt(x*x+y*y+z*z);
                 normals[a]=new Vector3((float)(x/len),(float)(y/len),(float)(z/len));

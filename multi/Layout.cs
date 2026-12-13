@@ -385,7 +385,7 @@ namespace ProceduralHubs.Multi
     internal struct Saddle
     {
         public int A,B;
-        public double X,Z,Sin,Cos,Depth,Radius;
+        public double X,Z,Depth,Radius,Throat,Curve;
     }
 
     internal struct Port
@@ -803,10 +803,15 @@ namespace ProceduralHubs.Multi
                     double maxDepth=Math.Min(radius+spec.SideTwice*.0005-Spec.Reserve*.001,seam+r);
                     double depth=seam+(maxDepth-seam)*spec.JointRate/Spec.Full;
                     double width=depth*sin-r*cos;
-                    if(width<.001 || depth*cos+r*sin-width*cos/(4*sin)<radius+.001) continue;
+                    // The tangent parabola doubles the old quartic drop.
+                    // Spend only available clearance so tight pairs stay visible.
+                    double drop=width*cos/(4*sin);
+                    double oldMid=depth*cos+r*sin-drop;
+                    if(width<.001 || oldMid<radius+.001) continue;
+                    double curve=Math.Min(1,(oldMid-radius-.001)/drop);
                     double mid=spec.Bearing(i)*Math.PI/180+half;
                     Saddles[SaddleCount++]=new Saddle { A=i,B=next, X=Math.Sin(mid),Z=Math.Cos(mid),
-                        Sin=sin,Cos=cos,Depth=depth,Radius=r };
+                        Throat=oldMid-curve*drop,Curve=curve,Depth=depth,Radius=r };
                 }
             }
             Top = new EndShape(spec,0,baseRadius,HalfHeight,Radius);

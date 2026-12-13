@@ -15,6 +15,14 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Saddle profile (0.8.9.3)
+
+![Top view of the same gap between two arms in 0.8.9.2 and 0.8.9.3](throat.png)
+
+The outlines are orthographic projections of the generated triangles. The opening faces up. At 50% Joint in this example the saddle reaches 67.7 mm closer to the axis. The side walls keep their original tangents. When core clearance is tight, the curve uses only the available depth so eligible saddles remain visible. The same geometry drives preview and flight, with unchanged triangle count and node positions.
+
+For a focused VAB check, use a regular cylinder with six 1250 mm arms, Overall 3750 mm, Core 2563 mm, Side 593.5 mm, Core height 2000 mm, linked 375 mm ends and Blended at 50%. Look straight down between two arms. Compare the preview and applied U, then check the upper and lower fillets under oblique light. Repeat at 25% and 100%.
+
 ## Saddle transitions (0.8.9.2)
 
 ![Blended at the same dimensions before and after extending the saddle](saddle.png)

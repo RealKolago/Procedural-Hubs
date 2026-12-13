@@ -12,6 +12,8 @@ The base mod will require only KSP. Procedural Parts is an optional compatibilit
 
 PH-02 v0.8.0 adds [linked or independent edge directions, degree presets and tooltip checks](docs/multi.md#dual-edges-and-slope-angles-080). The in-game test card is pending.
 
+PH-02 v0.8.9.3 [deepens the U between blended arms](docs/multi.md#saddle-profile-0893).
+
 PH-02 v0.8.9.2 [extends the saddle to the upper and lower fillets](docs/multi.md#saddle-transitions-0892).
 
 PH-02 v0.8.9.1 adds [experimental blended saddles](docs/multi.md#blended-saddles-089) between close cylinder arms.
