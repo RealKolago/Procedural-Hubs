@@ -39,10 +39,11 @@ namespace ProceduralHubs.Multi
         private bool SameSides(Layout l)
         {
             if (source==null || tubes) return true;
+            if(source.Spec.JointRate!=l.Spec.JointRate) return false;
             for(int i=0;i<Layout.Slots;i++)
             {
                 var a=source.Ports[i]; var b=l.Ports[i];
-                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter || a.Reach!=b.Reach)))
+                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter || a.Reach!=b.Reach || a.Blend!=b.Blend)))
                     return false;
             }
             return radius==l.Radius && height==l.HalfHeight;
@@ -162,8 +163,11 @@ namespace ProceduralHubs.Multi
         {
             int bands = proxy ? 1 : profile?.Bands ?? Colors.Length;
             int count = profile?.Count ?? points.Length;
-            var vertices = new Vector3[count*(6+4*bands)+seats*(4*Segments+2)];
-            var indices = new int[count*(6+6*bands)+seats*12*Segments];
+            int rings=0;
+            if(seats>0 && layout.Spec.JointRate!=0)
+                foreach(var port in layout.Ports) if(port.Blend>0) rings+=JointSteps+1;
+            var vertices = new Vector3[count*(6+4*bands)+seats*(4*Segments+2)+rings*Segments];
+            var indices = new int[count*(6+6*bands)+seats*12*Segments+rings*6*Segments];
             var uv = proxy ? null : new Vector2[vertices.Length];
             var normals = profile == null ? null : new Vector3[vertices.Length];
             int v = 0, t = 0;
@@ -239,8 +243,8 @@ namespace ProceduralHubs.Multi
         // inside the inscribed polygon, allowing for facets and rim rounding.
         internal static float Back(Layout l,Port p)
         {
-            if(p.Y!=0) return (p.Y>0 ? l.Top.Plane : l.Bottom.Plane)-.001f;
-            double r=p.Diameter*.5, radius=l.Radius;
+            if(p.Y!=0) return (p.Y>0 ? l.Top.Plane : l.Bottom.Plane)-(p.Blend>0 ? .005f : .001f);
+            double r=p.Diameter*.5+p.Blend, radius=l.Radius;
             double belt=l.Profile==null ? l.HalfHeight :
                 l.HalfHeight*Math.Min(l.Profile.Level(l.Profile.High),-l.Profile.Level(l.Profile.Low));
             double inner=.98*radius-Math.Max(0,r-belt);
@@ -255,6 +259,54 @@ namespace ProceduralHubs.Multi
             return new Vector3(p.X*reach+p.Z*x,y,p.Z*reach-p.X*x);
         }
 
+        internal const int JointSteps=5;
+
+        // Clip the port ray against the actual convex belt, including bevels,
+        // sampled corners and the 32 facets of the unrounded cylinder.
+        private static readonly Corner[] Circle=RoundedProfile.Circle();
+        private static double WallDepth(Layout l,Port p,double lateral,out double tilt)
+        {
+            tilt=0;
+            if(p.Y!=0) return p.Y>0 ? l.Top.Plane : l.Bottom.Plane;
+            var path=l.OutlinePoints ?? Circle;
+            var profile=l.Profile;
+            int n=profile==null ? path.Length : profile.Count;
+            double depth=l.Radius;
+            var a=profile==null ? At(path[n-1],0) : profile.Point(n-1,profile.Low);
+            for(int i=0;i<n;i++)
+            {
+                var b=profile==null ? At(path[i],0) : profile.Point(i,profile.Low);
+                double x=a.z-b.z,z=b.x-a.x;
+                double facing=x*p.X+z*p.Z;
+                if(facing>1e-10)
+                {
+                    double slope=(x*p.Z-z*p.X)/facing;
+                    double hit=(x*a.x+z*a.z)*l.Radius/facing-slope*lateral;
+                    if(hit<depth) { depth=hit; tilt=slope; }
+                }
+                a=b;
+            }
+            if(l.Spec.Body==0) tilt=lateral/depth;
+            return depth;
+        }
+
+        internal static Vector3 Joint(Layout l,Port p,int i,int step)
+        {
+            double tilt;
+            return Joint(l,p,i,step,out tilt);
+        }
+
+        private static Vector3 Joint(Layout l,Port p,int i,int step,out double tilt)
+        {
+            double t=step*(Math.PI*.5/JointSteps);
+            double radius=p.Diameter*.5+p.Blend*(1-Math.Cos(t));
+            double wall=WallDepth(l,p,radius*Math.Cos(i*2*Math.PI/Segments),out tilt);
+            double reach=wall+p.Blend*(1-Math.Sin(t));
+            if(step==JointSteps) reach-=Math.Min(.0005,p.Blend*.1);
+            p.Diameter=(float)(2*radius);
+            return Rim(p,i,(float)reach);
+        }
+
         private static void Seat(Layout l,Port p,Vector3[] v,Vector3[] normals,Vector2[] uv,int[] t,ref int start,ref int k)
         {
             int f=start,b=f+1;
@@ -267,7 +319,9 @@ namespace ProceduralHubs.Multi
             {
                 int a=f+2+i*4,c=f+2+(i+1)%Segments*4;
                 var tip=Rim(p,i,p.Reach);
-                var basePoint=Rim(p,i,rear);
+                var back=p;
+                back.Diameter+=2*p.Blend;
+                var basePoint=Rim(back,i,rear);
                 v[a]=v[a+2]=new Vector3(tip.x/l.Radius,tip.y/l.HalfHeight,tip.z/l.Radius);
                 v[a+1]=v[a+3]=new Vector3(basePoint.x/l.Radius,basePoint.y/l.HalfHeight,basePoint.z/l.Radius);
                 if(normals!=null)
@@ -282,11 +336,41 @@ namespace ProceduralHubs.Multi
                 }
                 t[k++]=f; t[k++]=a; t[k++]=c;
                 t[k++]=b; t[k++]=c+1; t[k++]=a+1;
-                t[k++]=a+2; t[k++]=a+3; t[k++]=c+2;
-                t[k++]=c+2; t[k++]=a+3; t[k++]=c+3;
+                int prev=a+2,next=c+2;
+                if(p.Blend>0)
+                    for(int step=0;step<=JointSteps;step++)
+                    {
+                        int row=f+2+(4+step)*Segments;
+                        int left=row+i,right=row+(i+1)%Segments;
+                        double tilt;
+                        var point=Joint(l,p,i,step,out tilt);
+                        v[left]=new Vector3(point.x/l.Radius,point.y/l.HalfHeight,point.z/l.Radius);
+                        if(normals!=null)
+                        {
+                            double angle=step*Math.PI*.5/JointSteps;
+                            double x=Math.Cos(i*2*Math.PI/Segments)*Math.Cos(angle);
+                            double y=Math.Sin(i*2*Math.PI/Segments)*Math.Cos(angle);
+                            double z=Math.Sin(angle);
+                            x+=z*tilt;
+                            double nx=(p.Y!=0 ? x : p.Z*x+p.X*z)*l.Radius;
+                            double ny=(p.Y!=0 ? p.Y*z : y)*l.HalfHeight;
+                            double nz=(p.Y!=0 ? -p.Y*y : p.Z*z-p.X*x)*l.Radius;
+                            double length=Math.Sqrt(nx*nx+ny*ny+nz*nz);
+                            normals[left]=new Vector3((float)(nx/length),(float)(ny/length),(float)(nz/length));
+                        }
+                        Strip(t,ref k,prev,next,left,right);
+                        prev=left; next=right;
+                    }
+                Strip(t,ref k,prev,next,a+3,c+3);
             }
-            int end=f+2+4*Segments;
+            int end=f+2+(4+(p.Blend>0 ? JointSteps+1 : 0))*Segments;
             while(start<end) uv[start++]=new Vector2(.125f,.5f);
+        }
+
+        private static void Strip(int[] t,ref int k,int a,int b,int c,int d)
+        {
+            t[k++]=a; t[k++]=c; t[k++]=b;
+            t[k++]=b; t[k++]=c; t[k++]=d;
         }
 
         private static Vector3 At(Corner p, float y) => new Vector3((float)p.X,y,(float)p.Z);

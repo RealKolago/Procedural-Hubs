@@ -1,6 +1,6 @@
 # PH-02 · Multi-Node Hub
 
-Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. Check the attachment change below before using older craft.
+Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
 ![Schematic top views at 1.25 m port diameter](multi.svg)
 
@@ -14,6 +14,31 @@ py -3 tests/test_multi.py -v
 ```
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
+
+## Joint rounding and editor changes (0.8.7)
+
+This development build drops all previous PH-02 save formats. Place new parts in a disposable sandbox. Old craft and vessels are unsupported. No save files are deleted by the plugin.
+
+![Generated four-way hub with sharp and rounded roots](joints.png)
+
+Offline mesh comparison. The core diameter and the radial node circle remain fixed. Larger joints can raise the body height to keep the root below the rim.
+
+- **Rounding > Joint** blends solid side extensions into the actual wall and axial extensions into flat end faces. The default is 0%. Each port uses its own available space at 100%, allowing for neighbours and a straight 100 mm grip zone. Sloped ends retain their separate Port blend. Tubes keep their own section control.
+- **Transitions** groups the Body and Port radii, linkage and Inward/Outward controls with the slope settings. The units toggle also affects polygon corners. Joint always uses percent.
+- **Dimensions** buffers typed numbers until Enter, Tab or a click outside the field. Side accepts half millimetres with a decimal point or comma. Other dimensions take whole millimetres. Apply commits the preview.
+- When the layout raises the minimum core diameter, the preview shortens the sides down to 100 mm before increasing the node circle. **Auto Fit** next to Dimensions remains accessible when Layout is collapsed. It tries Compact fit and can reset incompatible fixed radii if needed.
+
+Each rounded root adds six rings of 32 vertices to the existing body mesh. Preview geometry uses the same sampling code. No new colliders, renderers, update loops or materials are introduced. The part retains ownership and releases replaced meshes on edit and destruction. The editor owns and clears its preview buffers. Extension collision, in-game performance and EVA interaction remain unverified.
+
+### VAB regression check
+
+1. Place a new Beveled Polygon, five sides, 1.25 m ports, both transitions at 30 degrees. Set Overall to 3478, then Core to 2195. Verify Side shows 641.5.
+2. Select six sides. Expect Core 2563 and Side 457.5 at Overall 3478. Try the sliders, then collapse Layout and check Auto Fit.
+3. Type Side as 457,5 and 457.5. Try Top and Bottom with the ends unlinked. Verify Enter, Tab, clicking another field and Apply. Partial input must not resize the hub.
+4. Compare Joint 0%, 50% and 100% on a cylinder and both polygons. Check the last 100 mm stay straight. Check flat and sloped ends and the linked and split directions.
+5. Apply, save and reload a new craft, including a Tubes part. Check attachments in flight and after revert.
+
+**Historical notes follow.** The compatibility instructions for previous releases do not apply to the current build.
 
 ## Port extensions (0.8.6)
 

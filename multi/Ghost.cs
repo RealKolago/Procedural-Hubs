@@ -114,14 +114,26 @@ namespace ProceduralHubs.Multi
             float rear=BodyMeshes.Back(l,p);
             var centre=new Vector3(p.X*p.Reach,p.Y*p.Reach,p.Z*p.Reach);
             var a=BodyMeshes.Rim(p,0,p.Reach);
-            var b=BodyMeshes.Rim(p,0,rear);
+            var back=p;
+            back.Diameter+=2*p.Blend;
+            var b=BodyMeshes.Rim(back,0,rear);
             for(int i=1;i<=BodyMeshes.Segments;i++)
             {
                 var c=BodyMeshes.Rim(p,i%BodyMeshes.Segments,p.Reach);
-                var d=BodyMeshes.Rim(p,i%BodyMeshes.Segments,rear);
+                var d=BodyMeshes.Rim(back,i%BodyMeshes.Segments,rear);
                 faces.Add(centre); faces.Add(a); faces.Add(c);
-                faces.Add(a); faces.Add(b); faces.Add(c);
-                faces.Add(c); faces.Add(b); faces.Add(d);
+                var left=a; var right=c;
+                if(p.Blend>0)
+                    for(int j=0;j<=BodyMeshes.JointSteps;j++)
+                    {
+                        var x=BodyMeshes.Joint(l,p,i-1,j);
+                        var y=BodyMeshes.Joint(l,p,i%BodyMeshes.Segments,j);
+                        faces.Add(left); faces.Add(x); faces.Add(right);
+                        faces.Add(right); faces.Add(x); faces.Add(y);
+                        left=x; right=y;
+                    }
+                faces.Add(left); faces.Add(b); faces.Add(right);
+                faces.Add(right); faces.Add(b); faces.Add(d);
                 edges.Add(a); edges.Add(c);
                 a=c; b=d;
             }
@@ -173,7 +185,7 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
+            bool shell = live.Spec.JointRate!=draft.Spec.JointRate || live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
                 live.Spec.BottomStub!=draft.Spec.BottomStub || live.UpperWall!=draft.UpperWall || live.LowerWall!=draft.LowerWall ||
                 (draft.Spec.Tubes && live.Spec.Sizes!=draft.Spec.Sizes) ||
                 live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||

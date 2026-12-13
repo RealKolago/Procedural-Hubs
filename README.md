@@ -4,7 +4,7 @@ Build a station junction around the modules you already have. Procedural Hubs is
 
 **Status — experimental Windows build.** The [PH-01 prototype](docs/prototype.md) compares a fixed side node with one created by the plugin. It compiles against KSP 1.12.5. A rotated side attachment survived editor reload, flight start and revert. See [test evidence and diagnostics](docs/measurements.md). Use a disposable sandbox.
 
-The separate [PH-02 Multi-Node Hub](docs/multi.md) adds up to 16 side ports, independent axial toggles and automatic sizing. Configure hub offers direct port selection, numeric input and solid and tube bodies. Version 0.5 adds Regular, L, T, Y, Cross and Ring Segment controls with optional expert angles. Version 0.6 stages edits with a single Apply, profile-based Auto Fit and an optional editor overlay. New hubs use Compact. Saved Legacy dimensions are preserved. Windows offline checks passed. The 0.6.0 operator run passed 19 of 20 checks. The 0.6.1 operator retest confirmed the slider and preview cleanup on detachment. The operator confirmed the 0.6.2 manual growth checks. Version 0.7.0 adds optional [edge and corner rounding](docs/multi.md#rounding-070). Version 0.7.1 bounds both radius controls and extends the body vertically for large rim radii. The operator passed the 0.7.1.1 polygon switch retest. Version 0.7.2 adds [independent slopes and percentage rounding](docs/multi.md#transitions-and-relative-rounding-072). [Move the old PH-02 folder out of GameData before upgrading](docs/multi.md#install-and-try).
+The separate [PH-02 Multi-Node Hub](docs/multi.md) adds up to 16 side ports, independent axial toggles and automatic sizing. Configure hub offers direct port selection, numeric input and solid and tube bodies. Version 0.5 adds Regular, L, T, Y, Cross and Ring Segment controls with optional expert angles. Version 0.6 stages edits with a single Apply, profile-based Auto Fit and an optional editor overlay. New hubs use Compact. Start with fresh PH-02 parts in 0.8.7. Windows offline checks passed. The 0.6.0 operator run passed 19 of 20 checks. The 0.6.1 operator retest confirmed the slider and preview cleanup on detachment. The operator confirmed the 0.6.2 manual growth checks. Version 0.7.0 adds optional [edge and corner rounding](docs/multi.md#rounding-070). Version 0.7.1 bounds both radius controls and extends the body vertically for large rim radii. The operator passed the 0.7.1.1 polygon switch retest. Version 0.7.2 adds [independent slopes and percentage rounding](docs/multi.md#transitions-and-relative-rounding-072). [Move the old PH-02 folder out of GameData before upgrading](docs/multi.md#install-and-try).
 
 The base mod will require only KSP. Procedural Parts is an optional compatibility target. A first [paired VAB comparison](docs/measurements.md#paired-vab-comparison) is available. Flight performance and leak checks remain open.
 
@@ -12,11 +12,15 @@ The base mod will require only KSP. Procedural Parts is an optional compatibilit
 
 PH-02 v0.8.0 adds [linked or independent edge directions, degree presets and tooltip checks](docs/multi.md#dual-edges-and-slope-angles-080). The in-game test card is pending.
 
-PH-02 v0.8.6 adds [manual overall diameter and port extensions](docs/multi.md#port-extensions-086). Older solid hubs keep their saved node positions until extensions are enabled.
+**PH-02 v0.8.7 requires new craft.** Only schema 13 is supported. See [joint rounding and editor changes](docs/multi.md#joint-rounding-and-editor-changes-087).
+
+### Earlier experiments
+
+PH-02 v0.8.6 adds [manual overall diameter and port extensions](docs/multi.md#port-extensions-086).
 
 PH-02 v0.8.5 fills gaps at curved walls with [flush side supports](docs/multi.md#side-supports-085).
 
-PH-02 v0.8.4 uses [flush stack nodes](docs/multi.md#flush-stack-nodes-084) on all bodies. Test older craft on a copy because attachment distances changed.
+PH-02 v0.8.4 uses [flush stack nodes](docs/multi.md#flush-stack-nodes-084) on all bodies.
 
 PH-02 v0.8.3 adds [independent tube arms](docs/multi.md#independent-tube-arms-083). Set the length and width for Top, Bottom and Side separately. One corner slider takes the closed section from square to round.
 

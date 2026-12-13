@@ -1,14 +1,16 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.7.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
 {
     public sealed class PHMulti : PartModule, IPartMassModifier, IPartCostModifier
     {
-        [KSPField(isPersistant = true)] public int schema = 1;
+        [KSPField(isPersistant = true)] public int schema;
+        [KSPField(isPersistant = true)] public bool tubeBody;
+        [KSPField(isPersistant = true)] public int jointRate;
         [KSPField(isPersistant = true)] public int upperArmMm;
         [KSPField(isPersistant = true)] public int lowerArmMm;
         [KSPField(isPersistant = true)] public int sideArmMm;
@@ -57,23 +59,6 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
-            if (schema < 12) { sideTwice=topStub=bottomStub=0; linkStubs=false; }
-            if (schema < 11) upperArmMm=lowerArmMm=sideArmMm=0;
-            if (schema < 10) tubeSection = tubeCornerRate = 0;
-            if (schema < 8)
-            {
-                splitEdges = bodyIn = portIn = false;
-                portEdgeMm = portEdgeRate = 0;
-            }
-            if (schema < 7)
-            {
-                topRise = bottomRise = edgeRate = cornerRate = 0;
-                relativeRadii = linkEnds = false;
-            }
-            if (schema < 6) edgeMm = cornerMm = 0;
-            if (schema < 5) fit = manualMm = 0;
-            if (schema < 3) body = 0;
-            if (schema < 4) pattern = patternValue = ringBranches = 0;
             Restore();
         }
 
@@ -109,8 +94,8 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes = schema>=9 && schema<=11, Independent = schema==11,
-                    UpperArm=upperArmMm, LowerArm=lowerArmMm, SideArm=sideArmMm, Modern = schema >= 8,
+                saved = new Spec { SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes=tubeBody, JointRate=jointRate,
+                    UpperArm=upperArmMm, LowerArm=lowerArmMm, SideArm=sideArmMm, Modern = true,
                     Section = tubeSection, TubeRate = tubeCornerRate, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
                     Relative = relativeRadii, EdgeRate = edgeRate, CornerRate = cornerRate,
@@ -210,7 +195,9 @@ namespace ProceduralHubs.Multi
                 if (!part.attachNodes.Contains(node)) part.attachNodes.Add(node);
             }
             current = layout;
-            schema = layout.Spec.Schema;
+            schema=Spec.CurrentSchema;
+            tubeBody=layout.Spec.Tubes;
+            jointRate=layout.Spec.JointRate;
             upperArmMm=layout.Spec.UpperArm;
             lowerArmMm=layout.Spec.LowerArm;
             sideArmMm=layout.Spec.SideArm;

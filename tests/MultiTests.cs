@@ -37,9 +37,9 @@ internal static class MultiTests
                 var q = layout.Ports[j];
                 if (!q.Enabled) continue;
                 double dx = p.X - q.X, dz = p.Z - q.Z;
-                double available = Math.Sqrt(dx*dx + dz*dz) *
-                    (layout.Radius - .30*Math.Max(p.Diameter, q.Diameter));
-                Check(available + .00001 >= .5*(p.Diameter + q.Diameter) + .04);
+                double half = Math.Abs(layout.Spec.Bearing(i)-layout.Spec.Bearing(j))*Math.PI/360;
+                double available = Math.Sqrt(dx*dx+dz*dz)*layout.Radius;
+                Check(available+.00001 >= Extent(half,p.Diameter)+Extent(half,q.Diameter)+layout.Spec.Clearance);
             }
         }
         Check(active == layout.Spec.ActiveSides + (layout.Spec.Axes & 1) + (layout.Spec.Axes >> 1));
@@ -49,7 +49,7 @@ internal static class MultiTests
     {
         var spec = Spec.Default;
         spec.SetCount(6);
-        double[] expected = { 10.63307, 17.46673, 15.36092 };
+        double[] expected = { 9.501145,15.607337,13.725697 };
         for (int body = 0; body < 3; ++body)
         {
             spec.Body = body;
@@ -84,29 +84,29 @@ internal static class MultiTests
         // Re-read legacy preset tokens, including an occupied T axis.
         s.Angles = "000090270";
         s.Count = 3;
-        var legacy = s.Restore(1);
+        var legacy = new Layout(s);
         s.Choose(Pattern.T);
-        for (int i = 0; i < 5; ++i) Check(legacy.KeepsConnection(s.Restore(4),i));
+        for (int i = 0; i < 5; ++i) Check(legacy.KeepsConnection(new Layout(s),i));
         s.Choose(Pattern.L);
         Check(s.Bearing(2) == 0 && s.Bearing(3) == 90);
         s.Value = 135;
-        Inspect(s.Restore(4));
+        Inspect(new Layout(s));
         Check(s.Bearing(3) == 135);
         s.Choose(Pattern.T);
-        var tee = s.Restore(4);
+        var tee = new Layout(s);
         s.Value = 65;
-        var branch = s.Restore(4);
+        var branch = new Layout(s);
         Check(s.Bearing(2) == 335 && tee.KeepsConnection(branch,3) &&
               tee.KeepsConnection(branch,4) && !tee.KeepsConnection(branch,2));
         s.Choose(Pattern.Y);
         Check(s.Bearing(3) == 120 && s.Bearing(4) == 240);
         s.Value = 91;
         Check(s.Bearing(3) == 134.5 && s.Bearing(4) == 225.5);
-        Inspect(s.Restore(4));
+        Inspect(new Layout(s));
         s.Choose(Pattern.Cross);
         s.Value = 60;
         Check(s.Bearing(3) == 60 && s.Bearing(4) == 180 && s.Bearing(5) == 240);
-        Inspect(s.Restore(4));
+        Inspect(new Layout(s));
         s.Choose(Pattern.Ring);
         Check(s.Value == 8 && s.Branches == 0);
         int cases = 0;
@@ -117,9 +117,9 @@ internal static class MultiTests
         {
             s.Axes = axes; s.Body = body; s.Branches = flags; s.Value = n;
             s.Offset = 359;
-            var saved = new Spec { Count = s.Count, Offset = s.Offset, Axes = axes, Body = body,
+            var saved = new Spec { Fit=FitMode.Compact, Count = s.Count, Offset = s.Offset, Axes = axes, Body = body,
                 Angles = s.Angles, Sizes = s.Sizes, Mode = (Pattern)(int)s.Mode, Value = n, Branches = flags };
-            var ring = saved.Restore(4);
+            var ring = new Layout(saved);
             Check(saved.Enabled(4) == ((flags&1)!=0) && saved.Enabled(5) == ((flags&2)!=0));
             Check(saved.Bearing(4) == 359 && saved.Bearing(5) == 179);
             double interior = (saved.Bearing(2)-saved.Bearing(3)+360)%360;
@@ -129,15 +129,15 @@ internal static class MultiTests
         }
         s.Value = 7;
         s.Resize(5,1473,false);
-        var all = s.Restore(4);
+        var all = new Layout(s);
         s.Branches = 2;
-        var outer = s.Restore(4);
+        var outer = new Layout(s);
         Check(all.KeepsConnection(outer,5) && !all.KeepsConnection(outer,4));
         Check(outer.Spec.Millimetres(5) == 1473 && Layout.Id(5) == "phSide3");
         var plan = new AnglePlan(outer,2,0);
         Check(plan.Neighbor != 4);
         s.SetBearing(2,70);
-        Check(s.Restore(4).Spec.Bearing(3) == outer.Spec.Bearing(3));
+        Check(new Layout(s).Spec.Bearing(3) == outer.Spec.Bearing(3));
         s.SetBearing(2,null);
         Check(s.Bearing(2) == outer.Spec.Bearing(2));
         try { s.Restore(3); throw new Exception("Template in legacy schema"); }
@@ -172,7 +172,7 @@ internal static class MultiTests
         {
             s.Fit = fit; s.Body = body; s.SetCount(sides);
             s.Sizes = "012345012345012345";
-            var m = s.Restore(5);
+            var m = new Layout(s);
             for (int i = 2; i < sides+2; ++i)
             for (int j = 2; j < i; ++j)
             {
@@ -191,7 +191,7 @@ internal static class MultiTests
             var fixedSize = s;
             fixedSize.Fit = FitMode.Manual;
             fixedSize.ManualMm = auto.MinimumMm;
-            Check(Math.Abs(fixedSize.Restore(5).Radius*2000-auto.MinimumMm)<.001);
+            Check(Math.Abs(new Layout(fixedSize).Radius*2000-auto.MinimumMm)<.001);
             --fixedSize.ManualMm;
             Reject(fixedSize);
             s.SetCount(s.Count+2);
@@ -214,11 +214,11 @@ internal static class MultiTests
             Reject(probe);
         }
         s.SetCount(2); s.Angles = "359014";
-        var tight = s.Restore(5);
+        var tight = new Layout(s);
         Check(tight.Radius*2 < 10.63);
         Check(2*tight.Radius*Math.Sin(Math.PI/24)-2*Extent(Math.PI/24,1.25) >= .03999);
         s.Choose(Pattern.Ring); s.Value = 7; s.Branches = 2;
-        Check(s.Restore(5).KeepsConnection(s.Restore(5),5));
+        Check(new Layout(s).KeepsConnection(new Layout(s),5));
         try { s.Restore(4); throw new Exception("Invalid fit schema"); }
         catch (ArgumentException) { }
         s.Fit = (FitMode)99; Reject(s);
@@ -268,7 +268,7 @@ internal static class MultiTests
         CheckAnglePlans();
         CheckTemplates();
         int cases = 0;
-        Spec s = new Spec { Sizes = new string('1', 18), Axes = 3, Angles = "regular" };
+        Spec s = new Spec { Fit=FitMode.Compact, Sizes = new string('1', 18), Axes = 3, Angles = "regular" };
         Check(Layout.Id(0) == "top" && Layout.Id(1) == "bottom" && Layout.Id(2) == "phSide0");
         for (int count = 0; count <= 16; ++count)
         for (int axes = 0; axes <= 3; ++axes)
@@ -281,7 +281,7 @@ internal static class MultiTests
             Inspect(new Layout(s));
             cases++;
         }
-        s = new Spec { Count = 3, Axes = 3, Sizes = new string('1', 18), Angles = "000090270" };
+        s = new Spec { Fit=FitMode.Compact, Count = 3, Axes = 3, Sizes = new string('1', 18), Angles = "000090270" };
         var tee = new Layout(s);
         Inspect(tee);
         Check(tee.Ports[3].X == 1 && tee.Ports[4].X == -1);
@@ -318,30 +318,30 @@ internal static class MultiTests
         foreach (var bad in new[] { "NaN", "5.001", "0.624", "1.2345", "1,2.0", "1e2", "" })
             Check(!Spec.TryDiameter(bad, out mm));
         s = Spec.Default;
-        Check(s.Schema == 1);
+
         s.SetCount(7);
         s.Offset = 359;
         s.Axes = 2;
-        var regular = s.Restore(1);
+        var regular = new Layout(s);
         s.SetBearing(3, 58);
         s.Resize(0, 773, false);
         s.Resize(4, 2137, false);
-        Check(s.Schema == 2);
-        var copy = new Spec { Count = s.Count, Offset = s.Offset, Axes = s.Axes,
+
+        var copy = new Spec { Fit=FitMode.Compact, Count = s.Count, Offset = s.Offset, Axes = s.Axes,
             Angles = s.Angles, Sizes = s.Sizes };
-        var restored = copy.Restore(2);
+        var restored = new Layout(copy);
         Inspect(restored);
         Check(copy.Bearing(3) == 58 && !regular.KeepsConnection(restored, 3));
         for (int i = 2; i < 9; ++i)
             if (i != 3) Check(regular.KeepsConnection(restored, i) && copy.Bearing(i) == regular.Spec.Bearing(i));
         Check(copy.Millimetres(4) == 2137 && restored.Ports[4].StackSize == 2);
         copy.Axes = 3;
-        Check(Math.Abs(copy.Restore(2).Ports[0].Diameter - .773) < 1e-6);
+        Check(Math.Abs(new Layout(copy).Ports[0].Diameter - .773) < 1e-6);
         copy.SetBearing(3, null);
         Check(copy.Angles == "regular");
         copy.Resize(3, 1250, true);
-        Check(copy.Schema == 1 && copy.Sizes == Spec.Default.Sizes);
-        foreach (int version in new[] { 0, 1, 3 })
+        Check(copy.Sizes == Spec.Default.Sizes);
+        for(int version=0;version<Spec.CurrentSchema;version++)
         {
             try { s.Restore(version); throw new Exception("Invalid schema accepted"); }
             catch (ArgumentException) { }

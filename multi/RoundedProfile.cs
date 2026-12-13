@@ -115,6 +115,7 @@ namespace ProceduralHubs.Multi
             for (int j=0; j<4; ++j)
             {
                 double y = (j==0 ? 1 : j==1 ? .93 : j==2 ? .84 : .81);
+                if(s.JointRate>0) y=1-(1-y)*.25;
                 rows[Low+j] = new Row { Y=-y*(layout.Bottom.Modern ? layout.Bottom.Belt(height) : height-edge)/height, Horizontal=1 };
                 rows[High-j] = new Row { Y=y*(layout.Top.Modern ? layout.Top.Belt(height) : height-edge)/height, Horizontal=1 };
             }
