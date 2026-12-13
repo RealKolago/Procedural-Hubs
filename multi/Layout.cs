@@ -263,7 +263,7 @@ namespace ProceduralHubs.Multi
             return MinimumMm + (int)Math.Round((MaximumMm-MinimumMm)*t*t);
         }
 
-        public Layout(Spec spec, bool portGrew = false)
+        public Layout(Spec spec, bool portGrew = false, bool bodyChanged = false)
         {
             spec.Validate();
             int left = -1, right = -1;
@@ -321,7 +321,6 @@ namespace ProceduralHubs.Multi
                 }
                 radius = spec.ManualMm / 2000.0;
             }
-            Spec = spec;
             Radius = (float)radius;
             OuterRadius = Radius;
             MaximumMm = 32000;
@@ -337,12 +336,17 @@ namespace ProceduralHubs.Multi
             }
             int combined = RoundedProfile.CombinedLimit(OutlinePoints,radius);
             MaxCornerMm = spec.Body == 0 ? 0 : Math.Max(0,combined-spec.EdgeMm);
+            // Only a user-initiated shape change may trim the draft corner.
+            // Keep Edge fixed. Restore and direct radius edits remain strict.
+            if (bodyChanged && spec.CornerMm > MaxCornerMm)
+                spec.CornerMm = MaxCornerMm;
             MaxEdgeMm = Math.Max(0,Math.Min(combined-spec.CornerMm,
                 (int)Math.Floor((radius-axialNeck)*1000+1e-7)));
             if (spec.EdgeMm+spec.CornerMm > combined)
                 throw new ArgumentException("Reduce radii for short polygon edges or body width");
             if (spec.EdgeMm > MaxEdgeMm)
                 throw new ArgumentException("Edge max " + MaxEdgeMm + " mm");
+            Spec = spec;
             // Keep the side collar necks in the straight belt. Both ends move equally.
             height = Math.Max(height,sideNeck+spec.EdgeMm*.001);
             HalfHeight = (float)height;

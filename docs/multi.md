@@ -49,7 +49,17 @@ Focused check: start with six regular 1.25 m sides on a cylinder, both axial por
 
 ![Cross sections of a square hub before and after rounding](rounding.svg)
 
-Open **Configure hub > Rounding**. Edge rounds both horizontal rims. Corner rounds the vertical ridges of Polygon and Beveled Polygon. Switching to Cylinder clears Corner in the draft. Both sliders use geometry-dependent stops, one-millimetre buttons and a zero reset. A later change of body shape or port layout can invalidate an existing radius. Reduce it before applying.
+Open **Configure hub > Rounding**. Edge rounds both horizontal rims. Corner rounds the vertical ridges of Polygon and Beveled Polygon. Switching to Cylinder clears Corner in the draft. Both sliders use geometry-dependent stops, one-millimetre buttons and a zero reset. A later change of port layout can invalidate an existing radius. Reduce it before applying.
+
+### Switching polygon bodies (0.7.1.1)
+
+The operator confirmed the 0.7.1 checks and reported a blocked switch from a heavily rounded triangle to Beveled Polygon. Changing the body now reduces Corner to the new maximum if necessary. The draft reports the old and new values. Smaller radii stay unchanged. Edge remains fixed. If Edge alone exceeds the available space, Apply remains blocked. Saved layouts are still validated strictly.
+
+Focused VAB check with three regular 1.25 m side ports, Compact and Edge 0:
+
+1. Apply Polygon with Corner at 935 mm. Choose Beveled Polygon. Expect the preview, slider and status to show the adjustment to 280 mm. Cancel and check the original polygon still has 935 mm.
+2. Repeat and Apply. Save a copy, reload and verify the beveled body and 280 mm. Switch back to Polygon and check that 280 mm is retained.
+3. Set Corner to 100 mm and switch to Beveled Polygon. The value should stay at 100 mm.
 
 ### Adaptive limits (0.7.1)
 

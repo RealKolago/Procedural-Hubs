@@ -55,7 +55,7 @@ namespace ProceduralHubs.Multi
             Stage(displayed.Spec);
         }
 
-        private void Stage(Spec next)
+        private void Stage(Spec next, bool bodyChanged = false)
         {
             menu = 0;
             draft = next;
@@ -68,7 +68,7 @@ namespace ProceduralHubs.Multi
             offset = draft.Offset.ToString();
             manual = draft.ManualMm.ToString();
             ReadPort();
-            Evaluate();
+            Evaluate(bodyChanged:bodyChanged);
         }
 
         private void ReadPort()
@@ -95,13 +95,14 @@ namespace ProceduralHubs.Multi
             ReleaseGhost();
         }
 
-        private void Evaluate(bool portGrew = false)
+        private void Evaluate(bool portGrew = false, bool bodyChanged = false)
         {
             int value = draft.Mode == Pattern.Regular ? draft.Count : draft.Value;
             countText = Controls[(int)draft.Mode] + "  " + value +
                 (draft.Mode == Pattern.Regular || draft.Mode == Pattern.Ring ? "" : " deg");
             limits = null;
             edgeLabel = "Edge  " + draft.EdgeMm + " mm";
+            int previousCorner = draft.CornerMm;
             cornerLabel = "Corner  " + draft.CornerMm + " mm";
             int parsed;
             if (draft.Fit == FitMode.Manual && !Whole(manual,out parsed))
@@ -112,7 +113,12 @@ namespace ProceduralHubs.Multi
             { Invalid("Use 0.625 to 5 m in 0.001 m steps"); return; }
             try
             {
-                target = new Layout(draft, portGrew);
+                target = new Layout(draft, portGrew, bodyChanged);
+                if (target.Spec.CornerMm != previousCorner)
+                {
+                    draft.CornerMm = target.Spec.CornerMm;
+                    cornerLabel = "Corner  " + draft.CornerMm + " mm";
+                }
                 if (target.Spec.ManualMm != draft.ManualMm)
                 {
                     draft = target.Spec;
@@ -172,6 +178,8 @@ namespace ProceduralHubs.Multi
                 }
                 if (nearest >= 0) status += string.Format("  /  Gap to {0}: {1:0.##} deg",Label(nearest),gap);
             }
+            if (error == null && previousCorner != draft.CornerMm)
+                status = "Corner reduced: " + previousCorner + " -> " + draft.CornerMm + " mm";
             metrics = string.Format("Ports {0} -> {1}    Mass / cost factor {2:F2} -> {3:F2}",
                 PortCount(displayed.Spec),PortCount(draft),displayed.Factor,target.Factor);
             if (!show || !changed || (error != null && conflict < 0)) { ReleaseGhost(); return; }
@@ -359,7 +367,7 @@ namespace ProceduralHubs.Multi
                     s.ManualMm = s.Fit == FitMode.Manual ?
                         Mathf.CeilToInt((target ?? displayed).Radius*2000) : 0;
                 }
-                Stage(s);
+                Stage(s,bodyChanged:id == 1 && s.Body != draft.Body);
             }
             y += 32*((options.Length+2)/3);
         }
