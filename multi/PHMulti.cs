@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.5.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -135,8 +135,8 @@ namespace ProceduralHubs.Multi
 
         private void Install(Layout layout, bool refresh)
         {
-            // Legacy cylinders need no additional Unity components or allocations.
-            if (owned == null && layout.OutlinePoints == null && cylinderSkin == null)
+            bool stock = layout.OutlinePoints == null && layout.Spec.ActiveSides == 0;
+            if (owned == null && stock && cylinderSkin == null)
             {
                 Apply(layout);
                 if (refresh) RefreshDrag();
@@ -149,12 +149,12 @@ namespace ProceduralHubs.Multi
             var oldHull = collider.sharedMesh;
             if (cylinderSkin == null) cylinderSkin = oldSkin;
             if (cylinderHull == null) cylinderHull = oldHull;
-            var next = layout.OutlinePoints == null ? null :
+            var next = stock ? null :
                 owned != null && owned.Matches(layout) ? owned : new BodyMeshes(layout);
             try
             {
                 Mesh skin = next == null ? cylinderSkin : next.Skin;
-                Mesh hull = next == null ? cylinderHull : next.Hull;
+                Mesh hull = layout.OutlinePoints == null ? cylinderHull : next.Hull;
                 if (oldSkin != skin) filter.sharedMesh = skin;
                 if (oldHull != hull) collider.sharedMesh = hull;
                 Apply(layout);

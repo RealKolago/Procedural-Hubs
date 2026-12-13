@@ -8,6 +8,43 @@ namespace ProceduralHubs.Multi
     internal sealed class BodyMeshes : IDisposable
     {
         private readonly Corner[] outline;
+        private readonly Layout source;
+        public readonly int SeatCount;
+        public const int Segments = 32;
+
+        // A flat face already wider than the port needs no extra geometry.
+        internal static bool NeedsSeat(Layout l,int slot)
+        {
+            var p=l.Ports[slot];
+            if (l.Spec.Tubes || slot<2 || !p.Enabled) return false;
+            if (l.Spec.Body==0) return true;
+            double r=p.Diameter*.5;
+            var profile=l.Profile;
+            if (profile!=null && r>l.HalfHeight*Math.Min(profile.Level(profile.High),-profile.Level(profile.Low))) return true;
+            double left=0,right=0;
+            int n=profile==null ? l.OutlinePoints.Length : profile.Count;
+            for(int i=0;i<n;++i)
+            {
+                var a=profile==null ? At(l.OutlinePoints[i],0) : profile.Point(i,profile.Low);
+                if (Math.Abs(a.x*p.X+a.z*p.Z-1)>1e-6) continue;
+                double x=(a.x*p.Z-a.z*p.X)*l.Radius;
+                left=Math.Min(left,x);
+                right=Math.Max(right,x);
+            }
+            return left > -r+1e-6 || right < r-1e-6;
+        }
+
+        private bool SameSides(Layout l)
+        {
+            if (source==null || tubes) return true;
+            for(int i=2;i<Layout.Slots;i++)
+            {
+                var a=source.Ports[i]; var b=l.Ports[i];
+                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter)))
+                    return false;
+            }
+            return radius==l.Radius && height==l.HalfHeight;
+        }
         public Mesh Skin, Hull;
 
         private readonly int edge, corner;
@@ -31,7 +68,7 @@ namespace ProceduralHubs.Multi
             bottom = l.Bottom;
         }
 
-        public bool Matches(Layout l) => tubes==l.Spec.Tubes &&
+        public bool Matches(Layout l) => tubes==l.Spec.Tubes && SameSides(l) &&
             (!tubes || (upper==l.UpperWall && lower==l.LowerWall && upperWidth==l.Ports[0].Diameter &&
             lowerWidth==l.Ports[1].Diameter && section==l.Spec.Section && tubeRate==l.Spec.TubeRate && radius==l.Radius && height==l.HalfHeight)) && top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
             edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
@@ -39,17 +76,23 @@ namespace ProceduralHubs.Multi
 
         public BodyMeshes(Corner[] points, RoundedProfile profile = null, Layout layout = null)
         {
+            source=layout;
             outline = points;
             try
             {
                 Skin = new Mesh { name = "PH02 body" };
-                Hull = new Mesh { name = "PH02 convex proxy" };
+                // The unrounded cylinder already has a shared model collider.
+                if(points!=null) Hull = new Mesh { name = "PH02 convex proxy" };
                 if (layout!=null && layout.Spec.Tubes)
                 {
                     TubeMesh.Build(layout,Skin,Hull);
                     return;
                 }
-                Fill(Skin, points, false, profile);
+                if(layout!=null)
+                    for(int i=2;i<Layout.Slots;i++) if(NeedsSeat(layout,i)) SeatCount++;
+                if(points==null) points=RoundedProfile.Circle();
+                Fill(Skin, points, false, profile,layout,SeatCount);
+                if(Hull==null) return;
                 if (layout != null && layout.Spec.Sloped) TaperHull(Hull,layout);
                 else Fill(Hull, points, true);
             }
@@ -58,7 +101,8 @@ namespace ProceduralHubs.Multi
 
         public bool Matches(Corner[] points)
         {
-            if (points == null || points.Length != outline.Length) return false;
+            if (points == null || outline == null) return points==outline;
+            if (points.Length != outline.Length) return false;
             for (int i = 0; i < points.Length; ++i)
                 if (points[i].X != outline[i].X || points[i].Z != outline[i].Z) return false;
             return true;
@@ -112,12 +156,12 @@ namespace ProceduralHubs.Multi
         private static readonly float[] Levels = { -1, -.93f, -.84f, -.81f, .81f, .84f, .93f, 1 };
         private static readonly int[] Colors = { 3, 1, 2, 0, 2, 1, 3 };
 
-        private static void Fill(Mesh mesh, Corner[] points, bool proxy, RoundedProfile profile = null)
+        private static void Fill(Mesh mesh, Corner[] points, bool proxy, RoundedProfile profile = null, Layout layout=null,int seats=0)
         {
             int bands = proxy ? 1 : profile?.Bands ?? Colors.Length;
             int count = profile?.Count ?? points.Length;
-            var vertices = new Vector3[count*(6+4*bands)];
-            var indices = new int[count*(6+6*bands)];
+            var vertices = new Vector3[count*(6+4*bands)+seats*(4*Segments+2)];
+            var indices = new int[count*(6+6*bands)+seats*12*Segments];
             var uv = proxy ? null : new Vector2[vertices.Length];
             var normals = profile == null ? null : new Vector3[vertices.Length];
             int v = 0, t = 0;
@@ -170,12 +214,73 @@ namespace ProceduralHubs.Multi
                         uv[k] = new Vector2((Colors[j]+.5f)/4, .5f);
                 }
             }
+            // Match the stock PH-02 barrel bevel when its sides require a generated skin.
+            if(!proxy && layout!=null && layout.OutlinePoints==null)
+                for(int i=0;i<v;i++)
+                    if(Math.Abs(vertices[i].y)==1)
+                    {
+                        vertices[i].x*=.95f;
+                        vertices[i].z*=.95f;
+                    }
+            if(seats>0)
+                for(int i=2;i<Layout.Slots;i++)
+                    if(NeedsSeat(layout,i)) Seat(layout,layout.Ports[i],vertices,normals,uv,indices,ref v,ref t);
             mesh.vertices = vertices;
             if (!proxy) mesh.uv = uv;
             mesh.triangles = indices;
             if (normals != null) mesh.normals = normals;
             else if (!proxy) mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+        }
+
+        // A plain circular face on the existing tangent plane. Bury its back
+        // inside the inscribed polygon, allowing for facets and rim rounding.
+        internal static float Back(Layout l,Port p)
+        {
+            double r=p.Diameter*.5, radius=l.Radius;
+            double belt=l.Profile==null ? l.HalfHeight :
+                l.HalfHeight*Math.Min(l.Profile.Level(l.Profile.High),-l.Profile.Level(l.Profile.Low));
+            double inner=.98*radius-Math.Max(0,r-belt);
+            return (float)Math.Sqrt(Math.Max(0,inner*inner-r*r));
+        }
+
+        internal static Vector3 Rim(Port p,int i,float reach)
+        {
+            double a=2*Math.PI*i/Segments;
+            float x=(float)(p.Diameter*.5*Math.Cos(a)),y=(float)(p.Diameter*.5*Math.Sin(a));
+            return new Vector3(p.X*reach+p.Z*x,y,p.Z*reach-p.X*x);
+        }
+
+        private static void Seat(Layout l,Port p,Vector3[] v,Vector3[] normals,Vector2[] uv,int[] t,ref int start,ref int k)
+        {
+            int f=start,b=f+1;
+            float rear=Back(l,p);
+            var axis=new Vector3(p.X,0,p.Z);
+            v[f]=axis;
+            v[b]=new Vector3(p.X*rear/l.Radius,0,p.Z*rear/l.Radius);
+            if(normals!=null) { normals[f]=axis; normals[b]=new Vector3(-p.X,0,-p.Z); }
+            for(int i=0;i<Segments;i++)
+            {
+                int a=f+2+i*4,c=f+2+(i+1)%Segments*4;
+                var tip=Rim(p,i,l.Radius);
+                var basePoint=Rim(p,i,rear);
+                v[a]=v[a+2]=new Vector3(tip.x/l.Radius,tip.y/l.HalfHeight,tip.z/l.Radius);
+                v[a+1]=v[a+3]=new Vector3(basePoint.x/l.Radius,basePoint.y/l.HalfHeight,basePoint.z/l.Radius);
+                if(normals!=null)
+                {
+                    normals[a]=normals[f]; normals[a+1]=normals[b];
+                    double angle=2*Math.PI*i/Segments;
+                    double x=l.Radius*Math.Cos(angle),y=l.HalfHeight*Math.Sin(angle);
+                    double d=Math.Sqrt(x*x+y*y);
+                    normals[a+2]=normals[a+3]=new Vector3((float)(p.Z*x/d),(float)(y/d),(float)(-p.X*x/d));
+                }
+                t[k++]=f; t[k++]=a; t[k++]=c;
+                t[k++]=b; t[k++]=c+1; t[k++]=a+1;
+                t[k++]=a+2; t[k++]=a+3; t[k++]=c+2;
+                t[k++]=c+2; t[k++]=a+3; t[k++]=c+3;
+            }
+            int end=f+2+4*Segments;
+            while(start<end) uv[start++]=new Vector2(.125f,.5f);
         }
 
         private static Vector3 At(Corner p, float y) => new Vector3((float)p.X,y,(float)p.Z);
