@@ -70,22 +70,22 @@ namespace ProceduralHubs.Multi
                 int next=(i+1)%profile.Count;
                 var a=Vector3.Scale(profile.Point(i,0),scale);
                 var b=Vector3.Scale(profile.Point(next,0),scale);
-                faces.Add(Vector3.down*l.HalfHeight); faces.Add(b); faces.Add(a);
+                faces.Add(Vector3.down*l.Bottom.Plane); faces.Add(b); faces.Add(a);
                 edges.Add(a); edges.Add(b);
                 // Skip the flat texture bands. Trace just the end contours and belt.
                 for (int j=0; j<last;)
                 {
-                    j = j==profile.Steps ? last-profile.Steps : j+1;
+                    j = j==profile.Low ? profile.High : j+1;
                     var c=Vector3.Scale(profile.Point(next,j),scale);
                     var d=Vector3.Scale(profile.Point(i,j),scale);
                     faces.Add(a); faces.Add(b); faces.Add(c);
                     faces.Add(c); faces.Add(d); faces.Add(a);
-                    if (j==last || j==profile.Steps || j==last-profile.Steps)
+                    if (j==last || j==profile.Low || j==profile.High)
                     { edges.Add(c); edges.Add(d); }
-                    if (j==last-profile.Steps && l.Spec.Body!=0) { edges.Add(a); edges.Add(d); }
+                    if (j==profile.High && l.Spec.Body!=0) { edges.Add(a); edges.Add(d); }
                     a=d; b=c;
                 }
-                faces.Add(Vector3.up*l.HalfHeight); faces.Add(a); faces.Add(b);
+                faces.Add(Vector3.up*l.Top.Plane); faces.Add(a); faces.Add(b);
             }
         }
 
@@ -152,7 +152,9 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
+            bool shell = live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
+                live.Top.Scale != draft.Top.Scale || live.Bottom.Scale != draft.Bottom.Scale ||
+                live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
                 live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
                 live.Spec.Body != draft.Spec.Body || delta != Vector3.zero ||
                 (draft.Spec.Body != 0 && (live.Spec.Angles != draft.Spec.Angles ||

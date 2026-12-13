@@ -16,6 +16,9 @@ namespace ProceduralHubs.Multi
         private bool invalidAngle, shipChanged, rounding;
         private string edgeLabel, cornerLabel;
         private int edgeMax, cornerMax;
+        private bool transitions;
+        private string topText, bottomText;
+        private string topAuto, bottomAuto, relativeLabel;
         private Spec draft;
         private Layout target, limits;
         private Vector3 shift;
@@ -67,6 +70,8 @@ namespace ProceduralHubs.Multi
             }
             offset = draft.Offset.ToString();
             manual = draft.ManualMm.ToString();
+            topText = draft.TopMm.ToString();
+            bottomText = draft.BottomMm.ToString();
             ReadPort();
             Evaluate(bodyChanged:bodyChanged);
         }
@@ -105,6 +110,8 @@ namespace ProceduralHubs.Multi
             int previousCorner = draft.CornerMm;
             cornerLabel = "Corner  " + draft.CornerMm + " mm";
             int parsed;
+            if ((draft.TopMm > 0 && !ValidRise(topText)) || (draft.BottomMm > 0 && !ValidRise(bottomText)))
+            { Invalid("Height must be 1 to 16000 mm"); return; }
             if (draft.Fit == FitMode.Manual && !Whole(manual,out parsed))
             { Invalid("Use whole millimetres"); return; }
             if (!Whole(offset,out parsed) || parsed >= 360 || invalidAngle)
@@ -114,7 +121,18 @@ namespace ProceduralHubs.Multi
             try
             {
                 target = new Layout(draft, portGrew, bodyChanged);
-                if (target.Spec.CornerMm != previousCorner)
+                topAuto = target.Top.RiseMm + " mm";
+                bottomAuto = target.Bottom.RiseMm + " mm";
+                if (draft.Relative)
+                {
+                    draft.EdgeMm = target.Spec.EdgeMm;
+                    draft.CornerMm = target.Spec.CornerMm;
+                    edgeLabel = Percent("Edge",draft.EdgeRate);
+                    cornerLabel = Percent("Corner",draft.CornerRate);
+                    relativeLabel = "Units: %    Edge " + draft.EdgeMm + " mm" +
+                        (draft.Body == 0 ? "" : "    Corner " + draft.CornerMm + " mm");
+                }
+                else if (target.Spec.CornerMm != previousCorner)
                 {
                     draft.CornerMm = target.Spec.CornerMm;
                     cornerLabel = "Corner  " + draft.CornerMm + " mm";
@@ -155,13 +173,13 @@ namespace ProceduralHubs.Multi
             int conflict;
             var error = owner.CheckEdit(target,out shift,out conflict);
             bool grows = target.OuterRadius > displayed.OuterRadius+.00001f ||
-                target.HalfHeight > displayed.HalfHeight+.00001f || target.Radius > displayed.Radius+.00001f;
+                target.Top.Plane > displayed.Top.Plane+.00001f || target.Bottom.Plane > displayed.Bottom.Plane+.00001f || target.Radius > displayed.Radius+.00001f;
             bool changed = !draft.Equals(displayed.Spec);
             allowed = changed && error == null;
             tint = error != null ? new Color(1,.33f,.25f) : !changed ? Color.white :
                 grows ? new Color(1,.69f,.16f) : new Color(.3f,1,.46f);
             preview = string.Format("Body {0:F3} -> {1:F3} m   |   Height {2:F3} m",
-                displayed.OuterRadius*2,target.OuterRadius*2,target.HalfHeight*2);
+                displayed.OuterRadius*2,target.OuterRadius*2,target.TotalHeight);
             status = error ?? (changed ? grows ? "Body grows" : "Ready" : "Current") +
                 (draft.Mode == Pattern.Ring ? "  /  " + draft.Interior.ToString("0.##") + " deg" : "") +
                 (draft.Angles == "regular" ? "" : "  /  Custom");
@@ -178,7 +196,7 @@ namespace ProceduralHubs.Multi
                 }
                 if (nearest >= 0) status += string.Format("  /  Gap to {0}: {1:0.##} deg",Label(nearest),gap);
             }
-            if (error == null && previousCorner != draft.CornerMm)
+            if (error == null && !draft.Relative && previousCorner != draft.CornerMm)
                 status = "Corner reduced: " + previousCorner + " -> " + draft.CornerMm + " mm";
             metrics = string.Format("Ports {0} -> {1}    Mass / cost factor {2:F2} -> {3:F2}",
                 PortCount(displayed.Spec),PortCount(draft),displayed.Factor,target.Factor);
@@ -229,13 +247,14 @@ namespace ProceduralHubs.Multi
             var matrix = GUI.matrix;
             try
             {
-                float scale = Mathf.Min(Mathf.Min(Screen.height/1000f, Screen.width/430f), 1.8f);
-                GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-                if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
+
                 int rows = draft.Mode == Pattern.Ring ? 1 : (draft.Count+7)/6;
-                window.height = 270 + (rounding ? (draft.Body==0 ? 32 : 64) : 0) + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
+                window.height = 302 + (transitions ? 160 : 0) + (rounding ? (draft.Body==0 ? 64 : 96) : 0) + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
                     (draft.Fit == FitMode.Manual ? 64 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
+                float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/430f), 1.8f);
+                GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
+                if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
@@ -310,8 +329,28 @@ namespace ProceduralHubs.Multi
             y += 32;
             if (rounding)
             {
+                if (Button(10,y,378,draft.Relative ? relativeLabel : "Units: millimetres") && target != null)
+                {
+                    draft = target.WithRelative(!draft.Relative);
+                    Evaluate();
+                }
+                y += 32;
                 RadiusRow(ref y,true);
                 if (draft.Body != 0) RadiusRow(ref y,false);
+            }
+            if (Button(10,y,378,transitions ? "-   Transitions" : "+   Transitions")) transitions = !transitions;
+            y += 32;
+            if (transitions)
+            {
+                if (Button(10,y,378,draft.Linked ? "Linked: Top + Bottom" : "Link ends (copy Top)"))
+                {
+                    draft.Linked = !draft.Linked;
+                    if (draft.Linked) SetEnd(true,draft.TopMm);
+                    else Evaluate();
+                }
+                y += 32;
+                EndRow(ref y,true);
+                EndRow(ref y,false);
             }
             GUI.Label(new Rect(10,y,378,25),preview);
             y += 25;
@@ -344,7 +383,7 @@ namespace ProceduralHubs.Multi
             GUI.enabled = true;
             string focus = GUI.GetNameOfFocusedControl();
             typing = focus == "PH02-offset" || focus == "PH02-diameter" ||
-                focus == "PH02-angle" || focus == "PH02-mm";
+                focus == "PH02-angle" || focus == "PH02-mm" || focus == "PH02-top" || focus == "PH02-bottom";
             GUI.DragWindow(new Rect(0,0,350,30));
         }
 
@@ -359,7 +398,7 @@ namespace ProceduralHubs.Multi
             {
                 if (!Button(10+128*(i%3),y+32*(i/3),122,options[i])) continue;
                 var s = draft;
-                if (id == 1) { s.Body = i; if (i==0) s.CornerMm = 0; }
+                if (id == 1) { s.Body = i; if (i==0) s.CornerMm = s.CornerRate = 0; }
                 if (id == 2) s.Choose((Pattern)i);
                 if (id == 3)
                 {
@@ -372,11 +411,76 @@ namespace ProceduralHubs.Multi
             y += 32*((options.Length+2)/3);
         }
 
+        private static bool ValidRise(string text)
+        {
+            int value;
+            return Whole(text,out value) && value >= 1 && value <= 16000;
+        }
+
+        private void SetEnd(bool top,int value)
+        {
+            draft.SetEnd(top,value);
+            if (top || draft.Linked) topText = value.ToString();
+            if (!top || draft.Linked) bottomText = value.ToString();
+            Evaluate();
+        }
+
+        private void EndRow(ref int y,bool top)
+        {
+            int value = top ? draft.TopMm : draft.BottomMm;
+            GUI.Label(new Rect(10,y,75,26),top ? "Top" : "Bottom");
+            if (Button(88,y,72,value==0 ? "[Flat]" : "Flat")) SetEnd(top,0);
+            if (Button(164,y,106,value<0 ? "[Auto Fit]" : "Auto Fit")) SetEnd(top,-1);
+            if (Button(274,y,114,value>0 ? "[Manual]" : "Manual"))
+                SetEnd(top,value > 0 ? value : value < 0 && target != null ?
+                    (top ? target.Top.RiseMm : target.Bottom.RiseMm) : 250);
+            y += 32;
+            value = top ? draft.TopMm : draft.BottomMm;
+            if (value > 0)
+            {
+                GUI.Label(new Rect(10,y,114,26),"Slope (mm)");
+                string old = top ? topText : bottomText;
+                string input = Field(y,top ? "PH02-top" : "PH02-bottom",old);
+                if (input != old)
+                {
+                    if (top || draft.Linked) topText = input;
+                    if (!top || draft.Linked) bottomText = input;
+                    if (ValidRise(input)) draft.SetEnd(top,int.Parse(input,CultureInfo.InvariantCulture));
+                    Evaluate();
+                }
+                float start = Mathf.Sqrt(value/16000f);
+                float slide = GUI.HorizontalSlider(new Rect(225,y+6,163,20),start,0,1);
+                if (slide != start) SetEnd(top,Mathf.Max(1,Mathf.RoundToInt(slide*slide*16000)));
+            }
+            else if (value < 0 && target != null)
+                GUI.Label(new Rect(127,y,240,26),top ? topAuto : bottomAuto);
+            y += 32;
+        }
+
+        private static string Percent(string label,int rate) =>
+            label + " " + (rate/10000.0).ToString("0.#",CultureInfo.InvariantCulture) + "%";
+
         private void RadiusRow(ref int y, bool edge)
         {
             GUI.Label(new Rect(10,y,128,26),edge ? edgeLabel : cornerLabel);
             int old = edge ? draft.EdgeMm : draft.CornerMm;
             int max = edge ? edgeMax : cornerMax;
+            if (draft.Relative)
+            {
+                int rate = edge ? draft.EdgeRate : draft.CornerRate;
+                int nextRate = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,150,20),rate,0,Spec.Full));
+                if (Button(135,y,26,"-")) nextRate = Mathf.Max(0,rate-10000);
+                if (Button(322,y,26,"+")) nextRate = Mathf.Min(Spec.Full,rate+10000);
+                if (Button(354,y,34,"0")) nextRate = 0;
+                if (nextRate != rate)
+                {
+                    if (edge) draft.EdgeRate = nextRate;
+                    else draft.CornerRate = nextRate;
+                    Evaluate();
+                }
+                y += 32;
+                return;
+            }
             int start = Mathf.Min(old,max);
             int next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,150,20),start,0,Mathf.Max(1,max)));
             int mm = next == start ? old : Mathf.Min(next,max);

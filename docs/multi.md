@@ -45,6 +45,24 @@ Increasing an active port via a preset, typed diameter, reset or Set all raises 
 
 Focused check: start with six regular 1.25 m sides on a cylinder, both axial ports at 1.25 m, Manual at 2563 mm. Apply. Increase Top to 3.75 m. Expect 4125 mm in the draft. Cancel and verify 2563 mm. Repeat and Apply. Reduce Top to 1.25 m and verify 4125 mm is retained. Use minimum should return to 2563 mm.
 
+## Transitions and relative rounding (0.7.2)
+
+![Flat and independently tapered end sections at equal scale](transitions.svg)
+
+The operator confirmed the 0.7.1.1 polygon switch checks. Save 0.7.2 examples separately. Slopes, linking or relative rounding select schema 7. Earlier craft load with flat ends, independent controls and millimetre radii.
+
+- **Transitions** controls each end separately. Flat preserves the previous end. Auto Fit adds a slope with an axial rise equal to half the radial reduction in Compact, the full reduction in Standard, Manual body fit and saved Legacy, or 1.5 times the reduction in Spacious. Manual accepts 1–16000 mm or a slider. Auto heights use the same bounds. The cap apothem is half the configured port diameter, limited to 95% of body radius when necessary. Disabling a node keeps the closed end and its stored port size.
+- **Link ends** copies the Top setting, then edits either end together. Auto Fit still derives each rise from that end's diameter. Use linked Manual for equal heights. The central belt stays fixed locally. When attached to a parent, the hub moves to maintain the anchor. The displayed height excludes the collars.
+- **Rounding > Units** switches between mm and percentages for both sliders. Edge uses its full available range first. Corner uses the remaining budget. The buttons step by one percentage point and the heading shows resolved mm. Proportions persist as geometry changes. Switching back stores current millimetres. A cylinder has no Corner control.
+- Slopes use scaled copies of the belt outline to carry polygon fillets to the cap. A rounded rim joins the taper tangentially in the reference wall section. The simplified convex proxy uses up to 30 points per ring and four rings. It can differ at curved edges. The provisional mass and cost factor includes a tapered wall estimate. No tank volume or curved transition presets are added.
+
+Focused KSP 1.12.5 checks:
+
+1. Load a copy of an earlier craft. Check unchanged dimensions, flat ends and millimetre mode. On a new four-side Compact polygon, set Corner 100% and Edge 0%. Increase all port diameters and check that Corner stays at 100%. Switch to mm and back without a visible jump.
+2. Set Top to Manual 600 mm and Bottom to Manual 200 mm. Preview and cancel, then apply. Confirm 800 mm additional height and unchanged local side positions. Check both occupied axial ports and repeat with the hub mounted by a side.
+3. Link ends, edit Bottom, unlink and choose Auto Fit on one end. Disable an unoccupied node and verify the slope remains closed. Repeat on Cylinder and Beveled Polygon with rounding.
+4. Save separately, reload, copy and edit the copy. Verify undo, redo, launch, revert and log cleanup.
+
 ## Rounding (0.7.0)
 
 ![Cross sections of a square hub before and after rounding](rounding.svg)
@@ -67,7 +85,7 @@ The combined Edge and Corner budget is bounded by the apothem and the available 
 
 The height follows the larger of the original half-height and the largest active side neck radius plus Edge, with a 1 mm minimum half-belt. The top and bottom move symmetrically in preview and on Apply. Radial positions remain fixed in local coordinates. Reducing Edge removes unneeded height. This uses the existing height-dependent mass and cost approximation.
 
-Nonzero radii use schema 6. Save a separate test craft. Zeroing both radii restores the original body path and the previous schema for that configuration. No transitions, port blends or new resource calculations are included.
+Absolute nonzero radii on unlinked flat ends use schema 6. Without other new options, zeroing both restores the original body path and the previous schema for that configuration.
 
 Focused KSP 1.12.5 checks:
 

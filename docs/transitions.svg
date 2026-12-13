@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420">
+<title>PH-02 side sections with independent slopes</title>
+<rect width="900" height="420" rx="14" fill="#132234"/>
+<g fill="#e1edf4" font-family="sans-serif">
+<text x="32" y="40" font-weight="bold" font-size="22">PH-02  /  Axial transitions</text>
+<text x="32" y="70" font-size="16">Compact · four 1.25 m side ports · 1.875 m body · collars omitted</text>
+<g transform="translate(150 235)"><rect x="-93.75" y="-68.75" width="187.5" height="137.5" fill="#364b61" stroke="#90b0c1"/><circle r="62.5" fill="#d0dbe3"/><text text-anchor="middle" y="163" font-size="17">Flat</text></g>
+<g transform="translate(450 235)"><rect x="-93.75" y="-68.75" width="187.5" height="137.5" fill="#364b61" stroke="#90b0c1"/><path transform="scale(1 -1)" d="M-93.75 68.75 H93.75 L62.5 128.75 H-62.5 Z" fill="#41898e" stroke="#76e0d9"/><path transform="scale(1 1)" d="M-93.75 68.75 H93.75 L62.5 88.75 H-62.5 Z" fill="#41898e" stroke="#76e0d9"/><circle r="62.5" fill="#d0dbe3"/><text text-anchor="middle" y="163" font-size="17">600 mm / 200 mm</text></g>
+<g transform="translate(750 235)"><rect x="-93.75" y="-68.75" width="187.5" height="137.5" fill="#364b61" stroke="#90b0c1"/><path transform="scale(1 -1)" d="M-93.75 68.75 H93.75 L62.5 88.75 H-62.5 Z" fill="#41898e" stroke="#76e0d9"/><path transform="scale(1 1)" d="M-93.75 68.75 H93.75 L62.5 128.75 H-62.5 Z" fill="#41898e" stroke="#76e0d9"/><circle r="62.5" fill="#d0dbe3"/><text text-anchor="middle" y="163" font-size="17">200 mm / 600 mm</text></g>
+<path d="M24 235H876" stroke="#ffac59" stroke-width="2" stroke-dasharray="6 5"/></g></svg>

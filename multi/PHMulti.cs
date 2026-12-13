@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.7.1.1")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.2.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 7)]
 
 namespace ProceduralHubs.Multi
@@ -11,6 +11,12 @@ namespace ProceduralHubs.Multi
         [KSPField(isPersistant = true)] public int schema = 1;
         [KSPField(isPersistant = true)] public int body;
         [KSPField(isPersistant = true)] public int edgeMm;
+        [KSPField(isPersistant = true)] public int topRise;
+        [KSPField(isPersistant = true)] public int bottomRise;
+        [KSPField(isPersistant = true)] public bool linkEnds;
+        [KSPField(isPersistant = true)] public bool relativeRadii;
+        [KSPField(isPersistant = true)] public int edgeRate;
+        [KSPField(isPersistant = true)] public int cornerRate;
         [KSPField(isPersistant = true)] public int cornerMm;
         [KSPField(isPersistant = true)] public int fit;
         [KSPField(isPersistant = true)] public int manualMm;
@@ -38,6 +44,11 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 7)
+            {
+                topRise = bottomRise = edgeRate = cornerRate = 0;
+                relativeRadii = linkEnds = false;
+            }
             if (schema < 6) edgeMm = cornerMm = 0;
             if (schema < 5) fit = manualMm = 0;
             if (schema < 3) body = 0;
@@ -77,7 +88,9 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { EdgeMm = edgeMm, CornerMm = cornerMm, Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
+                saved = new Spec { TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
+                    Relative = relativeRadii, EdgeRate = edgeRate, CornerRate = cornerRate,
+                    EdgeMm = edgeMm, CornerMm = cornerMm, Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
                     Mode = (Pattern)pattern, Value = patternValue, Branches = ringBranches,
                     Sizes = sizes, Angles = angles }.Restore(schema);
             }
@@ -169,7 +182,7 @@ namespace ProceduralHubs.Multi
                 var up = i < 2 ? Vector3.forward : Vector3.up;
                 t.localRotation = Quaternion.LookRotation(normal, up);
                 t.localScale = Vector3.one * p.Diameter;
-                t.localPosition = normal * (i < 2 ? layout.HalfHeight : layout.Radius);
+                t.localPosition = normal * layout.Wall(i);
                 t.gameObject.SetActive(true);
                 if (node == null)
                 {
@@ -189,6 +202,12 @@ namespace ProceduralHubs.Multi
             fit = (int)layout.Spec.Fit;
             manualMm = layout.Spec.ManualMm;
             body = layout.Spec.Body;
+            topRise = layout.Spec.TopMm;
+            bottomRise = layout.Spec.BottomMm;
+            linkEnds = layout.Spec.Linked;
+            relativeRadii = layout.Spec.Relative;
+            edgeRate = layout.Spec.EdgeRate;
+            cornerRate = layout.Spec.CornerRate;
             edgeMm = layout.Spec.EdgeMm;
             cornerMm = layout.Spec.CornerMm;
             pattern = (int)layout.Spec.Mode;
@@ -203,7 +222,7 @@ namespace ProceduralHubs.Multi
                 layout.Spec.ModeName + " / " + layout.Spec.ActiveSides + " sides") + " / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
-            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.OuterRadius*2, layout.HalfHeight*2);
+            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.OuterRadius*2, layout.TotalHeight);
             if (!layout.Ports[selected].Enabled)
                 selected = Array.FindIndex(layout.Ports, p => p.Enabled);
             Select(selected);

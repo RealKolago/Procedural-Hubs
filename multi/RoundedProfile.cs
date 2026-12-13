@@ -16,6 +16,7 @@ namespace ProceduralHubs.Multi
         private struct Row
         {
             public double Y, Inset, Horizontal, Vertical;
+            public bool Taper;
         }
 
         private readonly Sample[] path;
@@ -23,7 +24,8 @@ namespace ProceduralHubs.Multi
         private readonly bool smooth;
         public int Count => path.Length;
         public int Bands => rows.Length-1;
-        public readonly int Steps;
+        public readonly int Steps, Low, High;
+        public float Level(int j) => (float)rows[j].Y;
 
         public static Corner[] Circle()
         {
@@ -105,28 +107,45 @@ namespace ProceduralHubs.Multi
             }
             path = samples.ToArray();
             Steps = edge == 0 ? 0 : s.EdgeMm <= 25 ? 3 : s.EdgeMm <= 250 ? 5 : 8;
-            rows = new Row[8+2*Steps];
+            Low = Steps + (layout.Bottom.RiseMm > 0 ? 1 : 0);
+            High = Low+7;
+            rows = new Row[High+1+Steps+(layout.Top.RiseMm > 0 ? 1 : 0)];
             for (int j=0; j<4; ++j)
             {
                 double y = (1-edge/height)*(j==0 ? 1 : j==1 ? .93 : j==2 ? .84 : .81);
-                rows[Steps+j] = new Row { Y=-y, Horizontal=1 };
-                rows[Bands-Steps-j] = new Row { Y=y, Horizontal=1 };
+                rows[Low+j] = new Row { Y=-y, Horizontal=1 };
+                rows[High-j] = new Row { Y=y, Horizontal=1 };
             }
-            for (int j=0; j<Steps; ++j)
+            End(layout.Bottom,-1,Low,radius,height,edge);
+            End(layout.Top,1,High,radius,height,edge);
+        }
+
+        private void End(Layout.EndShape end,int sign,int start,double radius,double height,double edge)
+        {
+            bool slope = end.RiseMm > 0;
+            double turn = Math.PI/2;
+            if (slope)
             {
-                double t = j*Math.PI/(2*Steps);
-                double inset = edge*(1-Math.Sin(t))/radius;
-                double y = 1-edge*(1-Math.Cos(t))/height;
-                // Compensate for Unity's inverse-transpose transform of normals.
-                double h = radius*Math.Sin(t), v = height*Math.Cos(t);
-                rows[j] = new Row { Y=-y, Inset=inset, Horizontal=h, Vertical=-v };
-                rows[Bands-j] = new Row { Y=y, Inset=inset, Horizontal=h, Vertical=v };
+                // Tangent from the rim arc to the requested cap in a wall section.
+                double run = radius*(1-end.Scale)+edge, rise = end.RiseMm*.001+edge;
+                turn = Math.Atan2(run,rise)-Math.Asin(edge/Length(run,rise));
+                rows[start+sign*(Steps+1)] = new Row { Y=sign*end.Plane/height,
+                    Inset=1-end.Scale, Taper=true, Horizontal=radius*Math.Cos(turn),
+                    Vertical=sign*height*Math.Sin(turn) };
+            }
+            for (int j=1; j<=Steps; ++j)
+            {
+                double angle = turn*j/Steps;
+                rows[start+sign*j] = new Row {
+                    Y=sign*(1-edge*(1-Math.Sin(angle))/height),
+                    Inset=edge*(1-Math.Cos(angle))/radius, Taper=slope,
+                    Horizontal=radius*Math.Cos(angle), Vertical=sign*height*Math.Sin(angle) };
             }
         }
 
         public int Color(int band)
         {
-            int k = Math.Min(band,Bands-1-band)-Steps;
+            int k = Math.Min(band-Low,High-1-band);
             return k < 0 ? 0 : k==0 ? 3 : k==1 ? 1 : k==2 ? 2 : 0;
         }
 
@@ -134,13 +153,15 @@ namespace ProceduralHubs.Multi
         {
             var p = path[i];
             var r = rows[j];
+            if (r.Taper) return new Vector3((float)(p.X*(1-r.Inset)),(float)r.Y,(float)(p.Z*(1-r.Inset)));
             return new Vector3((float)(p.X-p.DX*r.Inset),(float)r.Y,(float)(p.Z-p.DZ*r.Inset));
         }
 
-        public Vector3 SurfaceNormal(int i,int j,int face)
+        public Vector3 SurfaceNormal(int i,int j,int face,int band)
         {
             var p = path[i];
             var r = rows[j];
+            if (Steps == 0 && (band < Low || band >= High)) r = rows[band < Low ? 0 : Bands];
             double x=p.NX,z=p.NZ;
             if (!smooth)
             {
@@ -150,6 +171,7 @@ namespace ProceduralHubs.Multi
                 double d=Length(x,z);
                 x/=d; z/=d;
             }
+            if (r.Taper) r.Vertical *= p.X*x+p.Z*z;
             double len=Length(r.Horizontal,r.Vertical);
             return new Vector3((float)(x*r.Horizontal/len),(float)(r.Vertical/len),(float)(z*r.Horizontal/len));
         }
