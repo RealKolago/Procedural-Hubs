@@ -6,7 +6,7 @@ namespace ProceduralHubs.Multi
     // Slot 0/1 is top/bottom. Slot 2+i always means phSide{i}, never a list index in KSP.
     internal struct Spec
     {
-        public int Count, Offset, Axes;
+        public int Count, Offset, Axes, Body;
         public string Sizes, Angles;
 
         public bool Enabled(int slot) => slot < 2 ? (Axes & (1 << slot)) != 0 : slot < Count + 2;
@@ -30,12 +30,12 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
             var layout = new Layout(this);
-            if (schema != 2 && (schema != 1 || Schema != 1))
+            if (Body != 0 ? schema != 3 : schema != 2 && (schema != 1 || Schema != 1))
                 throw new ArgumentException("Unsupported schema");
             return layout;
         }
@@ -65,7 +65,7 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
-            if (Count < 0 || Count > 16 || Offset < 0 || Offset >= 360 ||
+            if (Body < 0 || Body > 2 || Count < 0 || Count > 16 || Offset < 0 || Offset >= 360 ||
                 Axes < 0 || Axes > 3 || (Axes == 0 && Count == 0))
                 throw new ArgumentException("Invalid layout or no active port");
             if (Sizes == null || (Sizes.Length != Layout.Slots &&
@@ -137,7 +137,8 @@ namespace ProceduralHubs.Multi
         private static readonly int[] StackSizes = { 0, 1, 2, 2, 3, 4 };
         public readonly Port[] Ports = new Port[Slots];
         public readonly Spec Spec;
-        public readonly float Radius, HalfHeight, Factor;
+        public readonly Corner[] OutlinePoints;
+        public readonly float Radius, HalfHeight, Factor, OuterRadius;
 
         public static string Id(int i) => i == 0 ? "top" : i == 1 ? "bottom" : "phSide" + (i - 2);
 
@@ -179,6 +180,14 @@ namespace ProceduralHubs.Multi
             }
             if (radius > 16) throw new ArgumentException("Auto Fit exceeds 32 m body");
             Radius = (float)radius;
+            OuterRadius = Radius;
+            if (spec.Body != 0)
+            {
+                OutlinePoints = Outline.Build(spec);
+                foreach (var v in OutlinePoints)
+                    OuterRadius = Math.Max(OuterRadius, (float)(radius*Math.Sqrt(v.X*v.X+v.Z*v.Z)));
+                if (OuterRadius > 16) throw new ArgumentException("Corners exceed 32 m envelope");
+            }
             HalfHeight = (float)height;
             for (int i = 0; i < Slots; ++i)
                 if (Ports[i].Enabled)
