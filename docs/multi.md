@@ -1,6 +1,6 @@
 # PH-02 · Multi-Node Hub
 
-Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No craft migration or additional mod is required.
+Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. Check the attachment change below before using older craft.
 
 ![Schematic top views at 1.25 m port diameter](multi.svg)
 
@@ -14,6 +14,22 @@ py -3 tests/test_multi.py -v
 ```
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
+
+## Flush stack nodes (0.8.4)
+
+![The previous collar cuts through the taper on the left. The same body with bare nodes is on the right.](flush.png)
+
+Offline comparison using the generated tube mesh and the original PH-02 collar profile. Both ends are 2.5 m and the six sides are 1.25 m. The former neck extended 0.75 m into each taper. Removing the collar also removes its box collider. All PH-02 shapes use the core collider and bare stack nodes. Tube length now ends at the attachment plane. The preview uses the tube outline or a flat guide for solid bodies. Add a separate docking part when needed.
+
+**Older craft:** Node IDs and stack sizes are unchanged. Nodes move inward by 20% of the port diameter (250 mm at 1.25 m and 500 mm at 2.5 m). Stored positions of attached parts are not migrated. Keep the original save and test on a copy. Detach and snap parts back onto the new planes in the editor if needed. Avoid upgrading active flights in place.
+
+### VAB regression check
+
+1. Place a new Tubes hub with the dimensions above, 100% Corner and Auto lengths. Inspect both tapers and the six ends from several angles.
+2. Snap separate 1.25 m and 2.5 m docking parts to matching nodes. Verify alignment after changing length, applying, saving and reloading.
+3. Switch to a solid body and inspect the node centres. On curved walls a flat attached part meets the tangent plane at its centre. Check flight and revert on a copy.
+
+Earlier sections below describe the controls and measurements in those versions.
 
 ## Independent tube arms (0.8.3)
 

@@ -109,20 +109,18 @@ namespace ProceduralHubs.Multi
             }
         }
 
-        private void Ring(Port p)
+        private void NodeOutline(Port p)
         {
             var n = new Vector3(p.X,p.Y,p.Z);
             var u = p.Y == 0 ? Vector3.up : Vector3.forward;
             var v = Vector3.Cross(n,u);
             var front = n*p.Reach;
-            var back = front-n*(.11f*p.Diameter);
             Vector3 a = u*(.5f*p.Diameter);
             for (int i = 1; i <= 16; ++i)
             {
                 double angle = i*Math.PI/8;
                 var b = (u*(float)Math.Cos(angle)+v*(float)Math.Sin(angle))*(.5f*p.Diameter);
-                Quad(front+a,front+b,back+b,back+a);
-                faces.Add(front); faces.Add(front+a); faces.Add(front+b);
+                edges.Add(front+a); edges.Add(front+b);
                 a = b;
             }
         }
@@ -153,7 +151,7 @@ namespace ProceduralHubs.Multi
             if (conflict >= 0)
             {
                 shift = Vector3.zero;
-                Ring(live.Ports[conflict]);
+                NodeOutline(live.Ports[conflict]);
                 return;
             }
             if (draft == null) return;
@@ -170,13 +168,14 @@ namespace ProceduralHubs.Multi
                 live.Spec.Value != draft.Spec.Value || live.Spec.Count != draft.Spec.Count ||
                 live.Spec.Branches != draft.Spec.Branches));
             if (shell) Shell(draft);
+            if (draft.Spec.Tubes && shell) return; // Tube preview includes the actual end outlines.
             for (int i = 0; i < Layout.Slots; ++i)
             {
                 var a = live.Ports[i];
                 var b = draft.Ports[i];
                 if (b.Enabled && (shell || !live.KeepsConnection(draft,i) ||
-                    a.Diameter != b.Diameter || a.Reach != b.Reach)) Ring(b);
-                else if (a.Enabled && !b.Enabled && !shell) Ring(a);
+                    a.Diameter != b.Diameter || a.Reach != b.Reach)) NodeOutline(b);
+                else if (a.Enabled && !b.Enabled && !shell) NodeOutline(a);
             }
         }
 
@@ -185,7 +184,7 @@ namespace ProceduralHubs.Multi
             if (root == null || ink == null || !HighLogic.LoadedSceneIsEditor ||
                 EditorLogic.fetch == null || camera != EditorLogic.fetch.editorCamera) return;
             if (pendingLive != null && Time.realtimeSinceStartup >= refreshAfter) Refresh();
-            if (faces.Count == 0 || !ink.SetPass(0)) return;
+            if ((faces.Count == 0 && edges.Count == 0) || !ink.SetPass(0)) return;
             GL.PushMatrix();
             try
             {
