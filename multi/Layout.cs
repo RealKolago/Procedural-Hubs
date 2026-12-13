@@ -82,6 +82,7 @@ namespace ProceduralHubs.Multi
         {
             if (index==(Tubes ? 3 : Body)) return this;
             var next=this;
+            next.Blended=false;
             if (index==3)
             {
                 next.CoreHeightMm=next.JointRate=next.TopStub=next.BottomStub=next.SideTwice=0;
@@ -196,6 +197,7 @@ namespace ProceduralHubs.Multi
 
         public const int CurrentSchema=13;
         public int JointRate, CoreHeightMm;
+        public bool Blended;
 
         public Layout Restore(int schema)
         {
@@ -380,10 +382,16 @@ namespace ProceduralHubs.Multi
         }
     }
 
+    internal struct Saddle
+    {
+        public int A,B;
+        public double X,Z,Sin,Cos,Depth,Radius;
+    }
+
     internal struct Port
     {
         public bool Enabled;
-        public float X, Y, Z, Diameter, Reach, Blend;
+        public float X, Y, Z, Diameter, Reach, Blend, ExtraBlend;
         public int StackSize;
     }
 
@@ -406,6 +414,8 @@ namespace ProceduralHubs.Multi
 
         public readonly int MinimumMm;
         public readonly int MaximumMm, MinimumHeightMm;
+        public readonly Saddle[] Saddles;
+        public readonly int SaddleCount;
         public readonly double SideLimit;
         public readonly string SideConstraint;
         public readonly int MaxEdgeMm, MaxCornerMm, EdgeBudget;
@@ -748,7 +758,16 @@ namespace ProceduralHubs.Multi
                 double blend=limit*spec.JointRate/Spec.Full;
                 if(blend<.0001) continue;
                 Ports[i].Blend=(float)blend;
-                if(i>=2) sideNeck=Math.Max(sideNeck,(r+blend)/.94);
+                if(i>=2)
+                {
+                    // Grow only vertically. At the flanks the uniform fillet
+                    // still fits between adjacent arms, even on a dense hub.
+                    double vertical=blend;
+                    if(spec.Blended && spec.Body==0 && spec.Stubs)
+                        vertical=Math.Max(blend,Math.Min(r*.5,free*.001)*spec.JointRate/Spec.Full);
+                    Ports[i].ExtraBlend=(float)(vertical-blend);
+                    sideNeck=Math.Max(sideNeck,(r+vertical)/.94);
+                }
             }
             height = Math.Max(height,sideNeck+spec.EdgeMm*.001);
             MinimumHeightMm=(int)Math.Ceiling(height*2000-1e-6);
@@ -760,6 +779,36 @@ namespace ProceduralHubs.Multi
                 Spec=spec;
             }
             HalfHeight = (float)height;
+            if(spec.Blended && spec.Body==0 && spec.Stubs && spec.JointRate>0 && spec.ActiveSides>=2 &&
+                spec.SideTwice>2*Spec.Reserve)
+            {
+                Saddles=new Saddle[spec.ActiveSides];
+                for(int i=2;i<Slots;i++)
+                {
+                    if(!Ports[i].Enabled) continue;
+                    int next=-1;
+                    double gap=360;
+                    for(int j=2;j<Slots;j++)
+                    {
+                        if(i==j || !Ports[j].Enabled) continue;
+                        double angle=(spec.Bearing(j)-spec.Bearing(i)+360)%360;
+                        if(angle<gap) { next=j; gap=angle; }
+                    }
+                    if(next<0 || gap>75 || Ports[i].Diameter!=Ports[next].Diameter) continue;
+                    double half=gap*Math.PI/360, r=Ports[i].Diameter*.5;
+                    double sin=Math.Sin(half), cos=Math.Cos(half);
+                    // Only span close roots. Bound the depth by both straight reserves.
+                    if(radius*sin>1.16*r) continue;
+                    double seam=r*cos/sin;
+                    double maxDepth=Math.Min(radius+spec.SideTwice*.0005-Spec.Reserve*.001,seam+r);
+                    double depth=seam+(maxDepth-seam)*spec.JointRate/Spec.Full;
+                    double width=depth*sin-r*cos;
+                    if(width<.001 || depth*cos+r*sin-width*cos/(4*sin)<radius+.001) continue;
+                    double mid=spec.Bearing(i)*Math.PI/180+half;
+                    Saddles[SaddleCount++]=new Saddle { A=i,B=next, X=Math.Sin(mid),Z=Math.Cos(mid),
+                        Sin=sin,Cos=cos,Depth=depth,Radius=r };
+                }
+            }
             Top = new EndShape(spec,0,baseRadius,HalfHeight,Radius);
             Bottom = new EndShape(spec,1,baseRadius,HalfHeight,Radius);
             if (spec.Sloped || spec.EdgeMm != 0 || spec.CornerMm != 0 || spec.JointRate!=0)

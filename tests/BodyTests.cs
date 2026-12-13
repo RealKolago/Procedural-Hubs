@@ -857,6 +857,94 @@ internal static class BodyTests
         Console.WriteLine("PASS: dimensions, 5 to 6 sides at 3478 mm, 100 mm floor, save formats");
     }
 
+    private static void SaddleTests()
+    {
+        int count=0;
+        foreach(int sides in new[]{5,6,8,12,16})
+        foreach(int rate in new[]{250000,500000,Spec.Full})
+        foreach(int extension in new[]{100,150,458})
+        {
+            var s=Spec.Fresh;
+            s.SetCount(sides); s.EnableStubs(); s.SideTwice=2*extension;
+            s.Offset=17; s.JointRate=rate;
+            var plain=new Layout(s);
+            s.Blended=true;
+            var l=s.Restore(13);
+            Check(l.SpanMm==plain.SpanMm && l.TotalHeight>=plain.TotalHeight);
+            for(int i=2;i<Layout.Slots;i++)
+            {
+                var port=l.Ports[i];
+                if(!port.Enabled) continue;
+                Check(port.Reach==plain.Ports[i].Reach && port.Blend==plain.Ports[i].Blend);
+                double peak=Math.Min(port.Diameter*.25,(extension-100)*.001)*rate/Spec.Full;
+                Check(Math.Abs(BodyMeshes.JointRadius(port,8)-peak)<.00001);
+                Check(BodyMeshes.JointRadius(port,24)==BodyMeshes.JointRadius(port,8));
+                Check(BodyMeshes.JointRadius(port,0)==port.Blend);
+                if(port.Blend==0) continue;
+                for(int j=0;j<BodyMeshes.Segments;j++)
+                for(int step=0;step<=BodyMeshes.JointSteps;step++)
+                {
+                    var q=BodyMeshes.Joint(l,port,j,step);
+                    Check(Math.Abs(q.x*port.Z-q.z*port.X)<=port.Diameter*.5+port.Blend+.00001);
+                    Check(Math.Abs(q.y)<l.HalfHeight);
+                    Check(port.Reach-port.X*q.x-port.Z*q.z>.09999);
+                }
+            }
+            if(extension==100) Check(l.SaddleCount==0);
+            if(extension==458 && rate==Spec.Full) Check(l.SaddleCount==sides);
+            using(var pair=new BodyMeshes(l))
+            {
+                Check(pair.Matches(l) && !pair.Matches(plain));
+                var mesh=pair.Skin;
+                Check(mesh.vertices.Length<65535);
+                var edges=new HashSet<Tuple<int,int>>();
+                int begin=mesh.triangles.Length-l.SaddleCount*BodyMeshes.BridgeIndices;
+                for(int k=begin;k<mesh.triangles.Length;k+=3)
+                {
+                    int a=mesh.triangles[k],b=mesh.triangles[k+1],c=mesh.triangles[k+2];
+                    var u=mesh.vertices[b]-mesh.vertices[a]; var v=mesh.vertices[c]-mesh.vertices[a];
+                    double x=u.y*v.z-u.z*v.y,y=u.z*v.x-u.x*v.z,z=u.x*v.y-u.y*v.x;
+                    Check(x*x+y*y+z*z>0);
+                    Check(edges.Add(Tuple.Create(a,b)) && edges.Add(Tuple.Create(b,c)) && edges.Add(Tuple.Create(c,a)));
+                }
+                foreach(var e in edges) Check(edges.Contains(Tuple.Create(e.Item2,e.Item1)));
+                for(int k=0;k<l.SaddleCount;k++)
+                {
+                    var saddle=l.Saddles[k];
+                    int first=mesh.vertices.Length-(l.SaddleCount-k)*BodyMeshes.BridgeVertices;
+                    for(int j=first;j<first+BodyMeshes.BridgeVertices;j++)
+                    {
+                        var n=mesh.normals[j];
+                        Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
+                        var v=mesh.vertices[j];
+                        foreach(int slot in new[]{saddle.A,saddle.B})
+                        {
+                            var p=l.Ports[slot];
+                            Check(plain.Ports[slot].Reach==p.Reach);
+                            Check(p.Reach-(p.X*v.x+p.Z*v.z)*l.Radius>.09999);
+                        }
+                    }
+                    count++;
+                }
+            }
+        }
+        var demo=Spec.Fresh;
+        demo.EnableStubs(); demo.SetCount(6); demo.Fit=FitMode.Manual;
+        demo.ManualMm=2563; demo.SideTwice=915; demo.Blended=true; demo.JointRate=Spec.Full;
+        demo.CoreHeightMm=1950;
+        var grown=new Layout(demo);
+        Check(grown.SaddleCount==6 && grown.Spec.CoreHeightMm==2323);
+        Check(Math.Abs(grown.Ports[2].Blend-.0093425)<.00001);
+        Check(Math.Abs(BodyMeshes.JointRadius(grown.Ports[2],8)-.3125)<.00001);
+        Check(grown.Spec.Restore(13).HalfHeight==grown.HalfHeight);
+        demo.Resize(2,625,false);
+        Check(new Layout(demo).SaddleCount==4);
+        demo.JointRate=0;
+        Check(new Layout(demo).SaddleCount==0);
+        Check(!demo.SelectBody(1).Blended && !demo.SelectBody(3).Blended);
+        Console.WriteLine("PASS: "+count+" closed saddles, mixed ports, cache, normals and straight reserve");
+    }
+
     private static void EditHeightTests()
     {
         var e=new NumberEdit();
@@ -904,12 +992,13 @@ internal static class BodyTests
     {
         int cases=0;
         foreach(int body in new[]{0,1,2})
+        foreach(bool blended in body==0 ? new[]{false,true} : new[]{false})
         foreach(int sides in new[]{1,4,6,16})
         foreach(int rate in new[]{0,500000,Spec.Full})
         foreach(int slope in new[]{0,-300})
         {
             var s=Spec.Fresh;
-            s.EnableStubs(); s.JointRate=rate;
+            s.EnableStubs(); s.JointRate=rate; s.Blended=blended;
             s.SetCount(sides); s.Body=body; s.SetEnd(true,slope);
             if(body>0) s.CornerRate=500000;
             s.SideTwice=800; s.Offset=17;
@@ -954,6 +1043,7 @@ internal static class BodyTests
         EditorDimensions();
         JointTests();
         EditHeightTests();
+        SaddleTests();
         Extensions();
         SideSeats();
         IndependentArms();

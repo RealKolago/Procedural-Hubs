@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.8.1")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.9.1")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -11,6 +11,7 @@ namespace ProceduralHubs.Multi
         [KSPField(isPersistant = true)] public int schema;
         [KSPField(isPersistant = true)] public bool tubeBody;
         [KSPField(isPersistant = true)] public int jointRate;
+        [KSPField(isPersistant = true)] public bool blended;
         [KSPField(isPersistant = true)] public int coreHeightMm;
         [KSPField(isPersistant = true)] public int upperArmMm;
         [KSPField(isPersistant = true)] public int lowerArmMm;
@@ -95,7 +96,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes=tubeBody, JointRate=jointRate, CoreHeightMm=coreHeightMm,
+                saved = new Spec { SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes=tubeBody, JointRate=jointRate, Blended=blended, CoreHeightMm=coreHeightMm,
                     UpperArm=upperArmMm, LowerArm=lowerArmMm, SideArm=sideArmMm, Modern = true,
                     Section = tubeSection, TubeRate = tubeCornerRate, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
@@ -199,6 +200,7 @@ namespace ProceduralHubs.Multi
             schema=Spec.CurrentSchema;
             tubeBody=layout.Spec.Tubes;
             jointRate=layout.Spec.JointRate;
+            blended=layout.Spec.Blended;
             coreHeightMm=layout.Spec.CoreHeightMm;
             upperArmMm=layout.Spec.UpperArm;
             lowerArmMm=layout.Spec.LowerArm;
