@@ -91,6 +91,11 @@ namespace ProceduralHubs.Multi
 
         private void Shell(Layout l)
         {
+            if (l.Spec.Tubes)
+            {
+                TubeMesh.Preview(l,faces,edges);
+                return;
+            }
             if (l.Profile != null) { RoundedShell(l); return; }
             int n = l.OutlinePoints == null ? 32 : l.OutlinePoints.Length;
             Vector3 h = Vector3.up*l.HalfHeight;
@@ -152,12 +157,13 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
+            bool shell = live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||
+                live.Spec.Tubes!=draft.Spec.Tubes || live.Spec.Axes!=draft.Spec.Axes || live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
                 !live.Top.Equals(draft.Top) || !live.Bottom.Equals(draft.Bottom) ||
                 live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
                 live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
                 live.Spec.Body != draft.Spec.Body || delta != Vector3.zero ||
-                (draft.Spec.Body != 0 && (live.Spec.Angles != draft.Spec.Angles ||
+                ((draft.Spec.Body != 0 || draft.Spec.Tubes) && (live.Spec.Angles != draft.Spec.Angles ||
                 live.Spec.Offset != draft.Spec.Offset || live.Spec.Mode != draft.Spec.Mode ||
                 live.Spec.Value != draft.Spec.Value || live.Spec.Count != draft.Spec.Count ||
                 live.Spec.Branches != draft.Spec.Branches));

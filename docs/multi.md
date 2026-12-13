@@ -15,6 +15,32 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Tube bodies and percentage defaults (0.8.2)
+
+![Four radial and two axial tubes with three different closed sections](tube-sections.png)
+
+The three views use the generated mesh vertices and normals at 1.25 m, without the round attachment collars. The rounded square uses 40% of the half width. These are offline renders.
+
+Select **Layout > Body > Tubes**. The layout, count, Top and Bottom, branch toggles and orientation stay in place. Regular supports 0 through 16 sides with at least one active port in total. L, T, Y, Cross and Ring Segment use their existing angle controls. Use the same Body menu to return to a solid. Cancel discards the draft.
+
+- Round uses the outside diameter. Square and Rounded Square use the width across flats. Rounded Square has a corner slider, presets and step buttons in percent of the half width. Zero gives sharp corners and 100% a circle. All three are closed with round collars.
+- The first side supplies the starting size, or the first active axial port on an axial-only body. One size then applies to every slot. Switching to Tubes replaces solid-body rounding, slopes and fit settings. Use a copy when testing. The preview shows the distance from the centre to the collar base. Tight angles lengthen the arms and the 32 m guard remains active.
+- Opening a solid hub starts the rounding editor in percent even on older millimetre craft. Changing the unit in the editor is still possible. Opening and cancelling leave the saved configuration untouched. Applying edits uses the chosen units.
+- Earlier planar round T, Y and Cross bodies use schema 9. Other tube configurations use schema 10. Previous releases cannot read the new schema.
+
+### Geometry and ownership
+
+![Planar examples from the earlier tube design](tube-joints.svg)
+
+Adjacent arms share half-ellipse samples. Axial branches split those seams. Uncovered sectors use a closed patch, and square axial ends adapt to the radial faces near the centre. The preview and installed skin use the same generator. The existing overlay releases its buffers with the editor, and the part disposes of replaced and destroyed meshes. There is no new flight update. The convex collision proxy uses six support points per tip and can bridge gaps. Mass and cost remain estimates.
+
+### Focused tube check
+
+1. Open a copy of a hub saved in mm. Verify percent on opening, switch to mm and check the same radius. Cancel and reopen.
+2. Select Tubes with four sides and both axial ports. Try all three sections. Check the centre from above and below. Verify the 0%, 40% and 100% corner settings.
+3. Try one, five, eight and sixteen sides. Toggle Top and Bottom. Try L, T, Y, Cross and a Ring Segment with each branch. Check the gaps when picking and watch the attached parts.
+4. Save, reload, copy and edit the copy. Compare Apply with the preview. Switch back to Cylinder. Launch and revert.
+
 ## Dual edges and slope angles (0.8.0)
 
 ![Sections from the PH-02 mesh buffers before and after the change](dual-edges.svg)

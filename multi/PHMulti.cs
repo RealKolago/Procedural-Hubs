@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.2.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -9,6 +9,8 @@ namespace ProceduralHubs.Multi
     public sealed class PHMulti : PartModule, IPartMassModifier, IPartCostModifier
     {
         [KSPField(isPersistant = true)] public int schema = 1;
+        [KSPField(isPersistant = true)] public int tubeSection;
+        [KSPField(isPersistant = true)] public int tubeCornerRate;
         [KSPField(isPersistant = true)] public bool splitEdges;
         [KSPField(isPersistant = true)] public bool bodyIn;
         [KSPField(isPersistant = true)] public bool portIn;
@@ -49,6 +51,7 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 10) tubeSection = tubeCornerRate = 0;
             if (schema < 8)
             {
                 splitEdges = bodyIn = portIn = false;
@@ -98,7 +101,8 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Modern = schema == 8, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
+                saved = new Spec { Tubes = schema == 9 || schema == 10, Modern = schema >= 8,
+                    Section = tubeSection, TubeRate = tubeCornerRate, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
                     Relative = relativeRadii, EdgeRate = edgeRate, CornerRate = cornerRate,
                     EdgeMm = edgeMm, CornerMm = cornerMm, Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
@@ -177,7 +181,7 @@ namespace ProceduralHubs.Multi
 
         private void Apply(Layout layout)
         {
-            core.localScale = new Vector3(layout.Radius, layout.HalfHeight, layout.Radius);
+            core.localScale = layout.Spec.Tubes ? Vector3.one : new Vector3(layout.Radius, layout.HalfHeight, layout.Radius);
             for (int i = 0; i < Layout.Slots; ++i)
             {
                 Port p = layout.Ports[i];
@@ -210,6 +214,8 @@ namespace ProceduralHubs.Multi
             }
             current = layout;
             schema = layout.Spec.Schema;
+            tubeSection = layout.Spec.Section;
+            tubeCornerRate = layout.Spec.TubeRate;
             splitEdges = layout.Spec.Split;
             bodyIn = layout.Spec.BodyIn;
             portIn = layout.Spec.PortIn;
@@ -234,7 +240,7 @@ namespace ProceduralHubs.Multi
             axes = layout.Spec.Axes;
             angles = layout.Spec.Angles;
             sizes = layout.Spec.Sizes;
-            summary = (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
+            summary = (layout.Spec.Tubes ? "Tube " : "") + (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
                 layout.Spec.ModeName + " / " + layout.Spec.ActiveSides + " sides") + " / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
