@@ -21,15 +21,19 @@ def texture():
 def geometry():
     faces = []
 
-    # For each mating plane choose two tangent axes whose cross product is the normal.
-    frames = [lambda x,y,z: (x, y, z), lambda x,y,z: (x, z, -y),
-              lambda x,y,z: (x, -z, y)]
-    for frame in frames:
+    # Each axis needs two opposite walls, independent of the active ports.
+    wall_frames = [lambda x, y, z: (z, x, y), lambda x, y, z: (y, z, x),
+                   lambda x, y, z: (x, y, z)]
+    for frame in wall_frames:
         for sign in (-1, 1):
-            corners = [frame(x, y, sign * .625) for x,y in
+            corners = [frame(x, y, sign * .625) for x, y in
                        [(-.625, -.625), (.625, -.625), (.625, .625), (-.625, .625)]]
             faces.append((corners[::sign], 0))
 
+    # Collars occupy +Z, +Y and -Y only.
+    frames = [lambda x,y,z: (x, y, z), lambda x,y,z: (x, z, -y),
+              lambda x,y,z: (x, -z, y)]
+    for frame in frames:
         # Trace from the neck across the orange band to the recessed centre cap.
         profile = [(.53, .625), (.53, .70), (.60, .73), (.60, .76),
                    (.625, .76), (.625, .83), (.59, REACH), (.49, REACH),

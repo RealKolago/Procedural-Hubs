@@ -63,6 +63,7 @@ class PackageTests(unittest.TestCase):
         indices = unpack_from("<%di" % size, data, cursor + 8)
         self.assertTrue(all(0 <= i < count for i in indices))
         self.assertEqual(unpack_from("<i", data, cursor + 8 + size*4)[0], 22)
+        self.check_core_faces(positions, normals, indices)
         boxes = []
         for name in (b"Core", b"Axial", b"Side"):
             offset = data.index(name) + len(name) + 40 + 4 + 9 + 4
@@ -74,6 +75,31 @@ class PackageTests(unittest.TestCase):
                 extent = max(sign*b[axis+3] + b[axis]/2 for b in boxes)
                 self.assertEqual(extent * scale, .875 * scale)
                 self.assertEqual(max(sign*p[axis] for p in positions) * scale, extent * scale)
+
+    def check_core_faces(self, positions, normals, indices):
+        # The collar extrema mask gaps in the body bounding box. Inspect the
+        # actual indexed triangles at the eight corners of the shared cube.
+        half = .625
+        for axis in range(3):
+            u, v = (axis + 1) % 3, (axis + 2) % 3
+            for sign in (-1, 1):
+                with self.subTest(axis="XYZ"[axis], sign=sign):
+                    triangles = []
+                    for offset in range(0, len(indices), 3):
+                        group = indices[offset:offset+3]
+                        points = [positions[i] for i in group]
+                        if not all(p[axis] == sign * half and abs(p[u]) == abs(p[v]) == half
+                                   for p in points):
+                            continue
+                        a, b, c = points
+                        cross = ((b[u]-a[u]) * (c[v]-a[v]) - (c[u]-a[u]) * (b[v]-a[v]))
+                        self.assertEqual(sign * cross, (2 * half)**2)
+                        self.assertTrue(all(normals[i][axis] == sign for i in group))
+                        triangles.append(set(points))
+                    self.assertEqual(len(triangles), 2)
+                    # The shared edge must be a diagonal, not an outer edge.
+                    p, q = triangles[0] & triangles[1]
+                    self.assertEqual((p[u], p[v]), (-q[u], -q[v]))
 
 
 if __name__ == "__main__":

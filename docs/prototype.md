@@ -27,11 +27,13 @@ Use **Cycle diameter** in the editor to change all three fittings together from 
 
 Edits support ordinary stack trees only. Remove symmetry before editing. A connected side can resize but cannot turn. The editor operation holds the parent mating point fixed and shifts direct child roots to follow their ports. Actual subtree transforms, undo order, symmetry restrictions, drag refresh and loading order still need game verification. The twelve viewer layouts, wheels and curved junctions are outside this experiment.
 
+![Core wall regression viewed along X, before and after the fix](core-walls.svg)
+
 ## Manual test card
 
 Use the same stock parts and repeat each case for both variants. Record KSP build, plugin revision, craft, scene, first failing step and relevant log lines. Preserve a save before changing the build.
 
-1. Check the log for loader errors. Place the hub as root. Verify three stack markers and no extra marker after copying, saving and reloading.
+1. Inspect both hubs from both sides at all three diameters. Look along the local X axis with the side fitting pointing along +Z. Both side walls must be opaque. Turn the generated side with the port empty and check again. Check the log for loader errors. Place the hub as root. Verify three stack markers and no extra marker after copying, saving and reloading.
 2. Connect a stock tank below and a child on the side. Cycle all sizes. Check the lower mating plane and the child's entire subtree. Undo, redo and reload the craft.
 3. Attach the hub to its parent by the side instead. Add children on top and bottom. Repeat the size cycle. A turn with the side occupied must leave all three connections unchanged.
 4. On the generated hub detach the side, turn once to +X, reattach and save under a different name. Reload directly from disk. Check the persisted angle, node ID and attachments before any edit. Repeat at 180 and 270 degrees. If the generated side loses its attachment, retain the fixed control and record a failure.
@@ -46,6 +48,6 @@ KSP owns the loaded model, shared material, texture, nodes, colliders and drag c
 | --- | --- |
 | Windows KSP 1.12.5.3190 references | Compiled against local game assemblies. DLL references mscorlib, Assembly-CSharp and UnityEngine.CoreModule. |
 | Layout tests | 12 layouts, 108 single-axis displacement cases and 6 invalid inputs |
-| Package tests | Inventory, node definitions, mesh bounds, index range, unit normals and collider extents |
-| KSP editor and flight | Unmeasured. The available installation contains other mods. |
+| Package tests | Inventory, node definitions, mesh bounds, two outward triangles per core face, index range, unit normals and collider extents |
+| KSP editor and flight | Initial VAB placement, cycling and child movement reported on stock plus PH-01. The corrected walls, reload and flight still need in-game checks. |
 | CPU, GPU, physics, idle allocations, memory and teardown | No baseline or before/after comparison yet. Confirmed leaks block release. |
