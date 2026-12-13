@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="618" viewBox="0 0 960 618">
+  <title>Legacy and Compact barrel outlines with 1.25 m side ports at equal scale</title>
+  <rect width="960" height="618" fill="#102031"/>
+  <defs>
+    <g id="port">
+      <path d="M-25 18.75V-3.75L-30 -5.625V-7.5H-31.25V-10.625L-29.375 -12.5H29.375L31.25 -10.625V-7.5H30V-5.625L25 -3.75V18.75Z" fill="#30495d" stroke="#90a6b8"/>
+      <path d="M-30 -9H30" stroke="#fff" stroke-width="5"/>
+    </g>
+  </defs>
+  <g fill="#e1edf6" font-family="sans-serif" text-anchor="middle" font-size="18">
+    <g transform="translate(160 156)">
+      <text y="-127">Legacy · 2.574 m</text>
+      <circle r="64.35838738653233" fill="#40566b"/>
+      <use href="#port" transform="rotate(0) translate(0 -64.35838738653233)"/>
+      <use href="#port" transform="rotate(90) translate(0 -64.35838738653233)"/>
+      <use href="#port" transform="rotate(180) translate(0 -64.35838738653233)"/>
+      <use href="#port" transform="rotate(270) translate(0 -64.35838738653233)"/>
+      <circle r="64.35838738653233" fill="none" stroke="#ffae57" stroke-width="2"/>
+      <text y="6">4</text>
+    </g>
+    <g transform="translate(160 457)">
+      <text y="-127">Compact · 1.875 m</text>
+      <circle r="46.875" fill="#40566b"/>
+      <use href="#port" transform="rotate(0) translate(0 -46.875)"/>
+      <use href="#port" transform="rotate(90) translate(0 -46.875)"/>
+      <use href="#port" transform="rotate(180) translate(0 -46.875)"/>
+      <use href="#port" transform="rotate(270) translate(0 -46.875)"/>
+      <circle r="46.875" fill="none" stroke="#58e2cc" stroke-width="2"/>
+      <text y="6">4</text>
+    </g>
+    <g transform="translate(480 156)">
+      <text y="-127">Legacy · 3.330 m</text>
+      <circle r="83.25000000000001" fill="#40566b"/>
+      <use href="#port" transform="rotate(0) translate(0 -83.25000000000001)"/>
+      <use href="#port" transform="rotate(60) translate(0 -83.25000000000001)"/>
+      <use href="#port" transform="rotate(120) translate(0 -83.25000000000001)"/>
+      <use href="#port" transform="rotate(180) translate(0 -83.25000000000001)"/>
+      <use href="#port" transform="rotate(240) translate(0 -83.25000000000001)"/>
+      <use href="#port" transform="rotate(300) translate(0 -83.25000000000001)"/>
+      <circle r="83.25000000000001" fill="none" stroke="#ffae57" stroke-width="2"/>
+      <text y="6">6</text>
+    </g>
+    <g transform="translate(480 457)">
+      <text y="-127">Compact · 2.562 m</text>
+      <circle r="64.05127018922195" fill="#40566b"/>
+      <use href="#port" transform="rotate(0) translate(0 -64.05127018922195)"/>
+      <use href="#port" transform="rotate(60) translate(0 -64.05127018922195)"/>
+      <use href="#port" transform="rotate(120) translate(0 -64.05127018922195)"/>
+      <use href="#port" transform="rotate(180) translate(0 -64.05127018922195)"/>
+      <use href="#port" transform="rotate(240) translate(0 -64.05127018922195)"/>
+      <use href="#port" transform="rotate(300) translate(0 -64.05127018922195)"/>
+      <circle r="64.05127018922195" fill="none" stroke="#58e2cc" stroke-width="2"/>
+      <text y="6">6</text>
+    </g>
+    <g transform="translate(800 156)">
+      <text y="-127">Legacy · 4.121 m</text>
+      <circle r="103.02331123452629" fill="#40566b"/>
+      <use href="#port" transform="rotate(0) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(45) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(90) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(135) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(180) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(225) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(270) translate(0 -103.02331123452629)"/>
+      <use href="#port" transform="rotate(315) translate(0 -103.02331123452629)"/>
+      <circle r="103.02331123452629" fill="none" stroke="#ffae57" stroke-width="2"/>
+      <text y="6">8</text>
+    </g>
+    <g transform="translate(800 457)">
+      <text y="-127">Compact · 3.269 m</text>
+      <circle r="81.71846498908013" fill="#40566b"/>
+      <use href="#port" transform="rotate(0) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(45) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(90) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(135) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(180) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(225) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(270) translate(0 -81.71846498908013)"/>
+      <use href="#port" transform="rotate(315) translate(0 -81.71846498908013)"/>
+      <circle r="81.71846498908013" fill="none" stroke="#58e2cc" stroke-width="2"/>
+      <text y="6">8</text>
+    </g>
+  </g>
+</svg>

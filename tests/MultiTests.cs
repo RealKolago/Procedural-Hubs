@@ -151,10 +151,68 @@ internal static class MultiTests
         Console.WriteLine("PASS: L/T/Y/Cross and " + cases + " ring cases, sparse slots and legacy guards");
     }
 
+    // Independent check of all lathe samples, including the recessed face.
+    static double Extent(double a, double diameter)
+    {
+        double[] r = { .4,.4,.48,.48,.5,.5,.47,.39,.36,0 };
+        double[] z = { -.3,.06,.09,.12,.12,.17,.2,.2,.17,.17 };
+        double high = 0;
+        for (int i = 0; i < r.Length; ++i)
+            high = Math.Max(high,r[i]*Math.Abs(Math.Cos(a))-z[i]*Math.Sin(a));
+        return high*diameter;
+    }
+
+    static void CheckFit()
+    {
+        int cases = 0;
+        var s = Spec.Default;
+        foreach (var fit in new[] { FitMode.Compact, FitMode.Standard, FitMode.Spacious })
+        for (int sides = 2; sides <= 16; ++sides)
+        for (int body = 0; body < 3; ++body)
+        {
+            s.Fit = fit; s.Body = body; s.SetCount(sides);
+            s.Sizes = "012345012345012345";
+            var m = s.Restore(5);
+            for (int i = 2; i < sides+2; ++i)
+            for (int j = 2; j < i; ++j)
+            {
+                double a = Math.Abs(s.Bearing(i)-s.Bearing(j))*Math.PI/360;
+                double available = 2*m.Radius*Math.Sin(a)-Extent(a,m.Ports[i].Diameter)-Extent(a,m.Ports[j].Diameter);
+                Check(available+1e-5 >= s.Clearance);
+                ++cases;
+            }
+        }
+        s = Spec.Default;
+        s.Fit = FitMode.Compact;
+        foreach (var expected in new[] { 1.875, 2.56205080757, 3.26873859956 })
+        {
+            var auto = new Layout(s);
+            Check(Math.Abs(auto.Radius*2-expected) < .00001);
+            var fixedSize = s;
+            fixedSize.Fit = FitMode.Manual;
+            fixedSize.ManualMm = auto.MinimumMm;
+            Check(Math.Abs(fixedSize.Restore(5).Radius*2000-auto.MinimumMm)<.001);
+            --fixedSize.ManualMm;
+            Reject(fixedSize);
+            s.SetCount(s.Count+2);
+        }
+        s.SetCount(2); s.Angles = "359014";
+        var tight = s.Restore(5);
+        Check(tight.Radius*2 < 10.63);
+        Check(2*tight.Radius*Math.Sin(Math.PI/24)-2*Extent(Math.PI/24,1.25) >= .03999);
+        s.Choose(Pattern.Ring); s.Value = 7; s.Branches = 2;
+        Check(s.Restore(5).KeepsConnection(s.Restore(5),5));
+        try { s.Restore(4); throw new Exception("Invalid fit schema"); }
+        catch (ArgumentException) { }
+        s.Fit = (FitMode)99; Reject(s);
+        Console.WriteLine("PASS: Auto Fit 2.0, " + cases + " mixed pairs, reference sizes and manual limits");
+    }
+
     public static void Main()
     {
         NodeRemovalTests.Run();
         BodyTests.Run();
+        CheckFit();
         CheckAnglePlans();
         CheckTemplates();
         int cases = 0;
