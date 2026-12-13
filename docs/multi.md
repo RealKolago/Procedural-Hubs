@@ -32,15 +32,23 @@ Place the part and choose **Configure hub** in its right-click menu. Drag the ti
 | Sides | Stage 0–16 with the slider. Apply commits a changed count with regular spacing. |
 | Top / Bottom | Toggle each axial port independently. Keep at least one active port. |
 | Side pattern | Choose Regular at the current count, L (0/90), T (0/90/270) or Y (three regular sides). The offset and axial flags stay in effect. |
-| Offset | Apply a whole number from 0 to 359 degrees to the radial group. Reset returns to zero. |
+| Offset all | Apply a whole number from 0 to 359 degrees to the radial group. Reset returns to zero. |
 | Ports | Select Top, Bottom or a side by number. Side 1 is phSide0. |
 | Diameter | Click a preset or type 0.625–5 m in 0.001 m steps. Either decimal separator works. Apply changes one port. Set all includes dormant slots. Reset restores 1.25 m. |
-| Angle | Enter the selected side's absolute bearing in whole degrees from 0 to 359. Zero faces +Z, 90 faces +X. Reset restores its exact regular position including offset. Other sides retain fractional spacing. |
+| One side | Enter the selected side's absolute bearing in whole degrees from 0 to 359. Zero faces +Z, 90 faces +X. Reset restores its exact regular position including offset. Other sides retain fractional spacing. |
 | Reset hub | Confirm to restore four regular sides, both axial ports, zero offset and 1.25 m diameters. Connection checks still apply. |
 
 Commit one field at a time. Other edits reload staged values. A reset that would overlap a neighbour is rejected. Custom diameters use the nearest physical preset for the discrete stack size, preferring the smaller diameter on ties. The bulkhead profile stays fixed. No docking capability is implied.
 
+### Angle preview (0.4.1)
+
+Changing **One side** previews the nearest angular neighbour and the old and proposed body envelopes. The smallest gap often drives Auto Fit. With unequal sizes a different pair may govern clearance. The preview uses the same layout calculation as the edit and builds no Unity meshes. It runs only on changed input or angle reset.
+
+If the wall radius or outer envelope would increase, Apply or angle Reset requests **Allow growth**. Cancel restores the input. Invalid targets cannot be committed. Approval still goes through the normal attachment checks. Use **Offset all** to rotate the entire pattern without changing the gaps. Reset a previously edited side first if you want the regular pattern back.
+
 ## Focused VAB check
+
+Reproduce the 0.4 report with six regular 1.25 m sides and no attached side parts. Select Beveled Polygon, Side 1 and type 45 degrees. Expect a 15 degree gap to Side 2 at 60 degrees and a preview of 3.67 to 15.36 m. Apply and cancel. Check that the part and its attachments have not moved. Repeat with Allow growth, then reset Side 1. Set Offset all to 45 degrees and verify the original envelope. Repeat for Polygon (3.85 to 17.47 m for the single edit) and try 60 degrees on Side 1 at zero offset to verify duplicate rejection.
 
 1. Load a copy of a 0.3 cylinder with six sides and both axial nodes occupied. Verify the default cylinder, then switch between all shapes. Check flat faces, corner clearance, collider picking and attached parts. Save each polygon separately, reload, copy and change only the copy. Delete the original and switch the copy back to Cylinder. Test undo, redo, launch and revert.
 
@@ -65,4 +73,4 @@ The offline suite checks 1,608 regular configurations plus presets, wraparound, 
 
 The original PH-02 VAB test confirmed side growth and diameter cycling. Removing a side, disabling an unoccupied axial port or selecting a smaller preset triggered a NullReferenceException in AttachNode.DestroyNodeIcon. The editor reported the rollback under Auto Fit. Version 0.2 calls the KSP cleanup method only for a live icon with a renderer and clears the cached icon reference. The field is now labelled Status.
 
-The build runs the removal code with test doubles for missing, live, incomplete and stale icons and 35 layout transitions. The operator reported successful in-game retesting of the 0.2 fix. Version 0.3 passes offline checks including mixed bearing tokens, dormant sizes, schema validation and decimal input. The operator confirmed the 0.3 editor checks. A saved six-side schema 2 craft loaded with eight nodes. Version 0.4 adds 110 offline polygon cases checking reach, tangency, winding, closed edges, proxy bounds and disposal with Unity test doubles. Live 0.4 editor, flight, collider cooking and native resource lifetime remain unverified. The [PH-01 VAB comparison](measurements.md#paired-vab-comparison) is historical context only. PH-02 timing, allocation and cleanup measurements are pending the [milestone comparison](architecture/performance.md#when-to-measure).
+The build runs the removal code with test doubles for missing, live, incomplete and stale icons and 35 layout transitions. The operator reported successful in-game retesting of the 0.2 fix. Version 0.3 passes offline checks including mixed bearing tokens, dormant sizes, schema validation and decimal input. The operator confirmed the 0.3 editor checks. A saved six-side schema 2 craft loaded with eight nodes. Version 0.4 adds 110 offline polygon cases checking reach, tangency, winding, closed edges, proxy bounds and disposal with Unity test doubles. The operator reported working 0.4 controls with unexpected growth for individual angles. Offline 0.4.1 tests reproduce this case and check the approval condition, wraparound, invalid angles and rotation. Live 0.4.1 interaction, flight, collider cooking and native resource lifetime remain unverified. The [PH-01 VAB comparison](measurements.md#paired-vab-comparison) is historical context only. PH-02 timing, allocation and cleanup measurements are pending the [milestone comparison](architecture/performance.md#when-to-measure).

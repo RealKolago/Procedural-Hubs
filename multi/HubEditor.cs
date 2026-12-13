@@ -13,6 +13,8 @@ namespace ProceduralHubs.Multi
         private string lockKey, diameter, bearing, offset, countText, layoutText;
         private bool clearFocus, typing, locked, geometry = true, ports = true, menu, confirm;
         private int pending;
+        private AnglePlan anglePlan;
+        private bool approveGrowth;
         private readonly string[] labels = { "Top", "Bottom", "1", "2", "3", "4", "5", "6",
             "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
         private readonly string[] presets = { "0.625", "1.25", "1.875", "2.5", "3.75", "5" };
@@ -49,6 +51,8 @@ namespace ProceduralHubs.Multi
 
         private void ReadPort()
         {
+            anglePlan = null;
+            approveGrowth = false;
             var s = displayed.Spec;
             diameter = (s.Millimetres(owner.Selected)/1000m).ToString("0.###", CultureInfo.InvariantCulture);
             bearing = s.Bearing(owner.Selected).ToString("0.##", CultureInfo.InvariantCulture);
@@ -90,7 +94,7 @@ namespace ProceduralHubs.Multi
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 window.height = 156 + (geometry ? 164 + (menu ? 32 : 0) : 0) +
-                    (ports ? 226 + (owner.Selected >= 2 ? 32 : 0) : 0);
+                    (ports ? 226 + (owner.Selected >= 2 ? 88 : 0) : 0);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
@@ -199,7 +203,7 @@ namespace ProceduralHubs.Multi
                 if (!menu) Submit(s);
                 y += 32;
             }
-            GUI.Label(new Rect(10,y,114,26),"Offset (deg)");
+            GUI.Label(new Rect(10,y,114,26),"Offset all (deg)");
             offset = Field(y,"PH02-offset",offset);
             int angle;
             if (Button(222,y,80,"Apply") && Degrees(offset,out angle)) { s.Offset = angle; Submit(s); }
@@ -244,13 +248,47 @@ namespace ProceduralHubs.Multi
             { s.Resize(owner.Selected,1250,false); Submit(s); }
             y += 36;
             if (owner.Selected < 2) return;
-            GUI.Label(new Rect(10,y,114,26),"Angle (deg)");
-            bearing = Field(y,"PH02-angle",bearing);
-            int degrees;
-            if (Button(222,y,80,"Apply") && Degrees(bearing,out degrees))
-            { s.SetBearing(owner.Selected,degrees); Submit(s); }
-            if (Button(307,y,81,"Reset")) { s.SetBearing(owner.Selected,null); Submit(s); }
+            GUI.Label(new Rect(10,y,114,26),"One side (deg)");
+            string input = Field(y,"PH02-angle",bearing);
+            if (input != bearing)
+            {
+                bearing = input;
+                approveGrowth = false;
+                int value;
+                anglePlan = int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out value)
+                    && value >= 0 && value < 360 ? new AnglePlan(displayed, owner.Selected, value) : null;
+            }
+            GUI.enabled = anglePlan != null && anglePlan.Target != null && !approveGrowth;
+            if (Button(222,y,80,"Apply")) RequestAngle();
+            GUI.enabled = true;
+            if (Button(307,y,81,"Reset"))
+            {
+                anglePlan = new AnglePlan(displayed, owner.Selected, null);
+                bearing = anglePlan.Target == null ? "" :
+                    anglePlan.Target.Spec.Bearing(owner.Selected).ToString("0.##", CultureInfo.InvariantCulture);
+                RequestAngle();
+            }
             y += 32;
+            GUI.Label(new Rect(10,y,378,24), anglePlan == null ?
+                "Enter 0-359 deg. Offset all rotates the whole pattern." : anglePlan.Message);
+            y += 24;
+            if (approveGrowth)
+            {
+                if (Button(10,y,184,"Allow growth")) Submit(anglePlan.Target.Spec);
+                if (Button(200,y,188,"Cancel")) ReadPort();
+            }
+            else if (anglePlan != null && anglePlan.NeedsConsent)
+                GUI.Label(new Rect(10,y,378,26),"Apply will ask before enlarging the hub.");
+            else
+                GUI.Label(new Rect(10,y,378,26),"Other sides keep their angles.");
+            y += 32;
+        }
+
+        private void RequestAngle()
+        {
+            if (anglePlan.Target == null) return;
+            if (anglePlan.NeedsConsent) approveGrowth = true;
+            else Submit(anglePlan.Target.Spec);
         }
     }
 }

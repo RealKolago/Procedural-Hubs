@@ -123,6 +123,37 @@ namespace ProceduralHubs.Multi
         }
     }
 
+    // A managed proposal only. The live part and its meshes are untouched.
+    internal sealed class AnglePlan
+    {
+        public readonly Layout Target;
+        public readonly bool NeedsConsent;
+        public readonly string Message;
+        public readonly int Neighbor = -1;
+        public readonly double Gap = 360;
+
+        public AnglePlan(Layout current, int slot, int? degrees)
+        {
+            var spec = current.Spec;
+            spec.SetBearing(slot, degrees);
+            double angle = spec.Bearing(slot);
+            for (int i = 2; i < spec.Count+2; ++i)
+            {
+                if (i == slot) continue;
+                double delta = Math.Abs(angle-spec.Bearing(i));
+                double distance = Math.Min(delta, 360-delta);
+                if (distance < Gap) { Gap = distance; Neighbor = i; }
+            }
+            string near = Neighbor < 0 ? "" : string.Format("Side {0} gap {1:0.##} deg  |  ", Neighbor-1, Gap);
+            try { Target = new Layout(spec); }
+            catch (ArgumentException ex) { Message = near + ex.Message; return; }
+            NeedsConsent = Target.Radius > current.Radius + 1e-5f ||
+                           Target.OuterRadius > current.OuterRadius + 1e-5f;
+            Message = near + string.Format("Body {0:F2} -> {1:F2} m",
+                current.OuterRadius*2, Target.OuterRadius*2);
+        }
+    }
+
     internal struct Port
     {
         public bool Enabled;
