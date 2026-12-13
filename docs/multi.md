@@ -23,12 +23,12 @@ Offline renders of the generated skin with Joint at 100%. The left core measures
 
 **Dimensions > Core height** sets the height of the solid center in whole millimetres. Slopes and port extensions are additional. Use the slider or type a value up to 32000 mm. **Auto height** follows the minimum from side port sizes, joint clearance and edge rounding. A larger minimum raises an existing manual setting. A typed value below the minimum is rejected. Tube arms retain their own lengths. Schema 13 stores zero for automatic height.
 
-**Rounding > Joint** shows the tightest side radius at the current percentage, its maximum in mm and the limiting dimension. For a Core limit increase Core while keeping enough Side extension. For a Side limit increase Overall 2R with Core fixed. The last 100 mm stay straight. The port diameter also caps each radius at one quarter of that diameter.
+**Rounding > Joint** shows the tightest side radius at the current percentage, its maximum in mm and the limiting dimension. For a Core limit increase Core while keeping enough Side extension. For a Side limit increase Overall with Core fixed. The last 100 mm stay straight. The port diameter also caps each radius at one quarter of that diameter.
 
 **Focused VAB checks for KSP 1.12.5** (pending)
 
 1. Select digits with Shift and arrows, double-click or Ctrl+A. Try Left, Right, Home, End, Backspace, Delete, paste and the numeric keypad. Clear the field completely. Escape discards the buffer. Enter, Tab or clicking away previews a change. Apply commits it. Check keyboard shortcuts after closing the window.
-2. With six regular 1250 mm sides, set Overall 2R to 3478, Core to 2563 and Joint to 100%. Expect about 9.3 mm. Change Core to 3000. Expect Side 239 mm and Joint 117.5 mm. Check that editing Side as 457,5 restores the first case.
+2. With six regular 1250 mm sides, set Overall to 3478, Core to 2563 and Joint to 100%. Expect about 9.3 mm. Change Core to 3000. Expect Side 239 mm and Joint 117.5 mm. Check that editing Side as 457,5 restores the first case.
 3. Attach parts above and below. Set Core height to 2500, apply, save and reload. Check the axial attachments and unchanged side positions. Restore Auto height, then cancel and verify the applied height remains.
 
 Only completed number edits update the preview. The window owns the text buffer and keyboard lock. Leaving the field drops keyboard capture and disabling the window releases the editor lock. Existing mesh ownership and cleanup apply. No new flight callbacks.
@@ -66,7 +66,7 @@ Offline render of the generated meshes. New solid hubs start with 150 mm straigh
 
 Open **Configure hub > Dimensions (mm)**. All five values have a field and slider. Changes are staged until Apply.
 
-- **Overall 2R** is twice the distance from the centre to a side node, even with one or an odd number of sides. This changes the shared projection while preserving the core. It does not measure polygon corners or axial height.
+- **Overall** displays ⌀ or Ø when available in the active font. Its value is twice the distance from the centre to a side node, even with one or an odd number of sides. This changes the shared projection while preserving the core. It does not measure polygon corners or axial height.
 - **Core** is the diameter across tangent walls. **Side** is the distance from the wall to each side node. Editing either selects Manual fit and holds 2R fixed. Side allows half millimetres. If the core is at its minimum, increase Overall first. With zero sides only the core diameter is available.
 - **Top** and **Bottom** add length beyond the respective transition. Use **Ends: linked** to change them together or **Ends: separate** to set them independently. This link is separate from slope settings.
 - Auto Fit and other geometry edits can change the core and thus 2R. The radial node diameter is limited to 32 m. At some inward rounding settings the requested core cannot be reached in whole millimetres. Change rounding or select a nearby value.

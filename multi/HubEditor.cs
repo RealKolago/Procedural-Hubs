@@ -24,7 +24,22 @@ namespace ProceduralHubs.Multi
         private bool transitions, mixedSides, dimensions;
         private Layout sizeView;
         private readonly string[] sizeText=new string[6];
-        private static readonly string[] sizeNames={"Overall 2R","Core","Side","Top","Bottom","Core height"};
+        private Font overallFont;
+        private string overallLabel="Overall";
+
+        private string OverallLabel()
+        {
+            var font=GUI.skin.label.font ?? GUI.skin.font;
+            if(font!=overallFont)
+            {
+                overallFont=font;
+                overallLabel=font!=null && font.HasCharacter('\u2300') ? "Overall \u2300" :
+                    font!=null && font.HasCharacter('\u00D8') ? "Overall \u00D8" : "Overall";
+            }
+            return overallLabel;
+        }
+
+        private static readonly string[] sizeNames={"Overall","Core","Side","Top","Bottom","Core height"};
         private static readonly string[] sizeIds={"PH02-overall","PH02-core","PH02-side","PH02-stubTop","PH02-stubBottom","PH02-height"};
         private string topText, bottomText;
         private string topAuto, bottomAuto;
@@ -718,12 +733,12 @@ namespace ProceduralHubs.Multi
             }
             y+=32;
             if(!dimensions) return;
-            GUI.Label(new Rect(10,y,378,26),"Core and Side keep 2R fixed. Min. stub: 100 mm");
+            GUI.Label(new Rect(10,y,378,26),"Core and Side keep Overall fixed. Min: 100 mm");
             y+=32;
             for(int i=0;i<6;i++)
             {
                 bool active=sizeView!=null && (i==5 || i==1 || (i<3 ? draft.ActiveSides>0 : draft.Enabled(i-3)));
-                GUI.Label(new Rect(10,y,116,26),sizeNames[i]);
+                GUI.Label(new Rect(10,y,116,26),i==0 ? OverallLabel() : sizeNames[i]);
                 if(active) SizeRow(i,y);
                 else GUI.Label(new Rect(127,y,240,26),sizeView==null ? "Check layout" : "Off");
                 y+=32;
