@@ -15,6 +15,24 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Core height and number entry (0.8.8)
+
+![Same mesh settings with automatic and manual core height](height.png)
+
+Offline renders of the generated skin with Joint at 100%. The left core measures 2382.7 mm and the right measures 3400 mm. Both use the same side node radius.
+
+**Dimensions > Core height** sets the height of the solid center in whole millimetres. Slopes and port extensions are additional. Use the slider or type a value up to 32000 mm. **Auto height** follows the minimum from side port sizes, joint clearance and edge rounding. A larger minimum raises an existing manual setting. A typed value below the minimum is rejected. Tube arms retain their own lengths. Schema 13 stores zero for automatic height.
+
+**Rounding > Joint** shows the tightest side radius at the current percentage, its maximum in mm and the limiting dimension. For a Core limit increase Core while keeping enough Side extension. For a Side limit increase Overall 2R with Core fixed. The last 100 mm stay straight. The port diameter also caps each radius at one quarter of that diameter.
+
+**Focused VAB checks for KSP 1.12.5** (pending)
+
+1. Select digits with Shift and arrows, double-click or Ctrl+A. Try Left, Right, Home, End, Backspace, Delete, paste and the numeric keypad. Clear the field completely. Escape discards the buffer. Enter, Tab or clicking away previews a change. Apply commits it. Check keyboard shortcuts after closing the window.
+2. With six regular 1250 mm sides, set Overall 2R to 3478, Core to 2563 and Joint to 100%. Expect about 9.3 mm. Change Core to 3000. Expect Side 239 mm and Joint 117.5 mm. Check that editing Side as 457,5 restores the first case.
+3. Attach parts above and below. Set Core height to 2500, apply, save and reload. Check the axial attachments and unchanged side positions. Restore Auto height, then cancel and verify the applied height remains.
+
+Only completed number edits update the preview. The window owns the text buffer and keyboard lock. Leaving the field drops keyboard capture and disabling the window releases the editor lock. Existing mesh ownership and cleanup apply. No new flight callbacks.
+
 ## Joint rounding and editor changes (0.8.7)
 
 This development build drops all previous PH-02 save formats. Place new parts in a disposable sandbox. Old craft and vessels are unsupported. No save files are deleted by the plugin.

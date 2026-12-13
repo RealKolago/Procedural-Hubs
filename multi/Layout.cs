@@ -3,6 +3,38 @@ using System.Globalization;
 
 namespace ProceduralHubs.Multi
 {
+    // Per-window edit buffer. Cursor positions are gaps between digits.
+    internal sealed class NumberEdit
+    {
+        public string Text { get; private set; }
+        public int Cursor, Anchor;
+        public int Start => Math.Min(Cursor,Anchor);
+        public int End => Math.Max(Cursor,Anchor);
+        public void Begin(string text) { Text=text; Anchor=Cursor=text.Length; }
+        public void Move(int position,bool extend)
+        {
+            Cursor=Math.Max(0,Math.Min(Text.Length,position));
+            if(!extend) Anchor=Cursor;
+        }
+        public void Arrow(int step,bool extend)
+        {
+            Move(!extend && Cursor!=Anchor ? (step<0 ? Start : End) : Cursor+step,extend);
+        }
+        public void Delete(bool back)
+        {
+            if(Cursor==Anchor) Move(Cursor+(back ? -1 : 1),true);
+            if(Cursor!=Anchor) Insert("");
+        }
+        public void Insert(string value)
+        {
+            if(value==null || Text.Length-(End-Start)+value.Length>10) return;
+            foreach(char c in value) if((c<'0'||c>'9') && c!=',' && c!='.') return;
+            int at=Start;
+            Text=Text.Remove(at,End-at).Insert(at,value);
+            Anchor=Cursor=at+value.Length;
+        }
+    }
+
     internal enum FitMode { Compact=1, Standard, Spacious, Manual }
 
     internal enum Pattern { Regular = 0, L = 1, T = 2, Y = 3, Cross = 4, Ring = 5 }
@@ -52,7 +84,7 @@ namespace ProceduralHubs.Multi
             var next=this;
             if (index==3)
             {
-                next.JointRate=next.TopStub=next.BottomStub=next.SideTwice=0;
+                next.CoreHeightMm=next.JointRate=next.TopStub=next.BottomStub=next.SideTwice=0;
                 next.LinkStubs=false;
                 next.Tubes=next.Modern=next.Relative=next.Linked=true;
                 next.Body=next.ManualMm=next.EdgeMm=next.CornerMm=0;
@@ -163,7 +195,7 @@ namespace ProceduralHubs.Multi
         };
 
         public const int CurrentSchema=13;
-        public int JointRate;
+        public int JointRate, CoreHeightMm;
 
         public Layout Restore(int schema)
         {
@@ -210,6 +242,7 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
+            if ((uint)CoreHeightMm>32000 || (Tubes && CoreHeightMm!=0)) throw new ArgumentException("Invalid core height");
             if ((uint)JointRate>Full || (Tubes && JointRate!=0)) throw new ArgumentException("Invalid joint radius");
             if (Stubs ? (!Modern || Tubes || SideTwice<2*Reserve || SideTwice>32000 ||
                 TopStub<Reserve || TopStub>16000 || BottomStub<Reserve || BottomStub>16000 ||
@@ -372,7 +405,9 @@ namespace ProceduralHubs.Multi
             Math.Max(.40*cos + .30*sin, Math.Max(.48*cos - .09*sin, .50*cos - .12*sin));
 
         public readonly int MinimumMm;
-        public readonly int MaximumMm;
+        public readonly int MaximumMm, MinimumHeightMm;
+        public readonly double SideLimit;
+        public readonly string SideConstraint;
         public readonly int MaxEdgeMm, MaxCornerMm, EdgeBudget;
         public readonly EndShape Top, Bottom;
         public readonly float UpperWall, LowerWall;
@@ -399,6 +434,12 @@ namespace ProceduralHubs.Multi
         {
             var s=Spec;
             if(!s.Stubs || (uint)mm>32000) throw new ArgumentException("Check dimension in mm");
+            if(row==5)
+            {
+                if(mm<MinimumHeightMm) throw new ArgumentException("Height min " + MinimumHeightMm + " mm");
+                s.CoreHeightMm=mm;
+                return s;
+            }
             if(row==3 || row==4)
             {
                 if(row==3 || s.LinkStubs) s.TopStub=mm;
@@ -675,35 +716,49 @@ namespace ProceduralHubs.Multi
             Spec = spec;
             // A joint may use only the space behind the straight EVA reserve.
             // Leave room between adjacent fillets and keep side roots off the rim.
-            if(spec.JointRate>0)
-                for(int i=0;i<Slots;i++)
+            SideLimit=double.PositiveInfinity;
+            for(int i=0;i<Slots;i++)
+            {
+                if(!Ports[i].Enabled) continue;
+                double r=Ports[i].Diameter*.5;
+                double free=(i==0 ? spec.TopStub : i==1 ? spec.BottomStub : spec.SideTwice*.5)-Spec.Reserve;
+                double limit=Math.Min(r*.5,free*.001);
+                if(i<2)
                 {
-                    if(!Ports[i].Enabled) continue;
-                    double r=Ports[i].Diameter*.5;
-                    double free=(i==0 ? spec.TopStub : i==1 ? spec.BottomStub : spec.SideTwice*.5)-Spec.Reserve;
-                    double limit=Math.Min(r*.5,free*.001);
-                    if(i<2)
-                    {
-                        // A sloped end already has its own tangent port blend.
-                        if((i==0 ? spec.TopMm : spec.BottomMm)!=0) continue;
-                        limit=Math.Min(limit,.99*radius-spec.EdgeMm*.001-r);
-                    }
-                    else
-                    {
-                        limit=Math.Min(limit,.90*radius-r);
-                        for(int j=2;j<Slots;j++)
-                        {
-                            if(i==j || !Ports[j].Enabled) continue;
-                            double gap=(spec.Bearing(i)-spec.Bearing(j))*Math.PI/360;
-                            limit=Math.Min(limit,.99*radius*Math.Abs(Math.Sin(gap))-(r+Ports[j].Diameter*.5)*.5);
-                        }
-                    }
-                    double blend=limit*spec.JointRate/Spec.Full;
-                    if(blend<.0001) continue;
-                    Ports[i].Blend=(float)blend;
-                    if(i>=2) sideNeck=Math.Max(sideNeck,(r+blend)/.94);
+                    // A sloped end already has its own tangent port blend.
+                    if((i==0 ? spec.TopMm : spec.BottomMm)!=0) continue;
+                    limit=Math.Min(limit,.99*radius-spec.EdgeMm*.001-r);
                 }
+                else
+                {
+                    double coreLimit=.90*radius-r;
+                    for(int j=2;j<Slots;j++)
+                    {
+                        if(i==j || !Ports[j].Enabled) continue;
+                        double gap=(spec.Bearing(i)-spec.Bearing(j))*Math.PI/360;
+                        coreLimit=Math.Min(coreLimit,.99*radius*Math.Abs(Math.Sin(gap))-(r+Ports[j].Diameter*.5)*.5);
+                    }
+                    if(Math.Min(limit,coreLimit)<SideLimit)
+                    {
+                        SideLimit=Math.Max(0,Math.Min(limit,coreLimit));
+                        SideConstraint=coreLimit<=limit ? "Core" : free*.001<=r*.5 ? "Side" : "port diameter";
+                    }
+                    limit=Math.Min(limit,coreLimit);
+                }
+                double blend=limit*spec.JointRate/Spec.Full;
+                if(blend<.0001) continue;
+                Ports[i].Blend=(float)blend;
+                if(i>=2) sideNeck=Math.Max(sideNeck,(r+blend)/.94);
+            }
             height = Math.Max(height,sideNeck+spec.EdgeMm*.001);
+            MinimumHeightMm=(int)Math.Ceiling(height*2000-1e-6);
+            if(spec.CoreHeightMm>0)
+            {
+                spec.CoreHeightMm=Math.Max(spec.CoreHeightMm,MinimumHeightMm);
+                if(spec.CoreHeightMm>32000) throw new ArgumentException("Core height exceeds 32 m");
+                height=spec.CoreHeightMm*.0005;
+                Spec=spec;
+            }
             HalfHeight = (float)height;
             Top = new EndShape(spec,0,baseRadius,HalfHeight,Radius);
             Bottom = new EndShape(spec,1,baseRadius,HalfHeight,Radius);

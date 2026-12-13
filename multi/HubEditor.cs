@@ -11,7 +11,7 @@ namespace ProceduralHubs.Multi
         private Rect window = new Rect(24, 80, 398, 560);
         private GUI.WindowFunction draw;
         private string lockKey, diameter, bearing, offset, countText, preview, status, metrics;
-        private bool clearFocus, typing, locked, geometry = true, ports = true, expert, details, show = true;
+        private bool clearFocus, keyboardLocked, locked, geometry = true, ports = true, expert, details, show = true;
         private int selected, menu;
         private bool invalidAngle, shipChanged, rounding;
         private string edgeLabel, cornerLabel;
@@ -23,16 +23,18 @@ namespace ProceduralHubs.Multi
         private static readonly string[] Degrees = { "15 deg", "30 deg", "45 deg", "60 deg" };
         private bool transitions, mixedSides, dimensions;
         private Layout sizeView;
-        private readonly string[] sizeText=new string[5];
-        private static readonly string[] sizeNames={"Overall 2R","Core","Side","Top","Bottom"};
-        private static readonly string[] sizeIds={"PH02-overall","PH02-core","PH02-side","PH02-stubTop","PH02-stubBottom"};
+        private readonly string[] sizeText=new string[6];
+        private static readonly string[] sizeNames={"Overall 2R","Core","Side","Top","Bottom","Core height"};
+        private static readonly string[] sizeIds={"PH02-overall","PH02-core","PH02-side","PH02-stubTop","PH02-stubBottom","PH02-height"};
         private string topText, bottomText;
         private string topAuto, bottomAuto;
         private Spec draft, initial;
         private Layout target;
-        private int pendingRow=-1;
-        private Rect pendingRect;
-        private string pendingSize, jointLabel;
+        private readonly NumberEdit edit=new NumberEdit();
+        private readonly GUIContent number=new GUIContent();
+        private string activeField, heightHint, sideHint;
+        private Rect fieldRect;
+        private string jointLabel;
         private Vector3 shift;
         private Color tint;
         private Ghost ghost;
@@ -76,7 +78,7 @@ namespace ProceduralHubs.Multi
         private void Stage(Spec next, bool bodyChanged = false)
         {
             menu = 0;
-            pendingRow=-1;
+            activeField=null;
             sizeView=null;
             draft = next;
             if (draft.Tubes)
@@ -170,6 +172,11 @@ namespace ProceduralHubs.Multi
                     sizeText[2]=(draft.SideTwice*.5m).ToString("0.#",CultureInfo.InvariantCulture);
                     sizeText[3]=draft.TopStub.ToString();
                     sizeText[4]=draft.BottomStub.ToString();
+                    sizeText[5]=target.Spec.CoreHeightMm==0 ? target.MinimumHeightMm.ToString() : target.Spec.CoreHeightMm.ToString();
+                    heightHint="Min " + target.MinimumHeightMm + " mm";
+                    sideHint=target.SideConstraint==null ? "No side ports" :
+                        string.Format("Side {0:0.#} / {1:0.#} mm  |  limit: {2}",
+                            target.SideLimit*1000*draft.JointRate/Spec.Full,target.SideLimit*1000,target.SideConstraint);
                 }
                 topAuto = target.Top.RiseMm + " mm";
                 bottomAuto = target.Bottom.RiseMm + " mm";
@@ -252,8 +259,10 @@ namespace ProceduralHubs.Multi
 
         private void Lock(bool value)
         {
-            if (locked == value) return;
-            if (value) InputLockManager.SetControlLock(ControlTypes.EDITOR_LOCK, lockKey);
+            bool keyboard=value && activeField!=null;
+            if (locked == value && keyboard==keyboardLocked) return;
+            keyboardLocked=keyboard;
+            if (value) InputLockManager.SetControlLock(ControlTypes.EDITOR_LOCK | (keyboard ? ControlTypes.KEYBOARDINPUT : 0), lockKey);
             else InputLockManager.RemoveControlLock(lockKey);
             locked = value;
         }
@@ -284,7 +293,7 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (displayed != owner.Current) Sync();
-            else if (shipChanged && pendingRow<0) Evaluate();
+            else if (shipChanged) Evaluate();
             shipChanged = false;
             var matrix = GUI.matrix;
             try
@@ -294,11 +303,11 @@ namespace ProceduralHubs.Multi
                 int radiusHeight=draft.Relative ? 64 : 32;
                 window.height = 302 + (transitions ? 128 + (draft.Linked ? 1 : 2)*96 +
                     (draft.Split ? 2 : 1)*radiusHeight : 0) +
-                    (rounding ? 64+(draft.Body==0 ? 0 : radiusHeight) : 0) +
+                    (rounding ? 96+(draft.Body==0 ? 0 : radiusHeight) : 0) +
                     (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 if (draft.Tubes) window.height += (geometry ? 64 : 0) - 64 + (ports ? 32 : 0);
-                if (!draft.Tubes) window.height+=32+(dimensions ? 224 : 0);
+                if (!draft.Tubes) window.height+=32+(dimensions ? 288 : 0);
                 float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
@@ -306,16 +315,11 @@ namespace ProceduralHubs.Multi
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
                 var ev = Event.current;
-                clearFocus = !inside && ev.rawType == EventType.MouseDown;
-                if (typing && ev.type == EventType.KeyDown &&
-                    (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter))
-                {
-                    clearFocus = true;
-                    ev.Use();
-                }
+                clearFocus |= !inside && ev.rawType == EventType.MouseDown;
+                if(activeField!=null && ev.type==EventType.KeyDown) Key(ev);
                 if (clearFocus && !inside) Lock(false);
                 window = GUI.Window(GetInstanceID(), window, draw, "PH-02   /   Multi-Node Hub");
-                if (enabled) Lock(inside || typing);
+                if (enabled) Lock(inside || activeField!=null);
             }
             finally { GUI.matrix = matrix; }
         }
@@ -347,10 +351,69 @@ namespace ProceduralHubs.Multi
             return GUI.Button(rect,label);
         }
 
-        private static string Field(int y, string name, string text)
+        private string committed, committedText;
+
+        private void Key(Event e)
         {
-            GUI.SetNextControlName(name);
-            return GUI.TextField(new Rect(127,y,90,27), text, 10);
+            switch(e.keyCode)
+            {
+                case KeyCode.Return: case KeyCode.KeypadEnter: case KeyCode.Tab: clearFocus=true; break;
+                case KeyCode.Escape: activeField=null; break;
+                case KeyCode.Home: edit.Move(0,e.shift); break;
+                case KeyCode.End: edit.Move(edit.Text.Length,e.shift); break;
+                case KeyCode.LeftArrow: edit.Arrow(-1,e.shift); break;
+                case KeyCode.RightArrow: edit.Arrow(1,e.shift); break;
+                case KeyCode.Delete: edit.Delete(false); break;
+                case KeyCode.Backspace: edit.Delete(true); break;
+                default:
+                    if(e.control || e.command)
+                    {
+                        if(e.keyCode==KeyCode.A) { edit.Move(0,false); edit.Move(edit.Text.Length,true); }
+                        if(e.keyCode==KeyCode.V) edit.Insert(GUIUtility.systemCopyBuffer);
+                        if((e.keyCode==KeyCode.X || e.keyCode==KeyCode.C) && edit.Start!=edit.End)
+                        {
+                            GUIUtility.systemCopyBuffer=edit.Text.Substring(edit.Start,edit.End-edit.Start);
+                            if(e.keyCode==KeyCode.X) edit.Delete(false);
+                        }
+                    }
+                    // Unity may send separate key and character events for one digit.
+                    else if(e.character>=' ') edit.Insert(e.character.ToString());
+                    break;
+            }
+            e.Use();
+        }
+
+        private string Field(int y,string name,string text)
+        {
+            var rect=new Rect(127,y,90,27);
+            var e=Event.current;
+            var style=GUI.skin.textField;
+            bool click=e.type==EventType.MouseDown && e.button==0 && rect.Contains(e.mousePosition);
+            if(GUI.enabled && (click || (activeField==name && e.type==EventType.MouseDrag && e.button==0)))
+            {
+                bool start=activeField!=name;
+                if(start) { activeField=name; edit.Begin(text); GUI.FocusControl(null); }
+                number.text=edit.Text;
+                edit.Move(style.GetCursorStringIndex(rect,number,e.mousePosition),!start && (!click || e.shift));
+                if(e.clickCount==2) { edit.Move(0,false); edit.Move(edit.Text.Length,true); }
+                e.Use();
+            }
+            bool focused=activeField==name;
+            if(focused) fieldRect=rect;
+            number.text=focused ? edit.Text : text;
+            GUI.Box(rect,number,style);
+            if(focused && e.type==EventType.Repaint)
+            {
+                float x=style.GetCursorPixelPosition(rect,number,edit.Cursor).x;
+                float a=style.GetCursorPixelPosition(rect,number,edit.Anchor).x;
+                var old=GUI.color;
+                GUI.color=new Color(.2f,.8f,1,.35f);
+                if(a!=x) GUI.DrawTexture(new Rect(Mathf.Min(a,x),y+4,Mathf.Abs(a-x),19),Texture2D.whiteTexture);
+                GUI.color=Color.cyan;
+                GUI.DrawTexture(new Rect(x,y+4,1,19),Texture2D.whiteTexture);
+                GUI.color=old;
+            }
+            return committed==name ? committedText : text;
         }
 
         private static bool Whole(string input, out int value) =>
@@ -359,13 +422,21 @@ namespace ProceduralHubs.Multi
         private void Draw(int id)
         {
             tip = null;
-            if (clearFocus || (Event.current.type == EventType.MouseDown &&
-                (pendingRow<0 || !pendingRect.Contains(Event.current.mousePosition))) ||
-                (pendingRow>=0 && Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Tab))
+            committed=null;
+            if(activeField!=null && (clearFocus || (Event.current.rawType==EventType.MouseDown &&
+                !fieldRect.Contains(Event.current.mousePosition))))
             {
-                if(pendingRow>=0) CommitSize();
-                if(clearFocus || typing && Event.current.type==EventType.MouseDown) GUI.FocusControl(null);
+                committed=activeField;
+                committedText=edit.Text;
+                activeField=null;
+                int row=System.Array.IndexOf(sizeIds,committed);
+                if(row>=0)
+                {
+                    if(committedText!=sizeText[row]) CommitSize(row,committedText);
+                    else if(target==null) Evaluate();
+                }
             }
+            clearFocus=false;
             if (Button(354,3,35,"X")) { Close(); return; }
             int y = 33;
             bool nextShow = GUI.Toggle(new Rect(10,y,160,26),show,"Show Preview");
@@ -391,6 +462,8 @@ namespace ProceduralHubs.Multi
                 if (rounding)
                 {
                     RadiusRow(ref y,4);
+                    GUI.Label(new Rect(10,y,378,26),sideHint);
+                    y+=32;
                     if (draft.Body != 0) RadiusRow(ref y,2);
                 }
                 if (Button(10,y,378,transitions ? "-   Transitions" : "+   Transitions")) transitions = !transitions;
@@ -473,9 +546,6 @@ namespace ProceduralHubs.Multi
                 else if (owner != null) { status = owner.result; tint = Color.red; }
             }
             GUI.enabled = true;
-            string focus = GUI.GetNameOfFocusedControl();
-            typing = System.Array.IndexOf(sizeIds,focus)>=0 || focus == "PH02-offset" || focus == "PH02-diameter" ||
-                focus == "PH02-angle" || focus == "PH02-arm" || focus == "PH02-top" || focus == "PH02-bottom";
             if (tip != null)
             {
                 float mouse = Event.current.mousePosition.y;
@@ -650,14 +720,19 @@ namespace ProceduralHubs.Multi
             if(!dimensions) return;
             GUI.Label(new Rect(10,y,378,26),"Core and Side keep 2R fixed. Min. stub: 100 mm");
             y+=32;
-            for(int i=0;i<5;i++)
+            for(int i=0;i<6;i++)
             {
-                bool active=sizeView!=null && (i==1 || (i<3 ? draft.ActiveSides>0 : draft.Enabled(i-3)));
+                bool active=sizeView!=null && (i==5 || i==1 || (i<3 ? draft.ActiveSides>0 : draft.Enabled(i-3)));
                 GUI.Label(new Rect(10,y,116,26),sizeNames[i]);
                 if(active) SizeRow(i,y);
                 else GUI.Label(new Rect(127,y,240,26),sizeView==null ? "Check layout" : "Off");
                 y+=32;
             }
+            if(Button(10,y,184,draft.CoreHeightMm==0 ? "[Auto height]" : "Auto height",
+                "Use the minimum core height. Enter a value or drag to override. Slopes and extensions are separate."))
+            { draft.CoreHeightMm=0; Evaluate(); }
+            GUI.Label(new Rect(204,y,184,26),heightHint);
+            y+=32;
             if(Button(10,y,184,draft.LinkStubs ? "Ends: linked" : "Ends: separate",
                 "Link the extensions independently of slope settings."))
             {
@@ -674,34 +749,20 @@ namespace ProceduralHubs.Multi
         {
             var l=sizeView;
             int value=i==0 ? l.SpanMm : i==1 ? l.CoreMm : i==2 ? l.Spec.SideTwice :
-                i==3 ? l.Spec.TopStub : l.Spec.BottomStub;
-            int low=i==0 ? l.CoreMm+200 : i==1 ? l.MinimumMm : i==2 ? 200 : 100;
+                i==3 ? l.Spec.TopStub : i==4 ? l.Spec.BottomStub : Mathf.Max(l.MinimumHeightMm,l.Spec.CoreHeightMm);
+            int low=i==0 ? l.CoreMm+200 : i==1 ? l.MinimumMm : i==2 ? 200 : i==5 ? l.MinimumHeightMm : 100;
             int high=i==0 ? 32000 : i==1 ? Mathf.Min(l.MaximumMm,draft.ActiveSides>0 ? l.SpanMm-200 : 32000) :
-                i==2 ? l.SpanMm-l.MinimumMm : 16000;
+                i==2 ? l.SpanMm-l.MinimumMm : i==5 ? 32000 : 16000;
             high=Mathf.Max(low,high);
-            string text=pendingRow==i ? pendingSize : sizeText[i];
-            string input=Field(y,sizeIds[i],text);
+            Field(y,sizeIds[i],sizeText[i]);
             float pos=high==low ? 0 : Mathf.Sqrt(Mathf.Clamp01((float)(value-low)/(high-low)));
             float next=GUI.HorizontalSlider(new Rect(224,y+7,162,20),pos,0,1);
-            if(next!=pos)
-            {
-                pendingRow=-1;
-                SetSize(i,low+Mathf.RoundToInt((high-low)*next*next));
-            }
-            else if(input!=text)
-            {
-                pendingRect=new Rect(127,y,90,27);
-                pendingRow=i;
-                pendingSize=input;
-                allowed=false;
-                status="Enter or leave field to preview";
-            }
+            if(next!=pos) SetSize(i,low+Mathf.RoundToInt((high-low)*next*next));
         }
 
-        private void CommitSize()
+        private void CommitSize(int row,string pendingSize)
         {
-            int row=pendingRow, value;
-            pendingRow=-1;
+            int value;
             if(!Spec.TrySize(row,pendingSize,out value))
             {
                 Invalid("Check mm. Side permits 0.5 mm steps.");
