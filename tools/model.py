@@ -49,9 +49,9 @@ def geometry():
     return faces
 
 
-def mesh():
+def mesh(faces=None):
     positions, normals, uv, indices = [], [], [], []
-    for points, color in geometry():
+    for points, color in geometry() if faces is None else faces:
         start = len(positions) // 3
         a, b, c = points[:3]
         x, y, z = (v-u for u,v in zip(a,b))
