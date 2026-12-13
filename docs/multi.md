@@ -15,6 +15,31 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Port extensions (0.8.6)
+
+![The same 2.8 m core with flush nodes and with extensions](extensions.png)
+
+Offline render of the generated meshes. New solid hubs start with 150 mm straight extensions. The last 100 mm are reserved for future tangential handrails, even without handles. Body and slope rounding end before this zone. The example uses longer extensions.
+
+Open **Configure hub > Dimensions (mm)**. All five values have a field and slider. Changes are staged until Apply.
+
+- **Overall 2R** is twice the distance from the centre to a side node, even with one or an odd number of sides. This changes the shared projection while preserving the core. It does not measure polygon corners or axial height.
+- **Core** is the diameter across tangent walls. **Side** is the distance from the wall to each side node. Editing either selects Manual fit and holds 2R fixed. Side allows half millimetres. If the core is at its minimum, increase Overall first. With zero sides only the core diameter is available.
+- **Top** and **Bottom** add length beyond the respective transition. Use **Ends: linked** to change them together or **Ends: separate** to set them independently. This link is separate from slope settings.
+- Auto Fit and other geometry edits can change the core and thus 2R. The radial node diameter is limited to 32 m. At some inward rounding settings the requested core cannot be reached in whole millimetres. Change rounding or select a nearby value.
+
+Older solid craft load with their original node positions. **Enable extensions (150 mm)** opts into schema 12. Check the preview before applying, as edge limits can also change. Keep a separate save for older plugin versions. Tubes retain their own length controls.
+
+Extensions use the existing render mesh and preview buffers. Port reach changes invalidate the mesh on edit. The part releases replaced meshes and disposes its own meshes on destruction. The core collider stays unchanged. Long extensions have no separate collision surface. Mass and cost remain experimental. No new in-game measurements are available.
+
+### Focused VAB check
+
+1. Open a previous solid craft, check node locations, enable extensions and cancel.
+2. On a new cylinder choose one side. Set Overall to 4000, then Core to 2800. Verify Side reads 600 and the side node is 2 m from the centre.
+3. Set Side to 800. Check Core becomes 2400 and Overall remains 4000. Repeat with three sides. A setting below 100 must block Apply.
+4. Unlink ends. Set Top to 400 and Bottom to 250. Check attached parts in preview and after Apply. Check a rounded polygon and an axial slope.
+5. Save a copy, reload, check flight and revert. Verify Tubes still have their original controls.
+
 ## Side supports (0.8.5)
 
 ![A straight blue module against a cylinder before and after adding a flat support](side-seats.png)

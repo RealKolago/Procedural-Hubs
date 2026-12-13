@@ -19,7 +19,9 @@ class MultiPackage(unittest.TestCase):
             "Plugins/ProceduralHubsMulti.dll", "LICENSE")])
         self.cfg = z.read(ROOT + "Parts/Multi.cfg").decode()
         self.assertIn("model = ProceduralHubs/Parts/Multi", self.cfg)
-        self.assertIn("schema = 8", self.cfg)
+        self.assertIn("schema = 12", self.cfg)
+        for option in ("sideTwice = 300", "topStub = 150", "bottomStub = 150", "linkStubs = true"):
+            self.assertIn(option, self.cfg)
         self.assertIn("fit = 1", self.cfg)
         self.assertIn("linkEnds = true", self.cfg)
         self.assertIn("relativeRadii = true", self.cfg)
@@ -91,7 +93,7 @@ class MultiPackage(unittest.TestCase):
     def test_bare_nodes(self):
         self.assertNotIn(b"PH02Port", self.data)
         self.assertNotIn("ModuleDockingNode", self.cfg)
-        for node, y in (("top", .6875), ("bottom", -.6875)):
+        for node, y in (("top", .8375), ("bottom", -.8375)):
             self.assertIn(f"node_stack_{node} = 0, {y}, 0,", self.cfg)
 
 

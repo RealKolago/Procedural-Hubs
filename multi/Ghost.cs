@@ -112,7 +112,7 @@ namespace ProceduralHubs.Multi
         private void Seat(Layout l,Port p)
         {
             float rear=BodyMeshes.Back(l,p);
-            var centre=new Vector3(p.X*p.Reach,0,p.Z*p.Reach);
+            var centre=new Vector3(p.X*p.Reach,p.Y*p.Reach,p.Z*p.Reach);
             var a=BodyMeshes.Rim(p,0,p.Reach);
             var b=BodyMeshes.Rim(p,0,rear);
             for(int i=1;i<=BodyMeshes.Segments;i++)
@@ -173,7 +173,8 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.UpperWall!=draft.UpperWall || live.LowerWall!=draft.LowerWall ||
+            bool shell = live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
+                live.Spec.BottomStub!=draft.Spec.BottomStub || live.UpperWall!=draft.UpperWall || live.LowerWall!=draft.LowerWall ||
                 (draft.Spec.Tubes && live.Spec.Sizes!=draft.Spec.Sizes) ||
                 live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||
                 live.Spec.Tubes!=draft.Spec.Tubes || live.Spec.Axes!=draft.Spec.Axes || live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||

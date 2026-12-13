@@ -21,7 +21,11 @@ namespace ProceduralHubs.Multi
         private static readonly string[] Rates = { "0%", "10%", "25%", "50%", "75%", "100%" };
         private static readonly int[] Values = { 0, 100000, 250000, 500000, 750000, Spec.Full };
         private static readonly string[] Degrees = { "15 deg", "30 deg", "45 deg", "60 deg" };
-        private bool transitions, mixedSides;
+        private bool transitions, mixedSides, dimensions;
+        private Layout sizeView;
+        private readonly string[] sizeText=new string[5];
+        private static readonly string[] sizeNames={"Overall 2R","Core","Side","Top","Bottom"};
+        private static readonly string[] sizeIds={"PH02-overall","PH02-core","PH02-side","PH02-stubTop","PH02-stubBottom"};
         private string topText, bottomText;
         private string topAuto, bottomAuto;
         private Spec draft, initial;
@@ -69,6 +73,7 @@ namespace ProceduralHubs.Multi
         private void Stage(Spec next, bool bodyChanged = false)
         {
             menu = 0;
+            if (!next.Stubs || !draft.Stubs) sizeView=null;
             draft = next;
             if (draft.Tubes)
             {
@@ -158,6 +163,15 @@ namespace ProceduralHubs.Multi
                     armMax=target.ArmMaximum(selected);
                     armHint="Min " + armMin + " mm";
                 }
+                if (draft.Stubs)
+                {
+                    sizeView=target;
+                    sizeText[0]=target.SpanMm.ToString();
+                    sizeText[1]=target.CoreMm.ToString();
+                    sizeText[2]=(draft.SideTwice*.5m).ToString("0.#",CultureInfo.InvariantCulture);
+                    sizeText[3]=draft.TopStub.ToString();
+                    sizeText[4]=draft.BottomStub.ToString();
+                }
                 topAuto = target.Top.RiseMm + " mm";
                 bottomAuto = target.Bottom.RiseMm + " mm";
                 if (draft.Relative)
@@ -211,15 +225,15 @@ namespace ProceduralHubs.Multi
             }
             int conflict;
             var error = owner.CheckEdit(target,out shift,out conflict);
-            bool grows = target.TotalHeight > displayed.TotalHeight+.00001f || target.OuterRadius > displayed.OuterRadius+.00001f ||
+            bool grows = target.TotalHeight > displayed.TotalHeight+.00001f || target.DisplayDiameter > displayed.DisplayDiameter+.00001f ||
                 target.Top.Plane > displayed.Top.Plane+.00001f || target.Bottom.Plane > displayed.Bottom.Plane+.00001f || target.Radius > displayed.Radius+.00001f;
             bool changed = !draft.Equals(initial) && !draft.Equals(displayed.Spec);
             allowed = changed && error == null;
             tint = error != null ? new Color(1,.33f,.25f) : !changed ? Color.white :
                 grows ? new Color(1,.69f,.16f) : new Color(.3f,1,.46f);
-            preview = string.Format(draft.Tubes ? "Tube {1:F3} m   |   Arm {2:F3} m" : "Body {0:F3} -> {1:F3} m   |   Height {2:F3} m",
-                displayed.OuterRadius*2,
-                draft.Tubes ? target.Ports[selected].Diameter : target.OuterRadius*2,
+            preview = string.Format(draft.Tubes ? "Tube {1:F3} m   |   Arm {2:F3} m" : draft.Stubs ? "2R {0:F3} -> {1:F3} m   |   H {2:F3} m" : "Body {0:F3} -> {1:F3} m   |   Height {2:F3} m",
+                displayed.DisplayDiameter,
+                draft.Tubes ? target.Ports[selected].Diameter : target.DisplayDiameter,
                 draft.Tubes ? target.Wall(selected) : target.TotalHeight);
             status = error ?? (changed ? grows ? "Body grows" : "Ready" : "Current") +
                 (draft.Mode == Pattern.Ring ? "  /  " + draft.Interior.ToString("0.##") + " deg" : "") +
@@ -292,9 +306,10 @@ namespace ProceduralHubs.Multi
                 int rows = !expert || draft.Mode == Pattern.Ring ? 1 : (draft.Count+7)/6;
                 window.height = 302 + (transitions ? 32 + (draft.Linked ? 1 : 2)*96 : 0) +
                     (rounding ? 96 + (draft.Relative ? 64 : 32)*((draft.Split ? 2 : 1)+(draft.Body==0 ? 0 : 1)) : 0) + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
-                    (draft.Fit == FitMode.Manual ? 64 : 0) + (menu == 0 ? 0 : 64) : 0) +
+                    (draft.Fit == FitMode.Manual && !draft.Stubs ? 64 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 if (draft.Tubes) window.height += (geometry ? 64 : 0) - 64 + (ports ? 32 : 0);
+                if (!draft.Tubes) window.height+=32+(dimensions ? (draft.Stubs ? 224 : 32) : 0);
                 float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
@@ -371,6 +386,7 @@ namespace ProceduralHubs.Multi
             if (Button(10,y,378,geometry ? "-   Layout" : "+   Layout")) geometry = !geometry;
             y += 32;
             if (geometry) DrawLayout(ref y);
+            if (!draft.Tubes) DrawDimensions(ref y);
             if (Button(10,y,378,ports ? "-   Ports" : "+   Ports")) ports = !ports;
             y += 32;
             if (ports) DrawPorts(ref y);
@@ -444,6 +460,7 @@ namespace ProceduralHubs.Multi
             if (Button(10,y,112,"Reset","Preview default settings before applying."))
             {
                 var reset = Spec.Fresh;
+                reset.EnableStubs();
                 Stage(reset);
             }
             if (Button(127,y,120,"Cancel","Discard the draft and close the window.")) { Close(); return; }
@@ -462,7 +479,7 @@ namespace ProceduralHubs.Multi
             }
             GUI.enabled = true;
             string focus = GUI.GetNameOfFocusedControl();
-            typing = focus == "PH02-offset" || focus == "PH02-diameter" ||
+            typing = System.Array.IndexOf(sizeIds,focus)>=0 || focus == "PH02-offset" || focus == "PH02-diameter" ||
                 focus == "PH02-angle" || focus == "PH02-arm" || focus == "PH02-mm" || focus == "PH02-top" || focus == "PH02-bottom";
             if (tip != null)
             {
@@ -497,7 +514,10 @@ namespace ProceduralHubs.Multi
                 {
                     s.Fit = (FitMode)(i+1);
                     s.ManualMm = s.Fit == FitMode.Manual ?
-                        (target ?? displayed).MinimumMm : 0;
+                        (s.Stubs ? Mathf.Max((target ?? displayed).MinimumMm,
+                            Mathf.RoundToInt((target ?? displayed).Radius*2000)-(s.BodyIn && s.Sloped ? 2*s.EdgeMm : 0)) :
+                            (target ?? displayed).MinimumMm) : 0;
+                    if(s.Stubs && s.Fit==FitMode.Manual) dimensions=true;
                 }
                 Stage(s,bodyChanged:id == 1 && s.Body != draft.Body);
             }
@@ -613,6 +633,94 @@ namespace ProceduralHubs.Multi
             Evaluate();
         }
 
+        private void DrawDimensions(ref int y)
+        {
+            if(Button(10,y,378,dimensions ? "-   Dimensions (mm)" : "+   Dimensions (mm)",
+                "Overall is twice the side node radius. Top and Bottom change height.")) dimensions=!dimensions;
+            y+=32;
+            if(!dimensions) return;
+            if(!draft.Stubs)
+            {
+                if(Button(10,y,378,"Enable extensions (150 mm)","Moves existing nodes out. Cancel keeps the saved layout."))
+                {
+                    var s=draft; s.EnableStubs(); Stage(s);
+                }
+                y+=32;
+                return;
+            }
+            GUI.Label(new Rect(10,y,378,26),"Core and Side keep 2R fixed. Min. stub: 100 mm");
+            y+=32;
+            for(int i=0;i<5;i++)
+            {
+                bool active=sizeView!=null && (i==1 || (i<3 ? draft.ActiveSides>0 : draft.Enabled(i-3)));
+                GUI.Label(new Rect(10,y,116,26),sizeNames[i]);
+                if(active) SizeRow(i,y);
+                else GUI.Label(new Rect(127,y,240,26),sizeView==null ? "Check layout" : "Off");
+                y+=32;
+            }
+            if(Button(10,y,184,draft.LinkStubs ? "Ends: linked" : "Ends: separate",
+                "Link the extensions independently of slope settings."))
+            {
+                draft.LinkStubs=!draft.LinkStubs;
+                if(draft.LinkStubs) draft.TopStub=draft.BottomStub=draft.Enabled(0)?draft.TopStub:draft.BottomStub;
+                Evaluate();
+            }
+            if(Button(204,y,184,"150 mm defaults","Reset all extensions. Keep the current core."))
+            { draft.EnableStubs(); Evaluate(); }
+            y+=32;
+        }
+
+        private void SizeRow(int i,int y)
+        {
+            var l=sizeView;
+            int value=i==0 ? l.SpanMm : i==1 ? l.CoreMm : i==2 ? l.Spec.SideTwice :
+                i==3 ? l.Spec.TopStub : l.Spec.BottomStub;
+            int low=i==0 ? l.CoreMm+200 : i==1 ? l.MinimumMm : i==2 ? 200 : 100;
+            int high=i==0 ? 32000 : i==1 ? Mathf.Min(l.MaximumMm,draft.ActiveSides>0 ? l.SpanMm-200 : 32000) :
+                i==2 ? l.SpanMm-l.MinimumMm : 16000;
+            high=Mathf.Max(low,high);
+            string input=Field(y,sizeIds[i],sizeText[i]);
+            float pos=high==low ? 0 : Mathf.Sqrt(Mathf.Clamp01((float)(value-low)/(high-low)));
+            float next=GUI.HorizontalSlider(new Rect(224,y+7,162,20),pos,0,1);
+            if(input==sizeText[i] && next==pos) return;
+            int change;
+            if(next!=pos) change=low+Mathf.RoundToInt((high-low)*next*next);
+            else
+            {
+                sizeText[i]=input;
+                if(input.EndsWith(".") || input.EndsWith(",")) { Invalid("Complete dimension"); return; }
+                decimal v;
+                if(!decimal.TryParse(input.Replace(',','.'),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out v) ||
+                    v>32000)
+                { Invalid("Check millimetres"); return; }
+                if(i==2) v*=2;
+                if(v!=decimal.Truncate(v))
+                { Invalid("Check millimetres"); return; }
+                change=(int)v;
+            }
+            try
+            {
+                Spec proposed;
+                // Do not discard other layout edits while recovering from a minimum-size error.
+                if(target==null && !draft.Equals(l.Spec))
+                {
+                    if(i==1)
+                    {
+                        proposed=draft;
+                        proposed.Fit=FitMode.Manual;
+                        proposed.ManualMm=change;
+                    }
+                    else { Invalid("Correct core size or select Auto Fit"); return; }
+                }
+                else proposed=l.Dimension(i,change);
+                var checkedLayout=new Layout(proposed);
+                draft=checkedLayout.Spec;
+                manual=draft.ManualMm.ToString();
+                Evaluate();
+            }
+            catch(System.ArgumentException ex) { Invalid(ex.Message); }
+        }
+
         private void DrawManualSlider(int y)
         {
             var range = limits;
@@ -646,7 +754,7 @@ namespace ProceduralHubs.Multi
             else
             {
                 Choice(ref y,3,"Auto Fit",Fits,(int)draft.Fit-1);
-                if (draft.Fit == FitMode.Manual)
+                if (draft.Fit == FitMode.Manual && !draft.Stubs)
                 {
                     GUI.Label(new Rect(10,y,116,26),"Wall dia. (mm)");
                     string input = Field(y,"PH02-mm",manual);
