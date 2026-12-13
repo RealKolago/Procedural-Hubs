@@ -15,6 +15,28 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Independent tube arms (0.8.3)
+
+![Equal arms, extended top and bottom, then different widths with 40% corners](tube-arms.png)
+
+Offline views of the generated body mesh without attachment collars. The middle example changes only the axial lengths. The right example uses a smaller top and a wider bottom with short transitions to the central joint.
+
+Choose **Layout > Body > Tubes**. One **Corner** slider applies to the whole body. Its radius is a percentage of half the tube width. New tubes start round at 100%. Set 0% for square or any intermediate value for rounded corners.
+
+- Select **Top**, **Bottom** or **Side** in Ports. Side controls all radial arms together. Set all copies the width across groups while keeping separate length settings.
+- **Auto** uses the shortest length that clears the joint. **Manual** offers a slider and millimetre input. Length runs from the centre to the base of the collar. The attachment point includes the collar as well.
+- Increasing the width or narrowing the angle between arms can raise the minimum length. Check the preview before applying. Equal widths keep a constant section to the centre.
+- Older tube saves retain their profile and placement on load. Independent settings use schema 11. Keep a separate craft copy if you need to return to an earlier release.
+
+### Focused VAB check
+
+1. Load a previous tube craft. Check the collars and cancel an edit.
+2. On a new four-side tube with both ends enabled, try 0%, 40% and 100%. Set all widths to 1.25 m.
+3. Set Top to 2300 mm and Bottom to 1400 mm. Leave Side on Auto. Check that each length edit moves only its own group and that attached parts follow on Apply.
+4. Try widths of 0.625 m on Top and 1.875 m on Bottom. Save, reload and verify the preview and attachments in flight.
+
+The following section records the previous controls and save formats for comparison.
+
 ## Tube bodies and percentage defaults (0.8.2)
 
 ![Four radial and two axial tubes with three different closed sections](tube-sections.png)

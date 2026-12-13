@@ -24,6 +24,18 @@ namespace ProceduralHubs.Multi
 
         // 0 round, 1 square, 2 rounded square. Rate is a fraction of half width.
         public int Section, TubeRate;
+        public int RoundRate => Section==0 ? Full : TubeRate;
+        public bool Independent;
+        // Zero selects the geometric minimum. Positive lengths end at the collar base.
+        public int UpperArm, LowerArm, SideArm;
+        public int LengthMm(int i) => i==0 ? UpperArm : i==1 ? LowerArm : SideArm;
+        public void SetLength(int i,int mm)
+        {
+            Independent=true;
+            if (i==0) UpperArm=mm;
+            else if (i==1) LowerArm=mm;
+            else SideArm=mm;
+        }
 
         public Spec SelectBody(int index)
         {
@@ -31,19 +43,20 @@ namespace ProceduralHubs.Multi
             var next=this;
             if (index==3)
             {
-                next.Tubes=next.Modern=next.Relative=next.Linked=true;
+                next.Independent=next.Tubes=next.Modern=next.Relative=next.Linked=true;
                 next.Body=next.ManualMm=next.EdgeMm=next.CornerMm=0;
                 next.EdgeRate=next.CornerRate=next.TopMm=next.BottomMm=0;
                 next.BodyIn=false;
                 next.Couple();
                 next.Fit=FitMode.Compact;
                 int source=ActiveSides>0 ? 2 : Enabled(0) ? 0 : 1;
-                next.Resize(source,Millimetres(source),true);
+                next.Resize(2,Millimetres(source),false,true);
             }
             else
             {
                 if (Tubes) next.EdgeRate=Full/4;
-                next.Tubes=false;
+                next.Tubes=next.Independent=false;
+                next.UpperArm=next.LowerArm=next.SideArm=0;
                 next.Section=next.TubeRate=0;
                 next.Body=index;
                 if (index==0) next.CornerMm=next.CornerRate=0;
@@ -138,7 +151,7 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Tubes ? (Section!=0 || Axes!=0 || (Mode!=Pattern.T && Mode!=Pattern.Y && Mode!=Pattern.Cross) || Angles!="regular" ? 10 : 9) : Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Independent ? 11 : Tubes ? (Section!=0 || Axes!=0 || (Mode!=Pattern.T && Mode!=Pattern.Y && Mode!=Pattern.Cross) || Angles!="regular" ? 10 : 9) : Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
@@ -204,6 +217,9 @@ namespace ProceduralHubs.Multi
                 (Sizes.Length != 1+4*Layout.Slots || Sizes[0] != 'm')))
                 throw new ArgumentException("Invalid sizes");
             for (int i = 0; i < Layout.Slots; ++i) Millimetres(i);
+            if ((Independent && !Tubes) || (!Independent && (UpperArm!=0 || LowerArm!=0 || SideArm!=0)) ||
+                (uint)UpperArm>16000 || (uint)LowerArm>16000 || (uint)SideArm>16000)
+                throw new ArgumentException("Invalid tube length");
             if ((uint)Section>2 || (!Tubes && Section!=0) || (uint)TubeRate>Full ||
                 (Section!=2 && TubeRate!=0)) throw new ArgumentException("Invalid tube section");
             if (Tubes)
@@ -211,7 +227,7 @@ namespace ProceduralHubs.Multi
                 if (!Modern || Body!=0 || Sloped || Split || BodyIn ||
                     CornerMm!=0 || EdgeMm!=0 || EdgeRate!=0 || Fit!=FitMode.Compact)
                     throw new ArgumentException("Invalid tube body settings");
-                for (int i=0;i<Count+2;i++)
+                for (int i=Independent ? 2 : 0;i<Count+2;i++)
                     if (Enabled(i) && Millimetres(i)!=Millimetres(2))
                         throw new ArgumentException("Use one tube diameter");
             }
@@ -257,7 +273,7 @@ namespace ProceduralHubs.Multi
             for (int i = 0; i < Layout.Slots; ++i)
             {
                 int previous = Millimetres(i);
-                bool change = all || (sidesOnly ? i >= 2 && Enabled(i) : slot == i);
+                bool change = all || (sidesOnly ? i >= 2 && (Tubes || Enabled(i)) : slot == i);
                 int value = change ? mm : previous;
                 if (value > previous && Enabled(i)) grew = true;
                 int preset = Array.IndexOf(Layout.Diameters, value);
@@ -332,10 +348,36 @@ namespace ProceduralHubs.Multi
         public readonly int MaximumMm;
         public readonly int MaxEdgeMm, MaxCornerMm, EdgeBudget;
         public readonly EndShape Top, Bottom;
+        public readonly float UpperWall, LowerWall;
+        public readonly int UpperMin, LowerMin, SideMin;
+        // Older tube saves used the side reach for every arm. On the first
+        // independent edit retain the other arms to the nearest millimetre.
+        public Spec EditableArms()
+        {
+            var s=Spec;
+            if (!s.Tubes || s.Independent) return s;
+            int previous=(int)Math.Round(Radius*1000);
+            s.Independent=true;
+            if (previous>UpperMin) s.UpperArm=previous;
+            if (previous>LowerMin) s.LowerArm=previous;
+            if (previous>SideMin) s.SideArm=previous;
+            s.Resize(2,s.Millimetres(2),true);
+            return s;
+        }
+
+        public int ArmMinimum(int slot) => slot==0 ? UpperMin : slot==1 ? LowerMin : SideMin;
+        public int ArmMaximum(int slot) => slot<2 ? 16000 :
+            (int)Math.Floor(Math.Sqrt(256-HalfHeight*HalfHeight)*1000);
+        private static float ResolveArm(ref Spec s,int slot,int min)
+        {
+            int value=s.LengthMm(slot);
+            if(value!=0 && value<min) s.SetLength(slot,min);
+            return Math.Max(value,min)*.001f;
+        }
         public float TotalHeight => Spec.Tubes ?
-            (Spec.Enabled(0) ? Radius : HalfHeight)+(Spec.Enabled(1) ? Radius : HalfHeight) :
+            (Spec.Enabled(0) ? UpperWall : HalfHeight)+(Spec.Enabled(1) ? LowerWall : HalfHeight) :
             Top.Plane + Bottom.Plane;
-        public float Wall(int i) => Spec.Tubes ? Radius : i == 0 ? Top.Plane : i == 1 ? Bottom.Plane : Radius;
+        public float Wall(int i) => Spec.Tubes ? (i==0 ? UpperWall : i==1 ? LowerWall : Radius) : i == 0 ? Top.Plane : i == 1 ? Bottom.Plane : Radius;
 
         private static int Rate(int value,int max) =>
             max == 0 ? 0 : (int)Math.Round(value*(double)Spec.Full/max);
@@ -435,7 +477,7 @@ namespace ProceduralHubs.Multi
                 Ports[i] = p;
                 area += d * d;
                 double diameter = spec.Fit == FitMode.Legacy ? d : mm/1000.0;
-                radius = Math.Max(radius, (i < 2 ? .55 : .75) * diameter);
+                if (!spec.Independent || i>=2) radius = Math.Max(radius, (i < 2 ? .55 : .75) * diameter);
                 if (i < 2)
                 {
                     axialNeck = Math.Max(axialNeck,mm*.0004);
@@ -477,15 +519,35 @@ namespace ProceduralHubs.Multi
                         radius=Math.Max(radius,r*Math.Abs(Math.Cos(half))/Math.Sin(half)+.55*r);
                     }
                 }
-                if(Math.Sqrt(radius*radius+r*r)>16) throw new ArgumentException("Tube span exceeds 32 m");
+                HalfHeight=(float)r;
+                SideMin=(int)Math.Ceiling(radius*1000-1e-6);
+                UpperMin=(int)Math.Ceiling(1.55*Math.Max(r,spec.Millimetres(0)*.0005)*1000-1e-6);
+                LowerMin=(int)Math.Ceiling(1.55*Math.Max(r,spec.Millimetres(1)*.0005)*1000-1e-6);
+                if(spec.Independent)
+                {
+                    if(SideMin>ArmMaximum(2)) throw new ArgumentException("Tube span exceeds 32 m");
+                    if(spec.SideArm>ArmMaximum(2)) spec.SideArm=ArmMaximum(2);
+                    Radius=ResolveArm(ref spec,2,SideMin);
+                    UpperWall=ResolveArm(ref spec,0,UpperMin);
+                    LowerWall=ResolveArm(ref spec,1,LowerMin);
+                }
+                else
+                {
+                    if(Math.Sqrt(radius*radius+r*r)>16) throw new ArgumentException("Tube span exceeds 32 m");
+                    UpperWall=LowerWall=Radius=(float)radius;
+                }
                 Spec=spec;
                 OutlinePoints=axes;
-                Radius=(float)radius;
-                HalfHeight=(float)r;
-                OuterRadius=spec.ActiveSides==0 ? HalfHeight : (float)Math.Sqrt(radius*radius+r*r);
+                OuterRadius=spec.ActiveSides==0 ? HalfHeight : (float)Math.Sqrt(Radius*Radius+r*r);
+                double material=0;
                 for(int i=0;i<axes.Length;i++)
-                    if (Ports[i].Enabled) Ports[i].Reach=Radius+.2f*Ports[i].Diameter;
-                Factor=(float)((arms*radius*r+.15*area)/4);
+                {
+                    if (!Ports[i].Enabled) continue;
+                    Ports[i].Reach=Wall(i)+.2f*Ports[i].Diameter;
+                    material+=Wall(i)*.5*Ports[i].Diameter;
+                    if(i<2) OuterRadius=Math.Max(OuterRadius,Ports[i].Diameter*.5f);
+                }
+                Factor=(float)(((spec.Independent ? material : arms*radius*r)+.15*area)/4);
                 return;
             }
             if (radius > 16) throw new ArgumentException("Auto Fit exceeds 32 m body");

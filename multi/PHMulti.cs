@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.3.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -9,6 +9,9 @@ namespace ProceduralHubs.Multi
     public sealed class PHMulti : PartModule, IPartMassModifier, IPartCostModifier
     {
         [KSPField(isPersistant = true)] public int schema = 1;
+        [KSPField(isPersistant = true)] public int upperArmMm;
+        [KSPField(isPersistant = true)] public int lowerArmMm;
+        [KSPField(isPersistant = true)] public int sideArmMm;
         [KSPField(isPersistant = true)] public int tubeSection;
         [KSPField(isPersistant = true)] public int tubeCornerRate;
         [KSPField(isPersistant = true)] public bool splitEdges;
@@ -51,6 +54,7 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 11) upperArmMm=lowerArmMm=sideArmMm=0;
             if (schema < 10) tubeSection = tubeCornerRate = 0;
             if (schema < 8)
             {
@@ -101,7 +105,8 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Tubes = schema == 9 || schema == 10, Modern = schema >= 8,
+                saved = new Spec { Tubes = schema>=9 && schema<=11, Independent = schema==11,
+                    UpperArm=upperArmMm, LowerArm=lowerArmMm, SideArm=sideArmMm, Modern = schema >= 8,
                     Section = tubeSection, TubeRate = tubeCornerRate, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
                     Relative = relativeRadii, EdgeRate = edgeRate, CornerRate = cornerRate,
@@ -214,6 +219,9 @@ namespace ProceduralHubs.Multi
             }
             current = layout;
             schema = layout.Spec.Schema;
+            upperArmMm=layout.Spec.UpperArm;
+            lowerArmMm=layout.Spec.LowerArm;
+            sideArmMm=layout.Spec.SideArm;
             tubeSection = layout.Spec.Section;
             tubeCornerRate = layout.Spec.TubeRate;
             splitEdges = layout.Spec.Split;
