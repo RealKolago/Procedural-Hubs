@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="284" viewBox="0 0 720 284" role="img" aria-labelledby="title">
+  <title id="title">PH-01 core viewed along X, with collars hidden. Both X walls were missing. Each now has two triangles.</title>
+  <defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" stroke="#516273" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="720" height="284" fill="#192b3a"/>
+  <rect x="100" y="52" width="520" height="160" fill="url(#grid)"/>
+  <path d="M100 52h160v160H100z" fill="none" stroke="#ffb057" stroke-dasharray="6 4" stroke-width="2"/>
+  <path d="M460 52h160v160H460z" fill="#98d6cd" stroke="#fff" stroke-width="2"/>
+  <path d="M460 212L620 52" stroke="#285e60" stroke-width="2"/>
+  <g fill="#fff" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="180" y="31">Before · open</text>
+    <text x="540" y="31">After · closed</text>
+    <text x="180" y="246">0 triangles per X wall</text>
+    <text x="540" y="246">2 triangles per X wall</text>
+    <text x="360" y="272" font-size="13">Core only · orthographic view along X</text>
+  </g>
+</svg>
