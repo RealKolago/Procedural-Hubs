@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace ProceduralHubs.Multi
 {
@@ -14,8 +15,8 @@ namespace ProceduralHubs.Multi
         {
             if (slot < 2) return 0;
             int side = slot - 2;
-            double degrees = Angles == "regular" ? side * 360.0 / Count :
-                int.Parse(Angles.Substring(side * 3, 3), System.Globalization.CultureInfo.InvariantCulture);
+            double degrees = Angles == "regular" || Angles[side*3] == '-' ?
+                side * 360.0 / Count : Number(Angles, side*3, 3);
             return (degrees + Offset) % 360;
         }
 
@@ -25,17 +26,100 @@ namespace ProceduralHubs.Multi
             Angles = "regular";
         }
 
-        public void TurnOne(int slot, int degrees)
+        public static Spec Default => new Spec {
+            Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
+        };
+
+        public int Schema => Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+
+        public Layout Restore(int schema)
         {
-            if (slot < 2 || !Enabled(slot)) throw new ArgumentOutOfRangeException(nameof(slot));
-            // Convert an evenly spaced layout to explicit whole-degree bearings once.
-            var result = new System.Text.StringBuilder(Count * 3);
-            for (int i = 2; i < Count + 2; ++i)
+            var layout = new Layout(this);
+            if (schema != 2 && (schema != 1 || Schema != 1))
+                throw new ArgumentException("Unsupported schema");
+            return layout;
+        }
+
+        public void SetBearing(int slot, int? absolute)
+        {
+            if (slot < 2 || !Enabled(slot) || absolute < 0 || absolute >= 360)
+                throw new ArgumentOutOfRangeException();
+            string tokens = Angles == "regular" ? new string('-', Count*3) : Angles;
+            int start = (slot-2)*3;
+            string token = absolute.HasValue ?
+                ((absolute.Value + 360 - Offset) % 360).ToString("D3", CultureInfo.InvariantCulture) : "---";
+            Angles = tokens.Remove(start, 3).Insert(start, token);
+            if (Angles == new string('-', Count*3)) Angles = "regular";
+        }
+
+        private static int Number(string text, int start, int length)
+        {
+            int value = 0;
+            for (int i = start; i < start+length; ++i)
             {
-                int angle = ((int)Math.Round(Bearing(i)) + 720 - Offset + (i == slot ? degrees : 0)) % 360;
-                result.Append(angle.ToString("D3", System.Globalization.CultureInfo.InvariantCulture));
+                if (text[i] < '0' || text[i] > '9') throw new ArgumentException("Invalid digits");
+                value = value * 10 + text[i] - '0';
             }
-            Angles = result.ToString();
+            return value;
+        }
+
+        public void Validate()
+        {
+            if (Count < 0 || Count > 16 || Offset < 0 || Offset >= 360 ||
+                Axes < 0 || Axes > 3 || (Axes == 0 && Count == 0))
+                throw new ArgumentException("Invalid layout or no active port");
+            if (Sizes == null || (Sizes.Length != Layout.Slots &&
+                (Sizes.Length != 1+4*Layout.Slots || Sizes[0] != 'm')))
+                throw new ArgumentException("Invalid sizes");
+            for (int i = 0; i < Layout.Slots; ++i) Millimetres(i);
+            if (Angles == "regular") return;
+            if (Count == 0 || Angles == null || Angles.Length != Count*3)
+                throw new ArgumentException("Invalid angles");
+            for (int i = 0; i < Angles.Length; i += 3)
+                if (!(Angles[i] == '-' && Angles[i+1] == '-' && Angles[i+2] == '-') &&
+                    Number(Angles, i, 3) >= 360) throw new ArgumentException("Invalid bearing");
+        }
+
+        public int Millimetres(int slot)
+        {
+            if (Sizes.Length == Layout.Slots)
+            {
+                int index = Number(Sizes, slot, 1);
+                if (index >= Layout.Diameters.Length) throw new ArgumentException("Invalid preset");
+                return Layout.Diameters[index];
+            }
+            int mm = Number(Sizes, 1+4*slot, 4);
+            if (mm < 625 || mm > 5000) throw new ArgumentException("Invalid diameter");
+            return mm;
+        }
+
+        public static bool TryDiameter(string text, out int mm)
+        {
+            mm = 0;
+            decimal metres;
+            if (string.IsNullOrEmpty(text) || !decimal.TryParse(text.Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out metres) ||
+                metres < .625m || metres > 5m || metres*1000 != decimal.Truncate(metres*1000)) return false;
+            mm = (int)(metres*1000);
+            return true;
+        }
+
+        public void Resize(int slot, int mm, bool all)
+        {
+            if (mm < 625 || mm > 5000 || slot < 0 || slot >= Layout.Slots)
+                throw new ArgumentOutOfRangeException();
+            var codes = new char[Layout.Slots];
+            var values = new System.Text.StringBuilder("m", 1+4*Layout.Slots);
+            bool standard = true;
+            for (int i = 0; i < Layout.Slots; ++i)
+            {
+                int value = all || i == slot ? mm : Millimetres(i);
+                int preset = Array.IndexOf(Layout.Diameters, value);
+                if (preset < 0) standard = false;
+                codes[i] = (char)('0'+preset);
+                values.Append(value.ToString("D4", CultureInfo.InvariantCulture));
+            }
+            Sizes = standard ? new string(codes) : values.ToString();
         }
     }
 
@@ -57,30 +141,19 @@ namespace ProceduralHubs.Multi
 
         public static string Id(int i) => i == 0 ? "top" : i == 1 ? "bottom" : "phSide" + (i - 2);
 
-        private static bool Digits(string text, int length, char max)
-        {
-            if (text == null || text.Length != length) return false;
-            foreach (char c in text) if (c < '0' || c > max) return false;
-            return true;
-        }
-
         public Layout(Spec spec)
         {
-            if (spec.Count < 0 || spec.Count > 16 || spec.Offset < 0 || spec.Offset >= 360 ||
-                spec.Axes < 0 || spec.Axes > 3 || (spec.Axes == 0 && spec.Count == 0) ||
-                !Digits(spec.Sizes, Slots, (char)('0' + Diameters.Length - 1)) ||
-                (spec.Angles != "regular" && !Digits(spec.Angles, spec.Count * 3, '9')))
-                throw new ArgumentException("Invalid layout or no active port");
+            spec.Validate();
             Spec = spec;
             double radius = .625, height = .3125, area = 0;
             for (int i = 0; i < Slots; ++i)
             {
                 if (!spec.Enabled(i)) continue;
-                if (i >= 2 && spec.Angles != "regular" &&
-                    int.Parse(spec.Angles.Substring((i - 2) * 3, 3)) >= 360)
-                    throw new ArgumentException("Invalid bearing");
-                int preset = spec.Sizes[i] - '0';
-                float d = Diameters[preset] * .001f;
+                int mm = spec.Millimetres(i);
+                int preset = 0;
+                for (int k = 1; k < Diameters.Length; ++k)
+                    if (Math.Abs(Diameters[k]-mm) < Math.Abs(Diameters[preset]-mm)) preset = k;
+                float d = mm * .001f;
                 double a = spec.Bearing(i) * Math.PI / 180;
                 var p = new Port {
                     Enabled = true, Diameter = d, StackSize = StackSizes[preset],

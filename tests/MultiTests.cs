@@ -71,7 +71,7 @@ internal static class MultiTests
         s.SetCount(2);
         var opposed = new Layout(s);
         Check(!y.KeepsConnection(opposed, 4));
-        s.TurnOne(3, 5);
+        s.SetBearing(3, 185);
         Check(!opposed.KeepsConnection(new Layout(s), 3));
         s.Angles = "000090";
         Inspect(new Layout(s));
@@ -92,6 +92,47 @@ internal static class MultiTests
         s.SetCount(-1); Reject(s);
         s.SetCount(2); s.Sizes = "1"; Reject(s);
         s.Sizes = new string('6',18); Reject(s);
+        int mm;
+        Check(Spec.TryDiameter("1,234", out mm) && mm == 1234);
+        Check(Spec.TryDiameter("0.625", out mm) && mm == 625);
+        foreach (var bad in new[] { "NaN", "5.001", "0.624", "1.2345", "1,2.0", "1e2", "" })
+            Check(!Spec.TryDiameter(bad, out mm));
+        s = Spec.Default;
+        Check(s.Schema == 1);
+        s.SetCount(7);
+        s.Offset = 359;
+        s.Axes = 2;
+        var regular = s.Restore(1);
+        s.SetBearing(3, 58);
+        s.Resize(0, 773, false);
+        s.Resize(4, 2137, false);
+        Check(s.Schema == 2);
+        var copy = new Spec { Count = s.Count, Offset = s.Offset, Axes = s.Axes,
+            Angles = s.Angles, Sizes = s.Sizes };
+        var restored = copy.Restore(2);
+        Inspect(restored);
+        Check(copy.Bearing(3) == 58 && !regular.KeepsConnection(restored, 3));
+        for (int i = 2; i < 9; ++i)
+            if (i != 3) Check(regular.KeepsConnection(restored, i) && copy.Bearing(i) == regular.Spec.Bearing(i));
+        Check(copy.Millimetres(4) == 2137 && restored.Ports[4].StackSize == 2);
+        copy.Axes = 3;
+        Check(Math.Abs(copy.Restore(2).Ports[0].Diameter - .773) < 1e-6);
+        copy.SetBearing(3, null);
+        Check(copy.Angles == "regular");
+        copy.Resize(3, 1250, true);
+        Check(copy.Schema == 1 && copy.Sizes == Spec.Default.Sizes);
+        foreach (int version in new[] { 0, 1, 3 })
+        {
+            try { s.Restore(version); throw new Exception("Invalid schema accepted"); }
+            catch (ArgumentException) { }
+        }
+        var invalid = s;
+        invalid.Angles = "--0" + s.Angles.Substring(3); Reject(invalid);
+        invalid = s;
+        invalid.Sizes = "m0624" + s.Sizes.Substring(5); Reject(invalid);
+        invalid.Sizes = "m5001" + s.Sizes.Substring(5); Reject(invalid);
+        invalid.Sizes = s.Sizes.Substring(1); Reject(invalid);
+        invalid.Sizes = null; Reject(invalid);
         Console.WriteLine("PASS: " + cases + " regular layouts plus presets, clearance, edit guards and invalid saves");
     }
 }

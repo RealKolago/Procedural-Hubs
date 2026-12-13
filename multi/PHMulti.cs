@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 2)]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 3)]
 
 namespace ProceduralHubs.Multi
 {
@@ -19,7 +19,6 @@ namespace ProceduralHubs.Multi
         [KSPField(guiActiveEditor = true, guiName = "Status")] public string result = "";
 
         private int selected = 2;
-        private int angleStep = 15;
         private Layout current;
         private Transform core;
         private Transform[] collars;
@@ -45,12 +44,11 @@ namespace ProceduralHubs.Multi
         {
             current = null;
             if (part == null || part.attachNodes == null) return;
-            if (schema != 1) { result = "Unsupported schema"; return; }
             Layout saved;
             try
             {
-                saved = new Layout(new Spec { Count = sides, Axes = axes, Offset = offset,
-                    Sizes = sizes, Angles = angles });
+                saved = new Spec { Count = sides, Axes = axes, Offset = offset,
+                    Sizes = sizes, Angles = angles }.Restore(schema);
             }
             catch (ArgumentException ex) { result = ex.Message; return; }
             core = part.FindModelTransform("PH02Core");
@@ -108,6 +106,7 @@ namespace ProceduralHubs.Multi
                 if (!part.attachNodes.Contains(node)) part.attachNodes.Add(node);
             }
             current = layout;
+            schema = layout.Spec.Schema;
             sides = layout.Spec.Count;
             offset = layout.Spec.Offset;
             axes = layout.Spec.Axes;
@@ -117,106 +116,28 @@ namespace ProceduralHubs.Multi
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
             result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.Radius*2, layout.HalfHeight*2);
-            if (!layout.Ports[selected].Enabled) NextPort();
-            else ShowPort();
+            if (!layout.Ports[selected].Enabled)
+                selected = Array.FindIndex(layout.Ports, p => p.Enabled);
+            Select(selected);
         }
 
-        private void ShowPort()
+        internal Layout Current => current;
+        internal int Selected => selected;
+
+        internal void Select(int slot)
         {
-            selection = (selected < 2 ? Layout.Id(selected) : "Side " + (selected-1)) + " / " +
-                Layout.Diameters[sizes[selected]-'0'] + " mm" +
-                (selected < 2 ? "" : " / " + current.Spec.Bearing(selected).ToString("F1") + " deg") + " / step " + angleStep;
+            if (current == null || !current.Ports[slot].Enabled) return;
+            selected = slot;
+            selection = (slot < 2 ? Layout.Id(slot) : "Side " + (slot-1)) + " / " +
+                current.Spec.Millimetres(slot) + " mm" +
+                (slot < 2 ? "" : " / " + current.Spec.Bearing(slot).ToString("0.##") + " deg");
         }
 
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Select next port")]
-        public void NextPort()
+        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Configure hub")]
+        public void Configure()
         {
-            if (current == null) return;
-            do selected = (selected + 1) % Layout.Slots; while (!current.Ports[selected].Enabled);
-            ShowPort();
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Add side (regular)")]
-        public void AddSide() => CountChanged(1);
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Remove side (regular)")]
-        public void RemoveSide() => CountChanged(-1);
-        private void CountChanged(int delta)
-        {
-            if (current == null) return;
-            if (sides + delta < 0 || sides + delta > 16) { result = "Range: 0 to 16"; return; }
-            var s = current.Spec;
-            s.SetCount(sides + delta);
-            Edit(s);
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Toggle top")]
-        public void Top() => Toggle(1);
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Toggle bottom")]
-        public void Bottom() => Toggle(2);
-        private void Toggle(int mask)
-        {
-            if (current == null) return;
-            var s = current.Spec;
-            s.Axes ^= mask;
-            Edit(s);
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Step: 15 / 5 / 1 deg")]
-        public void Step()
-        {
-            angleStep = angleStep == 15 ? 5 : angleStep == 5 ? 1 : 15;
-            if (current != null) ShowPort();
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Offset +")]
-        public void Rotate() => Turn(angleStep);
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Offset -")]
-        public void Reverse() => Turn(-angleStep);
-        private void Turn(int degrees)
-        {
-            if (current == null || sides == 0) return;
-            var s = current.Spec;
-            s.Offset = (360 + offset + degrees) % 360;
-            Edit(s);
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Layout: regular / L / T / Y")]
-        public void Preset()
-        {
-            if (current == null) return;
-            var s = current.Spec;
-            if (angles == "000090") { s.Count = 3; s.Angles = "000090270"; }
-            else if (angles == "000090270") s.SetCount(3);
-            else if (angles != "regular") s.SetCount(sides);
-            else { s.Count = 2; s.Angles = "000090"; }
-            Edit(s);
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Selected side +")]
-        public void Custom() => CustomTurn(angleStep);
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Selected side -")]
-        public void CustomBack() => CustomTurn(-angleStep);
-        private void CustomTurn(int degrees)
-        {
-            if (current == null || selected < 2) { result = "Select a side"; return; }
-            var s = current.Spec;
-            s.TurnOne(selected, degrees);
-            Edit(s);
-        }
-
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Cycle selected diameter")]
-        public void Size() => Resize(false);
-        [KSPEvent(active = true, guiActiveEditor = true, guiName = "Cycle all diameters")]
-        public void All() => Resize(true);
-        private void Resize(bool all)
-        {
-            if (current == null) return;
-            var s = current.Spec;
-            char next = (char)('0' + (sizes[selected]-'0'+1) % Layout.Diameters.Length);
-            var chars = sizes.ToCharArray();
-            for (int i = 0; i < chars.Length; ++i) if (all || i == selected) chars[i] = next;
-            s.Sizes = new string(chars);
-            Edit(s);
+            if (current != null && HighLogic.LoadedSceneIsEditor && EditorLogic.fetch != null)
+                HubEditor.Open(this);
         }
 
         private int Slot(Part neighbor)
@@ -225,9 +146,9 @@ namespace ProceduralHubs.Multi
             return n == null ? -1 : Array.IndexOf(nodes, n);
         }
 
-        private void Edit(Spec spec)
+        internal void Edit(Spec spec)
         {
-            if (!HighLogic.LoadedSceneIsEditor || EditorLogic.fetch == null) return;
+            if (current == null || !HighLogic.LoadedSceneIsEditor || EditorLogic.fetch == null) return;
             Layout next;
             try { next = new Layout(spec); }
             catch (ArgumentException ex) { result = ex.Message; return; }
