@@ -21,7 +21,7 @@ namespace ProceduralHubs.Multi
 
         private readonly Sample[] path;
         private readonly Row[] rows;
-        private readonly bool smooth;
+        private readonly bool smooth, lowerInside, upperInside;
         public int Count => path.Length;
         public int Bands => rows.Length-1;
         public readonly int Steps, Low, High;
@@ -75,6 +75,8 @@ namespace ProceduralHubs.Multi
         public RoundedProfile(Layout layout)
         {
             var s = layout.Spec;
+            lowerInside=layout.Bottom.Inside && layout.Bottom.BodyTrim>0;
+            upperInside=layout.Top.Inside && layout.Top.BodyTrim>0;
             var points = layout.OutlinePoints;
             double radius = layout.Radius, height = layout.HalfHeight;
             double edge = s.EdgeMm*.001, corner = s.CornerMm*.001;
@@ -107,21 +109,60 @@ namespace ProceduralHubs.Multi
             }
             path = samples.ToArray();
             Steps = edge == 0 ? 0 : s.EdgeMm <= 25 ? 3 : s.EdgeMm <= 250 ? 5 : 8;
-            Low = Steps + (layout.Bottom.RiseMm > 0 ? 1 : 0);
+            Low = BandsFor(layout.Bottom);
             High = Low+7;
-            rows = new Row[High+1+Steps+(layout.Top.RiseMm > 0 ? 1 : 0)];
+            rows = new Row[High+1+BandsFor(layout.Top)];
             for (int j=0; j<4; ++j)
             {
-                double y = (1-edge/height)*(j==0 ? 1 : j==1 ? .93 : j==2 ? .84 : .81);
-                rows[Low+j] = new Row { Y=-y, Horizontal=1 };
-                rows[High-j] = new Row { Y=y, Horizontal=1 };
+                double y = (j==0 ? 1 : j==1 ? .93 : j==2 ? .84 : .81);
+                rows[Low+j] = new Row { Y=-y*(layout.Bottom.Modern ? layout.Bottom.Belt(height) : height-edge)/height, Horizontal=1 };
+                rows[High-j] = new Row { Y=y*(layout.Top.Modern ? layout.Top.Belt(height) : height-edge)/height, Horizontal=1 };
             }
             End(layout.Bottom,-1,Low,radius,height,edge);
             End(layout.Top,1,High,radius,height,edge);
         }
 
+        private int BandsFor(Layout.EndShape e) => e.Modern ? e.BodySteps+1+e.PortSteps :
+            Steps+(e.RiseMm > 0 ? 1 : 0);
+
+        // Travel up the profile in a radial section. Derivatives supply the
+        // normal in normalized mesh space before the core transform scales it.
+        private void Blended(Layout.EndShape e,int sign,int start,double radius,double height)
+        {
+            double b=e.BodyTrim, p=e.PortTrim, c=e.Cosine, s=e.Sine;
+            double level=height+e.Lift, plane=height+e.RiseMm*.001;
+            double origin=e.Inside ? b : 0;
+            int index=start;
+            for (int j=1;j<=e.BodySteps;++j)
+            {
+                double t=(double)j/e.BodySteps, u=1-t;
+                index+=sign;
+                rows[index]=new Row {
+                    Inset=(origin+b*(t*t*c-(e.Inside ? u*u : 0)))/radius,
+                    Y=sign*(level+b*(t*t*s-(e.Inside ? 0 : u*u)))/height,
+                    Horizontal=radius*(t*s+(e.Inside ? 0 : u)),
+                    Vertical=sign*height*(t*c+(e.Inside ? u : 0)), Taper=true };
+            }
+            double tip=origin+e.Run-(e.Neck>0 ? 0 : p);
+            for (int j=0;j<=e.PortSteps;++j)
+            {
+                double t=e.PortSteps==0 ? 0 : (double)j/e.PortSteps, u=1-t;
+                index+=sign;
+                rows[index]=new Row {
+                    Inset=(tip+p*((e.Neck>0 ? 0 : t*t)-u*u*c))/radius,
+                    Y=sign*(plane+e.Neck*t*t-p*u*u*s)/height,
+                    Horizontal=radius*(u*s+(e.Neck>0 ? t : 0)),
+                    Vertical=sign*height*(u*c+(e.Neck>0 ? 0 : t)), Taper=true };
+            }
+        }
+
         private void End(Layout.EndShape end,int sign,int start,double radius,double height,double edge)
         {
+            if (end.Modern)
+            {
+                Blended(end,sign,start,radius,height);
+                return;
+            }
             bool slope = end.RiseMm > 0;
             double turn = Math.PI/2;
             if (slope)
@@ -161,7 +202,13 @@ namespace ProceduralHubs.Multi
         {
             var p = path[i];
             var r = rows[j];
-            if (Steps == 0 && (band < Low || band >= High)) r = rows[band < Low ? 0 : Bands];
+            if ((j==Low && band<Low) || (j==High && band>=High))
+            {
+                var next = rows[j==Low ? Low-1 : High+1];
+                if (Steps==0) r=next;
+                else if (j==Low ? lowerInside : upperInside)
+                    r=new Row { Taper=true, Vertical=j==Low ? -1 : 1 };
+            }
             double x=p.NX,z=p.NZ;
             if (!smooth)
             {

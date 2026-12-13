@@ -153,7 +153,7 @@ namespace ProceduralHubs.Multi
             }
             if (draft == null) return;
             bool shell = live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
-                live.Top.Scale != draft.Top.Scale || live.Bottom.Scale != draft.Bottom.Scale ||
+                !live.Top.Equals(draft.Top) || !live.Bottom.Equals(draft.Bottom) ||
                 live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
                 live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
                 live.Spec.Body != draft.Spec.Body || delta != Vector3.zero ||

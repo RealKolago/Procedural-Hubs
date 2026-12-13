@@ -19,6 +19,28 @@ namespace ProceduralHubs.Multi
         // Flat = 0, Auto = -1, otherwise manual millimetres.
         public int TopMm, BottomMm;
         public bool Linked, Relative;
+        // Schema 8 stores angle mode as negative tenths of a degree (-10..-850).
+        public bool Modern, Split, BodyIn, PortIn;
+        public int PortMm, PortRate;
+        public void Couple()
+        {
+            Split = false;
+            PortMm = PortRate = 0;
+            PortIn = BodyIn;
+        }
+        public static Spec Fresh
+        {
+            get
+            {
+                var s = Default;
+                s.Fit = FitMode.Compact;
+                s.Modern = s.Linked = s.Relative = true;
+                s.EdgeRate = Full/4;
+                return s;
+            }
+        }
+        private bool ValidEnd(int value) => (value >= -1 && value <= 16000) ||
+            (Modern && value <= -10 && value >= -850);
         public int EdgeRate, CornerRate;
         public const int Full = 1000000;
         public bool Sloped => TopMm != 0 || BottomMm != 0;
@@ -87,7 +109,7 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
@@ -122,7 +144,11 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
-            if (TopMm < -1 || BottomMm < -1 || TopMm > 16000 || BottomMm > 16000 ||
+            if (!Modern && (Split || BodyIn || PortIn) ||
+                !Split && (BodyIn != PortIn || PortMm != 0 || PortRate != 0) ||
+                (uint)PortMm > 16000 || (uint)PortRate > Full || (!Relative && PortRate != 0))
+                throw new ArgumentException("Invalid edge settings");
+            if (!ValidEnd(TopMm) || !ValidEnd(BottomMm) ||
                 (Linked && TopMm != BottomMm)) throw new ArgumentException("Invalid end heights");
             if ((uint)EdgeRate > Full || (uint)CornerRate > Full ||
                 (!Relative && (EdgeRate != 0 || CornerRate != 0)) || (Body == 0 && CornerRate != 0))
@@ -181,7 +207,7 @@ namespace ProceduralHubs.Multi
             return true;
         }
 
-        public bool Resize(int slot, int mm, bool all)
+        public bool Resize(int slot, int mm, bool all, bool sidesOnly = false)
         {
             if (mm < 625 || mm > 5000 || slot < 0 || slot >= Layout.Slots)
                 throw new ArgumentOutOfRangeException();
@@ -191,7 +217,8 @@ namespace ProceduralHubs.Multi
             for (int i = 0; i < Layout.Slots; ++i)
             {
                 int previous = Millimetres(i);
-                int value = all || i == slot ? mm : previous;
+                bool change = all || (sidesOnly ? i >= 2 && Enabled(i) : slot == i);
+                int value = change ? mm : previous;
                 if (value > previous && Enabled(i)) grew = true;
                 int preset = Array.IndexOf(Layout.Diameters, value);
                 if (preset < 0) standard = false;
@@ -276,6 +303,7 @@ namespace ProceduralHubs.Multi
             var s = Spec;
             if (s.Relative == relative) return s;
             s.Relative = relative;
+            s.PortRate = relative ? Rate(s.PortMm,EdgeBudget) : 0;
             s.EdgeRate = relative ? Rate(s.EdgeMm,EdgeBudget) : 0;
             s.CornerRate = relative ? Rate(s.CornerMm,MaxCornerMm) : 0;
             return s;
@@ -285,15 +313,46 @@ namespace ProceduralHubs.Multi
         {
             public readonly int RiseMm;
             public readonly float Plane, Scale;
-            public EndShape(Spec s, int slot, float radius, float height)
+            public readonly double BodyTrim, PortTrim, Neck, Run, Lift, Sine, Cosine;
+            public readonly bool Modern, Inside;
+            public double Belt(double height) => height + Lift - (Inside ? 0 : BodyTrim);
+            public int BodySteps => BodyTrim > 0 ? 6 : 0;
+            public int PortSteps => PortTrim > 0 ? 6 : 0;
+            public EndShape(Spec s, int slot, float radius, float height, float wall) : this()
             {
                 int value = slot == 0 ? s.TopMm : s.BottomMm;
                 double cap = Math.Min(radius*.95, s.Millimetres(slot)*.0005);
                 double factor = s.Fit == FitMode.Compact ? .5 : s.Fit == FitMode.Spacious ? 1.5 : 1;
                 RiseMm = value == -1 ? Math.Min(16000,Math.Max(1,(int)Math.Round((radius-cap)*1000*factor,
                     MidpointRounding.AwayFromZero))) : value;
-                Plane = height + RiseMm*.001f;
-                Scale = value == 0 ? 1f : (float)(cap/radius);
+                if (value < -1)
+                {
+                    double mm = (radius-cap)*1000*Math.Tan(-value*Math.PI/1800);
+                    if (mm >= 16000.5) throw new ArgumentException("Slope exceeds 16 m. Reduce angle.");
+                    RiseMm = Math.Max(1,(int)Math.Round(mm));
+                }
+                Modern = s.Modern && value != 0;
+                if (Modern)
+                {
+                    Inside = s.BodyIn;
+                    Run = radius-cap;
+                    double rise = RiseMm*.001;
+                    double length = Math.Sqrt(Run*Run+rise*rise);
+                    Sine = rise/length;
+                    Cosine = Run/length;
+                    // Reserve straight slope between both quadratic tangent blends.
+                    BodyTrim = Inside ? wall-radius : Math.Min(s.EdgeMm*.001,length*.40);
+                    double port = (s.Split ? s.PortMm : s.EdgeMm)*.001;
+                    PortTrim = Math.Min(port,length*.40);
+                    if (s.PortIn) Neck = PortTrim;
+                    else
+                    {
+                        PortTrim = Math.Min(PortTrim,Run*.29);
+                        Lift = rise*PortTrim/Run;
+                    }
+                }
+                Plane = height + RiseMm*.001f + (float)Neck;
+                Scale = value == 0 ? 1f : (float)(cap/wall);
             }
         }
 
@@ -384,6 +443,20 @@ namespace ProceduralHubs.Multi
             }
             int combined = RoundedProfile.CombinedLimit(OutlinePoints,radius);
             EdgeBudget = Math.Min(combined,(int)Math.Floor((radius-axialNeck)*1000+1e-7));
+            // Stop the slider where the shortest active slope runs out of room.
+            // Use the unextended apothem to avoid feedback from an inward edge.
+            if (spec.Modern && spec.Sloped)
+            {
+                for (int i=0;i<2;++i)
+                {
+                    if ((i==0 ? spec.TopMm : spec.BottomMm)==0) continue;
+                    var end = new EndShape(spec,i,Radius,0,Radius);
+                    double length = end.Run/end.Cosine;
+                    double available = spec.BodyIn ? .4*end.Run : .4*length;
+                    if (!spec.PortIn) available = Math.Min(available,.29*end.Run);
+                    EdgeBudget = Math.Min(EdgeBudget,(int)Math.Floor(available*1000+1e-6));
+                }
+            }
             if (spec.Relative) spec.EdgeMm = (int)Math.Round(EdgeBudget*(double)spec.EdgeRate/Spec.Full);
             MaxCornerMm = spec.Body == 0 ? 0 : Math.Max(0,combined-spec.EdgeMm);
             if (spec.Relative) spec.CornerMm = (int)Math.Round(MaxCornerMm*(double)spec.CornerRate/Spec.Full);
@@ -396,12 +469,24 @@ namespace ProceduralHubs.Multi
                 throw new ArgumentException("Reduce radii for short polygon edges or body width");
             if (spec.EdgeMm > MaxEdgeMm)
                 throw new ArgumentException("Edge max " + MaxEdgeMm + " mm");
+            if (spec.Split && spec.Relative)
+                spec.PortMm = (int)Math.Round(EdgeBudget*(double)spec.PortRate/Spec.Full);
+            if (spec.PortMm > EdgeBudget) throw new ArgumentException("Port edge max " + EdgeBudget + " mm");
+            float baseRadius = Radius;
+            if (spec.BodyIn && spec.Sloped)
+            {
+                double extra = spec.EdgeMm*.001;
+                OuterRadius *= (float)((radius+extra)/radius);
+                radius += extra;
+                Radius = (float)radius;
+                if (OuterRadius > 16) throw new ArgumentException("Inside edge exceeds 32 m envelope");
+            }
             Spec = spec;
             // Keep the side collar necks in the straight belt. Both ends move equally.
             height = Math.Max(height,sideNeck+spec.EdgeMm*.001);
             HalfHeight = (float)height;
-            Top = new EndShape(spec,0,Radius,HalfHeight);
-            Bottom = new EndShape(spec,1,Radius,HalfHeight);
+            Top = new EndShape(spec,0,baseRadius,HalfHeight,Radius);
+            Bottom = new EndShape(spec,1,baseRadius,HalfHeight,Radius);
             if (spec.Sloped || spec.EdgeMm != 0 || spec.CornerMm != 0)
             {
                 if (OutlinePoints == null) OutlinePoints = RoundedProfile.Circle();
@@ -410,7 +495,7 @@ namespace ProceduralHubs.Multi
             for (int i = 0; i < Slots; ++i)
                 if (Ports[i].Enabled)
                     Ports[i].Reach = Wall(i) + .20f * Ports[i].Diameter;
-            Factor = (float)((radius * radius + 2 * radius * height + radius*.0005*(Top.RiseMm*(1+Top.Scale)+Bottom.RiseMm*(1+Bottom.Scale)) + .15 * area) / 4);
+            Factor = (float)((radius * radius + 2 * radius * height + radius*.0005*((Top.RiseMm+Top.Neck*1000)*(1+Top.Scale)+(Bottom.RiseMm+Bottom.Neck*1000)*(1+Bottom.Scale)) + .15 * area) / 4);
         }
 
         public bool KeepsConnection(Layout next, int i)

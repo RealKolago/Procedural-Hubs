@@ -20,8 +20,11 @@ class MultiPackage(unittest.TestCase):
             "Plugins/ProceduralHubsMulti.dll", "LICENSE")])
         self.cfg = z.read(ROOT + "Parts/Multi.cfg").decode()
         self.assertIn("model = ProceduralHubs/Parts/Multi", self.cfg)
-        self.assertIn("schema = 5", self.cfg)
+        self.assertIn("schema = 8", self.cfg)
         self.assertIn("fit = 1", self.cfg)
+        self.assertIn("linkEnds = true", self.cfg)
+        self.assertIn("relativeRadii = true", self.cfg)
+        self.assertIn("edgeRate = 250000", self.cfg)
         self.data = z.read(ROOT + "Parts/Multi.mu")
 
     def read(self, fmt):

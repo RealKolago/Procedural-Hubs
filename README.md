@@ -10,6 +10,8 @@ The base mod will require only KSP. Procedural Parts is an optional compatibilit
 
 ![Twelve hub layouts. Each pair shows a Bionic Truss on the left and an Organic Shell on the right.](docs/design/comparison.png)
 
+PH-02 v0.8.0 adds [linked or independent edge directions, degree presets and tooltip checks](docs/multi.md#dual-edges-and-slope-angles-080). The in-game test card is pending.
+
 ## Explore the designs
 
 Download [viewer.html](docs/design/viewer.html) using GitHub’s **Download raw file** button and open it locally in a browser. It works offline. Drag the model, switch construction styles or use **Top** to inspect the port angles.
