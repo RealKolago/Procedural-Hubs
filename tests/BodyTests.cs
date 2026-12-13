@@ -64,9 +64,9 @@ internal static class BodyTests
         for (int body = 1; body <= 2; ++body)
         {
             s.Body = body;
-            var layout = s.Restore(3);
+            var layout = s.Restore(s.Schema);
             var points = layout.OutlinePoints;
-            Check(s.Schema == 3 && points.Length >= 3 && points.Length <= 40);
+            Check(s.Schema >= 3 && points.Length >= 3 && points.Length <= 40);
             Check(layout.Radius == cylinder.Radius && layout.OuterRadius >= layout.Radius);
             for (int i = 0; i < Layout.Slots; ++i)
             {
@@ -118,6 +118,13 @@ internal static class BodyTests
         catch (ArgumentException) { }
         s.Body = 0;
         Check(new Layout(s).Radius < 16);
-        Console.WriteLine("PASS: 110 polygon variants, port planes, meshes, hulls, winding and disposal");
+        s.Choose(Pattern.Ring);
+        for (int mask = 0; mask <= 3; ++mask)
+        {
+            s.Branches = mask;
+            s.Value = 7;
+            Compare(s);
+        }
+        Console.WriteLine("PASS: 118 polygon variants, port planes, meshes, hulls, winding and disposal");
     }
 }

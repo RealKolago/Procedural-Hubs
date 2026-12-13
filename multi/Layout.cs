@@ -3,25 +3,66 @@ using System.Globalization;
 
 namespace ProceduralHubs.Multi
 {
+    // Numeric values are part of the schema 4 craft format.
+    internal enum Pattern { Regular = 0, L = 1, T = 2, Y = 3, Cross = 4, Ring = 5 }
+
     // Slot 0/1 is top/bottom. Slot 2+i always means phSide{i}, never a list index in KSP.
     internal struct Spec
     {
         public int Count, Offset, Axes, Body;
         public string Sizes, Angles;
+        public Pattern Mode;
+        public int Value, Branches;
 
-        public bool Enabled(int slot) => slot < 2 ? (Axes & (1 << slot)) != 0 : slot < Count + 2;
+        public static string RingLabel(int i) => i == 2 ? "Rim A" : i == 3 ? "Rim B" : i == 4 ? "Inner" : "Outer";
+        public int ActiveSides => Mode == Pattern.Ring ? 2+(Branches&1)+(Branches>>1) : Count;
+        public double Interior => 180.0-360.0/Value;
+        public string ModeName => Mode == Pattern.Ring ? "Ring Segment" : Mode.ToString();
+
+        public bool Enabled(int slot)
+        {
+            if (slot < 2) return (Axes & (1 << slot)) != 0;
+            if (slot >= Count+2) return false;
+            return Mode != Pattern.Ring || slot < 4 || (Branches & (1 << (slot-4))) != 0;
+        }
+
+        public void Choose(Pattern mode)
+        {
+            int active = ActiveSides;
+            Mode = mode;
+            Branches = 0;
+            Value = mode == Pattern.Regular ? 0 : mode == Pattern.Ring ? 8 : mode == Pattern.Y ? 120 : 90;
+            Count = mode == Pattern.Regular ? active : mode == Pattern.L ? 2 :
+                mode == Pattern.T || mode == Pattern.Y ? 3 : 4;
+            Angles = "regular";
+        }
+
+        private double BaseAngle(int i)
+        {
+            switch (Mode)
+            {
+                case Pattern.L: return i == 0 ? 0 : Value;
+                case Pattern.T: return i == 0 ? (270+Value)%360 : i == 1 ? 90 : 270;
+                case Pattern.Y: return i == 0 ? 0 : 180+(i == 1 ? -.5 : .5)*Value;
+                case Pattern.Cross: return (i/2)*180+(i%2)*Value;
+                case Pattern.Ring: return i == 0 ? Interior/2 : i == 1 ? 360-Interior/2 : i == 2 ? 0 : 180;
+                default: return i*360.0/Count;
+            }
+        }
 
         public double Bearing(int slot)
         {
             if (slot < 2) return 0;
             int side = slot - 2;
             double degrees = Angles == "regular" || Angles[side*3] == '-' ?
-                side * 360.0 / Count : Number(Angles, side*3, 3);
+                BaseAngle(side) : Number(Angles, side*3, 3);
             return (degrees + Offset) % 360;
         }
 
         public void SetCount(int count)
         {
+            Mode = Pattern.Regular;
+            Value = Branches = 0;
             Count = count;
             Angles = "regular";
         }
@@ -30,12 +71,12 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
             var layout = new Layout(this);
-            if (Body != 0 ? schema != 3 : schema != 2 && (schema != 1 || Schema != 1))
+            if (schema != Schema && !(schema == 2 && Schema == 1))
                 throw new ArgumentException("Unsupported schema");
             return layout;
         }
@@ -68,6 +109,16 @@ namespace ProceduralHubs.Multi
             if (Body < 0 || Body > 2 || Count < 0 || Count > 16 || Offset < 0 || Offset >= 360 ||
                 Axes < 0 || Axes > 3 || (Axes == 0 && Count == 0))
                 throw new ArgumentException("Invalid layout or no active port");
+            if ((uint)Mode > (uint)Pattern.Ring ||
+                (Mode == Pattern.Regular && Value != 0) ||
+                (Mode != Pattern.Ring && Branches != 0) ||
+                (Mode == Pattern.Ring && (Value < 3 || Value > 64 || Branches < 0 || Branches > 3)) ||
+                (Mode != Pattern.Regular && Mode != Pattern.Ring &&
+                    (Value < 1 || Value > (Mode == Pattern.L ? 180 : 179))))
+                throw new ArgumentException("Invalid layout control");
+            var expected = this;
+            expected.Choose(Mode);
+            if (Count != expected.Count) throw new ArgumentException("Invalid layout slot count");
             if (Sizes == null || (Sizes.Length != Layout.Slots &&
                 (Sizes.Length != 1+4*Layout.Slots || Sizes[0] != 'm')))
                 throw new ArgumentException("Invalid sizes");
@@ -139,12 +190,13 @@ namespace ProceduralHubs.Multi
             double angle = spec.Bearing(slot);
             for (int i = 2; i < spec.Count+2; ++i)
             {
-                if (i == slot) continue;
+                if (i == slot || !spec.Enabled(i)) continue;
                 double delta = Math.Abs(angle-spec.Bearing(i));
                 double distance = Math.Min(delta, 360-delta);
                 if (distance < Gap) { Gap = distance; Neighbor = i; }
             }
-            string near = Neighbor < 0 ? "" : string.Format("Side {0} gap {1:0.##} deg  |  ", Neighbor-1, Gap);
+            string near = Neighbor < 0 ? "" : string.Format("{0} gap {1:0.##} deg  |  ",
+                spec.Mode == Pattern.Ring ? Spec.RingLabel(Neighbor) : "Side " + (Neighbor-1), Gap);
             try { Target = new Layout(spec); }
             catch (ArgumentException ex) { Message = near + ex.Message; return; }
             NeedsConsent = Target.Radius > current.Radius + 1e-5f ||
@@ -201,6 +253,7 @@ namespace ProceduralHubs.Multi
                 // Project the two tubes onto their separating axis, including wraparound.
                 for (int j = 2; j < i; ++j)
                 {
+                    if (!Ports[j].Enabled) continue;
                     double half = Math.Abs(spec.Bearing(i) - spec.Bearing(j)) * Math.PI / 360;
                     double gap = Math.Sin(half);
                     if (gap < 1e-8) throw new ArgumentException("Duplicate side angle");

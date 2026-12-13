@@ -35,13 +35,14 @@ internal static class MultiTests
             for (int j = 2; j < i; ++j)
             {
                 var q = layout.Ports[j];
+                if (!q.Enabled) continue;
                 double dx = p.X - q.X, dz = p.Z - q.Z;
                 double available = Math.Sqrt(dx*dx + dz*dz) *
                     (layout.Radius - .30*Math.Max(p.Diameter, q.Diameter));
                 Check(available + .00001 >= .5*(p.Diameter + q.Diameter) + .04);
             }
         }
-        Check(active == layout.Spec.Count + (layout.Spec.Axes & 1) + (layout.Spec.Axes >> 1));
+        Check(active == layout.Spec.ActiveSides + (layout.Spec.Axes & 1) + (layout.Spec.Axes >> 1));
     }
 
     static void CheckAnglePlans()
@@ -77,11 +78,85 @@ internal static class MultiTests
         Console.WriteLine("PASS: angle growth preview, 45/60 reproduction, wrap, invalid edits and group rotation");
     }
 
+    static void CheckTemplates()
+    {
+        var s = Spec.Default;
+        // Re-read legacy preset tokens, including an occupied T axis.
+        s.Angles = "000090270";
+        s.Count = 3;
+        var legacy = s.Restore(1);
+        s.Choose(Pattern.T);
+        for (int i = 0; i < 5; ++i) Check(legacy.KeepsConnection(s.Restore(4),i));
+        s.Choose(Pattern.L);
+        Check(s.Bearing(2) == 0 && s.Bearing(3) == 90);
+        s.Value = 135;
+        Inspect(s.Restore(4));
+        Check(s.Bearing(3) == 135);
+        s.Choose(Pattern.T);
+        var tee = s.Restore(4);
+        s.Value = 65;
+        var branch = s.Restore(4);
+        Check(s.Bearing(2) == 335 && tee.KeepsConnection(branch,3) &&
+              tee.KeepsConnection(branch,4) && !tee.KeepsConnection(branch,2));
+        s.Choose(Pattern.Y);
+        Check(s.Bearing(3) == 120 && s.Bearing(4) == 240);
+        s.Value = 91;
+        Check(s.Bearing(3) == 134.5 && s.Bearing(4) == 225.5);
+        Inspect(s.Restore(4));
+        s.Choose(Pattern.Cross);
+        s.Value = 60;
+        Check(s.Bearing(3) == 60 && s.Bearing(4) == 180 && s.Bearing(5) == 240);
+        Inspect(s.Restore(4));
+        s.Choose(Pattern.Ring);
+        Check(s.Value == 8 && s.Branches == 0);
+        int cases = 0;
+        for (int n = 3; n <= 64; ++n)
+        for (int flags = 0; flags < 4; ++flags)
+        for (int axes = 0; axes < 4; ++axes)
+        for (int body = 0; body < 3; ++body)
+        {
+            s.Axes = axes; s.Body = body; s.Branches = flags; s.Value = n;
+            s.Offset = 359;
+            var saved = new Spec { Count = s.Count, Offset = s.Offset, Axes = axes, Body = body,
+                Angles = s.Angles, Sizes = s.Sizes, Mode = (Pattern)(int)s.Mode, Value = n, Branches = flags };
+            var ring = saved.Restore(4);
+            Check(saved.Enabled(4) == ((flags&1)!=0) && saved.Enabled(5) == ((flags&2)!=0));
+            Check(saved.Bearing(4) == 359 && saved.Bearing(5) == 179);
+            double interior = (saved.Bearing(2)-saved.Bearing(3)+360)%360;
+            Check(Math.Abs((180-interior)*n-360) < 1e-10);
+            Inspect(ring);
+            ++cases;
+        }
+        s.Value = 7;
+        s.Resize(5,1473,false);
+        var all = s.Restore(4);
+        s.Branches = 2;
+        var outer = s.Restore(4);
+        Check(all.KeepsConnection(outer,5) && !all.KeepsConnection(outer,4));
+        Check(outer.Spec.Millimetres(5) == 1473 && Layout.Id(5) == "phSide3");
+        var plan = new AnglePlan(outer,2,0);
+        Check(plan.Neighbor != 4);
+        s.SetBearing(2,70);
+        Check(s.Restore(4).Spec.Bearing(3) == outer.Spec.Bearing(3));
+        s.SetBearing(2,null);
+        Check(s.Bearing(2) == outer.Spec.Bearing(2));
+        try { s.Restore(3); throw new Exception("Template in legacy schema"); }
+        catch (ArgumentException) { }
+        s.Value = 2; Reject(s);
+        s.Value = 65; Reject(s);
+        s.Value = 7; s.Branches = 4; Reject(s);
+        s.Branches = 0; s.Count = 3; Reject(s);
+        s.Choose(Pattern.Cross); s.Value = 180; Reject(s);
+        s.Mode = (Pattern)77; Reject(s);
+        Console.WriteLine("PASS: L/T/Y/Cross and " + cases + " ring cases, sparse slots and legacy guards");
+    }
+
     public static void Main()
     {
         NodeRemovalTests.Run();
         BodyTests.Run();
         CheckAnglePlans();
+        CheckTemplates();
         int cases = 0;
         Spec s = new Spec { Sizes = new string('1', 18), Axes = 3, Angles = "regular" };
         Check(Layout.Id(0) == "top" && Layout.Id(1) == "bottom" && Layout.Id(2) == "phSide0");
