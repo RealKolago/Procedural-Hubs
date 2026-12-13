@@ -1,14 +1,19 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.7.2.0")]
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 7)]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
 {
     public sealed class PHMulti : PartModule, IPartMassModifier, IPartCostModifier
     {
         [KSPField(isPersistant = true)] public int schema = 1;
+        [KSPField(isPersistant = true)] public bool splitEdges;
+        [KSPField(isPersistant = true)] public bool bodyIn;
+        [KSPField(isPersistant = true)] public bool portIn;
+        [KSPField(isPersistant = true)] public int portEdgeMm;
+        [KSPField(isPersistant = true)] public int portEdgeRate;
         [KSPField(isPersistant = true)] public int body;
         [KSPField(isPersistant = true)] public int edgeMm;
         [KSPField(isPersistant = true)] public int topRise;
@@ -44,6 +49,11 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 8)
+            {
+                splitEdges = bodyIn = portIn = false;
+                portEdgeMm = portEdgeRate = 0;
+            }
             if (schema < 7)
             {
                 topRise = bottomRise = edgeRate = cornerRate = 0;
@@ -88,7 +98,8 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
+                saved = new Spec { Modern = schema == 8, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
+                    TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
                     Relative = relativeRadii, EdgeRate = edgeRate, CornerRate = cornerRate,
                     EdgeMm = edgeMm, CornerMm = cornerMm, Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
                     Mode = (Pattern)pattern, Value = patternValue, Branches = ringBranches,
@@ -199,6 +210,11 @@ namespace ProceduralHubs.Multi
             }
             current = layout;
             schema = layout.Spec.Schema;
+            splitEdges = layout.Spec.Split;
+            bodyIn = layout.Spec.BodyIn;
+            portIn = layout.Spec.PortIn;
+            portEdgeMm = layout.Spec.PortMm;
+            portEdgeRate = layout.Spec.PortRate;
             fit = (int)layout.Spec.Fit;
             manualMm = layout.Spec.ManualMm;
             body = layout.Spec.Body;

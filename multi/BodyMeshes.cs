@@ -24,8 +24,8 @@ namespace ProceduralHubs.Multi
             bottom = l.Bottom;
         }
 
-        public bool Matches(Layout l) => top.RiseMm == l.Top.RiseMm && bottom.RiseMm == l.Bottom.RiseMm &&
-            top.Scale == l.Top.Scale && bottom.Scale == l.Bottom.Scale && edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
+        public bool Matches(Layout l) => top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
+            edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
             (l.Profile == null || (radius == l.Radius && height == l.HalfHeight)) && Matches(l.OutlinePoints);
 
         public BodyMeshes(Corner[] points, RoundedProfile profile = null, Layout layout = null)
@@ -70,7 +70,8 @@ namespace ProceduralHubs.Multi
             int t=0;
             for (int j=0; j<=last; ++j)
             {
-                float y = j<low ? -l.Bottom.Plane/l.HalfHeight : j>high ? l.Top.Plane/l.HalfHeight : j==low ? -1 : 1;
+                float y = j<low ? -l.Bottom.Plane/l.HalfHeight : j>high ? l.Top.Plane/l.HalfHeight : j==low ?
+                    -1-(float)l.Bottom.Lift/l.HalfHeight : 1+(float)l.Top.Lift/l.HalfHeight;
                 float scale = j<low ? l.Bottom.Scale : j>high ? l.Top.Scale : 1;
                 if (j==0 || j==last) vertices[vertices.Length-(j==0 ? 2 : 1)]=new Vector3(0,y,0);
                 for (int i=0; i<n; ++i)

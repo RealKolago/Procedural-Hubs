@@ -387,8 +387,111 @@ internal static class BodyTests
         Console.WriteLine("PASS: " + cases + " axial profiles, independent nodes, linked heights and percentage round trips");
     }
 
+    private static void DualEdges()
+    {
+        int cases=0;
+        foreach (int body in new[]{0,1,2})
+        foreach (int deg in new[]{15,30,45,60})
+        foreach (int mask in new[]{0,1,2,3})
+        foreach (int rate in new[]{0,1000,250000,Spec.Full})
+        {
+            var s=Spec.Fresh;
+            s.Body=body;
+            s.SetEnd(true,-10*deg);
+            s.BodyIn=(mask&1)!=0;
+            s.PortIn=(mask&2)!=0;
+            s.Split=s.BodyIn!=s.PortIn;
+            s.EdgeRate=rate;
+            if (s.Split) s.PortRate=rate;
+            if (body!=0) s.CornerRate=500000;
+            var l=s.Restore(8);
+            Check(l.Spec.Restore(8).Spec.Equals(l.Spec));
+            var e=l.Top;
+            Check(Math.Abs(e.RiseMm-e.Run*1000*Math.Tan(deg*Math.PI/180))<=.501);
+            Check(Math.Abs(l.Ports[0].Reach-e.Plane-.2*l.Ports[0].Diameter)<.00001);
+            Check(Math.Abs(l.Ports[2].Reach-l.Radius-.2*l.Ports[2].Diameter)<.00001);
+            using (var pair=new BodyMeshes(l))
+            {
+                Inspect(pair.Skin,false);
+                Inspect(pair.Hull,true);
+                foreach(var n in pair.Skin.normals)
+                    Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
+                Check(pair.Matches(l));
+            }
+            if (body==0 && rate==Spec.Full && mask==3)
+            {
+                var q=l.Profile;
+                // Follow the side-to-cap section. A single inward blend must
+                // turn monotonically from horizontal to vertical.
+                double last=0;
+                for(int j=q.High;j<q.Bands;++j)
+                {
+                    var a=q.Point(0,j);
+                    var b=q.Point(0,j+1);
+                    double angle=Math.Atan2((b.y-a.y)*l.HalfHeight,(a.z-b.z)*l.Radius);
+                    Check(angle>=last-.001 && angle<=Math.PI*.5+.001);
+                    last=angle;
+                }
+            }
+            ++cases;
+        }
+        foreach(int mode in new[]{0,-1,1,16000,-10,-850})
+        foreach(int body in new[]{0,1,2})
+        foreach(bool inward in new[]{true,false})
+        {
+            var a=Spec.Fresh;
+            a.Body=body;
+            a.Linked=false;
+            a.TopMm=mode;
+            a.BottomMm=-300;
+            a.BodyIn=a.PortIn=inward;
+            a.EdgeRate=Spec.Full;
+            a.CornerRate=body==0 ? 0 : Spec.Full;
+            var l=a.Restore(8);
+            Check(l.Spec.EdgeMm==l.EdgeBudget);
+            var fixedUnits=new Layout(l.WithRelative(false));
+            Check(fixedUnits.Top.Plane==l.Top.Plane && fixedUnits.Radius==l.Radius);
+            using(var pair=new BodyMeshes(l))
+            {
+                Inspect(pair.Skin,false);
+                Inspect(pair.Hull,true);
+            }
+        }
+        var resize=Spec.Fresh;
+        resize.SetEnd(true,-450);
+        var small=new Layout(resize);
+        resize.Resize(2,2500,false,true);
+        var big=new Layout(resize);
+        Check(big.Top.RiseMm>small.Top.RiseMm && big.Spec.TopMm==-450);
+        resize.Fit=FitMode.Manual;
+        resize.ManualMm=10000;
+        resize.SetEnd(true,-850);
+        try { new Layout(resize); throw new Exception("excess rise"); } catch(ArgumentException) {}
+        var sides=Spec.Fresh;
+        sides.Choose(Pattern.Ring);
+        sides.Branches=2;
+        Check(sides.Resize(2,1875,false,true));
+        Check(sides.Millimetres(0)==1250 && sides.Millimetres(1)==1250 &&
+              sides.Millimetres(2)==1875 && sides.Millimetres(3)==1875 &&
+              sides.Millimetres(4)==1250 && sides.Millimetres(5)==1875);
+        var split=Spec.Fresh;
+        split.Split=true;
+        split.PortRate=Spec.Full;
+        split.SetEnd(true,-450);
+        var before=new Layout(split);
+        split.PortIn=true;
+        using(var m=new BodyMeshes(before)) Check(!m.Matches(new Layout(split)));
+        split.Couple();
+        Check(split.PortRate==0 && !split.PortIn && !split.Split);
+        try { split.Restore(7); throw new Exception("schema downgrade"); } catch(ArgumentException) {}
+        split.SetEnd(true,-851);
+        try { new Layout(split); throw new Exception("angle range"); } catch(ArgumentException) {}
+        Console.WriteLine("PASS: "+cases+" dual edge and degree profiles");
+    }
+
     public static void Run()
     {
+        DualEdges();
         Transitions();
         BodyChange();
         AdaptiveRadii();

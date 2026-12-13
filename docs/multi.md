@@ -15,6 +15,28 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Dual edges and slope angles (0.8.0)
+
+![Sections from the PH-02 mesh buffers before and after the change](dual-edges.svg)
+
+The diagram samples a 3.75 m manual base with 1.25 m ports. The reference uses 1.25 m rises and a 360 mm body edge. The new sections use 45 degrees and 100% rounding at the same drawing scale. They show the skin without collars.
+
+- **Transitions** starts linked on new parts. Choose Degrees for 45 degrees, use 15, 30, 45 or 60 degree presets, or adjust in 0.1 degree steps from 1 to 85. The reference angle is measured from the end plane. Height follows radial run times the tangent, rounded to millimetres. A rise above 16 m blocks Apply. Flat remains the initial end. Auto and fixed mm remain available. Relinking copies Top.
+- **Rounding** starts at 25% outward on new parts. The shared direction button reverses both blends. Unlink Body and Port to edit separate values and directions. Relinking copies Body. Body inward extends the wall radius and side attachment planes. Port inward adds a neck to the rise and moves the axial plane. Outward blends keep the end planes. Flat ends retain the original rim and have no port blend.
+- Percent presets use the available budget. The shortest active transition limits the range to keep a straight section between the two tangent blends. Fixed values that no longer fit block Apply until corrected. A single sign steps by 0.1 percentage points or 1 mm. A double sign steps by 1 percentage point or 10 mm. Hover over the buttons for help.
+- **Side** sets all enabled side diameters together. Mixed sizes are preserved until edited. Expert ports exposes individual side ports and bearings. Set all includes both axial and inactive slots.
+- **Compatibility**. Schema 8 stores angle mode as negative tenths (-10 through -850), alongside flat (0), Auto (-1) and fixed millimetres. Schemas 1 through 7 retain the earlier mesh on load. Editing an end, changing the edge blend or resetting opts into the new path. Use copies for testing. Older builds cannot load schema 8.
+- **Runtime**. Draft edits compute layout and bounded profile samples. The existing overlay reads those rows. Apply, restore and copy use the same rows for the skin. The convex hull approximates inward curves. Existing ownership, cancellation and destruction paths remain unchanged. No additional flight update or tooltip resources are registered. Absolute mesh dimensions enter the mesh reuse check. Mass and cost remain estimates.
+
+### Focused KSP 1.12.5 checks
+
+1. Load a copy of an earlier PH-02 craft and check attachment alignment before editing. Add a new hub and open Rounding. Check the linked default and all four step tooltips in both units.
+2. Select Degrees and cycle all four presets. Resize the axial ports. Verify the angle persists and the height follows. Unlink ends, set Bottom to a fixed height, then link again.
+3. At 45 degrees compare all four combinations at 100% with the sections above. Inspect the side inward transition for a second bulge. Compare preview and Apply with attached parts. Repeat on polygon and beveled bodies.
+4. Check Side, then an individual side in Expert ports. Cancel a change. Save, reload, copy and edit the copy. Launch, check the attachments and revert. Check the log for exceptions.
+
+The following versioned sections describe earlier controls and test cases.
+
 ## Auto Fit 2.0 and draft editing (0.6)
 
 ![Barrel outlines at equal scale with four, six and eight 1.25 m ports](auto-fit.svg)
