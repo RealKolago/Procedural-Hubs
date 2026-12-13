@@ -1,13 +1,14 @@
 using System;
 using UnityEngine;
 
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 3)]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 4)]
 
 namespace ProceduralHubs.Multi
 {
     public sealed class PHMulti : PartModule, IPartMassModifier, IPartCostModifier
     {
         [KSPField(isPersistant = true)] public int schema = 1;
+        [KSPField(isPersistant = true)] public int body;
         [KSPField(isPersistant = true)] public int sides = 4;
         [KSPField(isPersistant = true)] public int offset;
         [KSPField(isPersistant = true)] public int axes = 3;
@@ -21,11 +22,29 @@ namespace ProceduralHubs.Multi
         private int selected = 2;
         private Layout current;
         private Transform core;
+        [SerializeField] private Mesh cylinderSkin, cylinderHull;
+        [NonSerialized] private BodyMeshes owned;
         private Transform[] collars;
         private AttachNode[] nodes;
 
-        public override void OnLoad(ConfigNode config) { base.OnLoad(config); Restore(); }
-        public override void OnCopy(PartModule source) { base.OnCopy(source); Restore(); }
+        public override void OnLoad(ConfigNode config)
+        {
+            base.OnLoad(config);
+            if (schema < 3) body = 0;
+            Restore();
+        }
+
+        public override void OnCopy(PartModule source)
+        {
+            base.OnCopy(source);
+            var original = source as PHMulti;
+            if (original != null)
+            {
+                cylinderSkin = original.cylinderSkin;
+                cylinderHull = original.cylinderHull;
+            }
+            Restore();
+        }
 
         public override void OnStart(StartState state)
         {
@@ -47,7 +66,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Count = sides, Axes = axes, Offset = offset,
+                saved = new Spec { Body = body, Count = sides, Axes = axes, Offset = offset,
                     Sizes = sizes, Angles = angles }.Restore(schema);
             }
             catch (ArgumentException ex) { result = ex.Message; return; }
@@ -66,7 +85,55 @@ namespace ProceduralHubs.Multi
                 if (!saved.Ports[i].Enabled && nodes[i]?.attachedPart != null)
                 { result = "Occupied saved port"; return; }
             }
-            Apply(saved);
+            try { Install(saved, false); }
+            catch (Exception ex) { current = null; result = "Body restore failed"; Debug.LogException(ex); }
+        }
+
+        private void OnDestroy()
+        {
+            owned?.Dispose();
+            owned = null;
+        }
+
+        private void Install(Layout layout, bool refresh)
+        {
+            // Legacy cylinders need no additional Unity components or allocations.
+            if (owned == null && layout.Spec.Body == 0 && cylinderSkin == null)
+            {
+                Apply(layout);
+                if (refresh) RefreshDrag();
+                return;
+            }
+            var filter = core.GetComponent<MeshFilter>();
+            var collider = core.GetComponent<MeshCollider>();
+            if (filter == null || collider == null) throw new InvalidOperationException("Missing core components");
+            var oldSkin = filter.sharedMesh;
+            var oldHull = collider.sharedMesh;
+            if (cylinderSkin == null) cylinderSkin = oldSkin;
+            if (cylinderHull == null) cylinderHull = oldHull;
+            var next = layout.OutlinePoints == null ? null :
+                owned != null && owned.Matches(layout.OutlinePoints) ? owned : new BodyMeshes(layout.OutlinePoints);
+            try
+            {
+                Mesh skin = next == null ? cylinderSkin : next.Skin;
+                Mesh hull = next == null ? cylinderHull : next.Hull;
+                if (oldSkin != skin) filter.sharedMesh = skin;
+                if (oldHull != hull) collider.sharedMesh = hull;
+                Apply(layout);
+                if (refresh) RefreshDrag();
+            }
+            catch
+            {
+                try
+                {
+                    if (filter.sharedMesh != oldSkin) filter.sharedMesh = oldSkin;
+                    if (collider.sharedMesh != oldHull) collider.sharedMesh = oldHull;
+                }
+                finally { if (next != owned) next?.Dispose(); }
+                throw;
+            }
+            if (owned != next) owned?.Dispose();
+            owned = next;
         }
 
         private static Vector3 Normal(Port p) => new Vector3(p.X, p.Y, p.Z);
@@ -107,6 +174,7 @@ namespace ProceduralHubs.Multi
             }
             current = layout;
             schema = layout.Spec.Schema;
+            body = layout.Spec.Body;
             sides = layout.Spec.Count;
             offset = layout.Spec.Offset;
             axes = layout.Spec.Axes;
@@ -115,7 +183,7 @@ namespace ProceduralHubs.Multi
             summary = sides + " sides / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
-            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.Radius*2, layout.HalfHeight*2);
+            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.OuterRadius*2, layout.HalfHeight*2);
             if (!layout.Ports[selected].Enabled)
                 selected = Array.FindIndex(layout.Ports, p => p.Enabled);
             Select(selected);
@@ -178,8 +246,7 @@ namespace ProceduralHubs.Multi
             {
                 part.transform.position = origin + shift;
                 foreach (var move in moves) move.Target.position = move.After;
-                Apply(next);
-                RefreshDrag();
+                Install(next, true);
             }
             catch (Exception ex)
             {

@@ -47,6 +47,7 @@ internal static class MultiTests
     public static void Main()
     {
         NodeRemovalTests.Run();
+        BodyTests.Run();
         int cases = 0;
         Spec s = new Spec { Sizes = new string('1', 18), Axes = 3, Angles = "regular" };
         Check(Layout.Id(0) == "top" && Layout.Id(1) == "bottom" && Layout.Id(2) == "phSide0");

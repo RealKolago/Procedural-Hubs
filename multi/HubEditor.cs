@@ -89,7 +89,7 @@ namespace ProceduralHubs.Multi
                 float scale = Mathf.Min(Mathf.Min(Screen.height/850f, Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
-                window.height = 156 + (geometry ? 132 + (menu ? 32 : 0) : 0) +
+                window.height = 156 + (geometry ? 164 + (menu ? 32 : 0) : 0) +
                     (ports ? 226 + (owner.Selected >= 2 ? 32 : 0) : 0);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
@@ -125,7 +125,7 @@ namespace ProceduralHubs.Multi
             GUI.FocusControl(null);
             var old = displayed.Spec;
             if (old.Sizes != s.Sizes || old.Angles != s.Angles || old.Count != s.Count ||
-                old.Axes != s.Axes || old.Offset != s.Offset) owner.Edit(s);
+                old.Body != s.Body || old.Axes != s.Axes || old.Offset != s.Offset) owner.Edit(s);
             if (owner != null && owner.Current != null) Sync();
         }
 
@@ -173,6 +173,12 @@ namespace ProceduralHubs.Multi
         private void DrawLayout(ref int y)
         {
             var s = displayed.Spec;
+            int shape = s.Body;
+            if (GUI.Toggle(new Rect(10,y,104,27),shape == 0,"Cylinder",GUI.skin.button)) shape = 0;
+            if (GUI.Toggle(new Rect(118,y,104,27),shape == 1,"Polygon",GUI.skin.button)) shape = 1;
+            if (GUI.Toggle(new Rect(226,y,162,27),shape == 2,"Beveled Polygon",GUI.skin.button)) shape = 2;
+            if (shape != s.Body) { s.Body = shape; Submit(s); }
+            y += 32;
             GUI.Label(new Rect(10,y,80,26), countText);
             int next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(94,y+6,194,20), pending,0,16));
             if (next != pending) Count(next);

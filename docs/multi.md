@@ -15,7 +15,15 @@ py -3 tests/test_multi.py -v
 
 With KSP closed extract `out/PH-02.zip` at the game root. It adds only `GameData/ProceduralHubsMulti`. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
-## Configure hub (0.3)
+## Body selection (0.4)
+
+![Cylinder and both polygon outlines with the same six attachment planes](bodies.svg)
+
+In **Configure hub**, expand Layout and select Cylinder, Polygon or Beveled Polygon. The top view shows the body envelope for six 1.25 m side ports and a 3.33 m top port. Fittings are schematic. Auto Fit reports twice the maximum body radius and the body height, excluding fittings. Check payload clearance near corners.
+
+Polygon places a tangent wall at each side bearing. Gaps over 120 degrees receive additional walls at intervals of at most 90 degrees. With zero sides the shell is square. These extra walls have no nodes. Beveled Polygon trims 20% of the distance from each corner towards each adjacent tangency. Neither operation moves the attachment planes. The 32 m body limit includes corners.
+
+## Configure hub
 
 Place the part and choose **Configure hub** in its right-click menu. Drag the title to move the window. Fold Layout or Ports to save space. A cyan cross marks the projected centre of the current attachment plane, including ports behind the body. Rotate the camera when two markers line up.
 
@@ -34,18 +42,22 @@ Commit one field at a time. Other edits reload staged values. A reset that would
 
 ## Focused VAB check
 
-1. Open a 0.2 craft under a new name. Check all active node IDs and attachments. Change count through 0, 1, 2 and 16 on a free hub. Check patterns, toggles, marker and resets.
+1. Load a copy of a 0.3 cylinder with six sides and both axial nodes occupied. Verify the default cylinder, then switch between all shapes. Check flat faces, corner clearance, collider picking and attached parts. Save each polygon separately, reload, copy and change only the copy. Delete the original and switch the copy back to Cylinder. Test undo, redo, launch and revert.
+
+   Open a 0.2 craft under a new name. Check all active node IDs and attachments. Change count through 0, 1, 2 and 16 on a free hub. Check patterns, toggles, marker and resets.
 2. On a fresh root hub set seven sides, disable Top, set offset 359 and attach a tank to Side 3. Set Side 2 to 58 degrees and Side 3 to 2.137 m. Verify that Side 3 keeps its bearing and the tank follows the change in reach. Save, reload, copy, launch and revert. Compare settings and connections.
 3. Try removing or redirecting a connected side, including via reset. Repeat with a side connected to the parent. Verify rejection without displacement. Test undo and redo after an allowed change.
 4. Type with the cursor outside the window, switch hubs, close, delete and switch scenes. Check that editor controls return and no extra windows or markers remain. Inspect KSP.log for exceptions.
 
 ## Geometry and ownership
 
-Schema 1 retains the original count, offset, axial flags, regular or explicit bearings and 18 preset codes. Schema 2 allows a leading m followed by 18 four-digit millimetre values and/or a --- token for any regular side among explicit three-digit relative bearings. The writer uses schema 1 whenever possible. Keep backups before saving with 0.3. Earlier builds cannot load schema 2. Side IDs follow slot number. Removing sides truncates the active range and preserves dormant sizes. No enabled slot gets renumbered. A candidate cannot delete or redirect a connected slot. Explicit symmetry edits are unsupported. The module checks the parent and direct children before editing, shifts the hub to preserve the parent anchor and applies absolute child positions. Rollback restores the prior specification and positions on a failed drag refresh.
+Schema 1 retains the original count, offset, axial flags, regular or explicit bearings and 18 preset codes. Schema 2 allows a leading m followed by 18 four-digit millimetre values and/or a --- token for any regular side among explicit three-digit relative bearings. Cylinders retain schema 1 or 2. Schema 3 stores Polygon (body 1) or Beveled Polygon (body 2) with either encoding. Release 0.3 cannot read these polygon saves. Keep a separate cylinder copy. Side IDs follow slot number. Removing sides truncates the active range and preserves dormant sizes. No enabled slot gets renumbered. A candidate cannot delete or redirect a connected slot. Explicit symmetry edits are unsupported. The module checks the parent and direct children before editing, shifts the hub to preserve the parent anchor and applies absolute child positions. Rollback restores the prior specification and positions on a failed drag refresh.
 
-Auto Fit grows a closed barrel to fit the axial flanges, side heights and radial necks. For each pair, the separation at the inner neck radius must cover both half-diameters plus 40 mm. Duplicate bearings and bodies above 32 m diameter are rejected. This is local clearance only. Check attached payloads separately. Mass and cost are provisional. The model uses a convex core collider and approximate box proxies for the collars.
+Auto Fit grows a closed body to fit the axial flanges, side heights and radial necks. For each pair, the separation at the inner neck radius must cover both half-diameters plus 40 mm. Duplicate bearings and bodies above 32 m diameter are rejected. This is local clearance only. Check attached payloads separately. Mass and cost still use the provisional cylinder approximation. The model uses a convex core collider and approximate box proxies for the collars.
 
-KSP owns the model, materials, texture and colliders. One body and eighteen named collar transforms are authored offline. Inactive slots stay in memory and their game objects are disabled. The module keeps at most 18 slot references of each kind per hub. Each active collar adds 272 rendered triangles to the 512-triangle body, up to 5,408 triangles. These are geometry counts, not measured GPU costs. Transforms and attachment nodes change on restore or explicit edits. The module has no frame callback, listener, static craft registry or runtime mesh factory. A temporary editor component draws a single IMGUI window while open. It releases its control lock on disable and is destroyed on close or loss of the selected part. Temporary edit snapshots are local. Drag cubes refresh on start and committed geometry changes.
+KSP owns the model, materials, texture and colliders. One body and eighteen named collar transforms are authored offline. Inactive slots stay in memory and their game objects are disabled. The module keeps at most 18 slot references of each kind per hub. Each active collar adds 272 rendered triangles. The original cylinder uses 512. Each polygon edge costs 16 visible triangles and four convex proxy triangles before cooking. These are geometry counts, not measured GPU costs.
+
+Only restore and explicit edits can build meshes. Each polygon owns one normalized skin and one matching convex proxy. Changes that preserve the outline reuse both. Mesh replacement keeps the old pair until the candidate succeeds, restores bindings on failure and destroys discarded meshes. Returning to Cylinder reuses the borrowed model meshes. Destruction releases owned meshes. The module has no frame callback, listener or static craft registry. A temporary editor component draws a single IMGUI window while open. It releases its control lock on disable and is destroyed on close or loss of the selected part. Temporary edit snapshots are local. Drag cubes refresh on start and committed geometry changes.
 
 ## Evidence and limits
 
@@ -53,4 +65,4 @@ The offline suite checks 1,608 regular configurations plus presets, wraparound, 
 
 The original PH-02 VAB test confirmed side growth and diameter cycling. Removing a side, disabling an unoccupied axial port or selecting a smaller preset triggered a NullReferenceException in AttachNode.DestroyNodeIcon. The editor reported the rollback under Auto Fit. Version 0.2 calls the KSP cleanup method only for a live icon with a renderer and clears the cached icon reference. The field is now labelled Status.
 
-The build runs the removal code with test doubles for missing, live, incomplete and stale icons and 35 layout transitions. The operator reported successful in-game retesting of the 0.2 fix. Version 0.3 passes offline checks including mixed bearing tokens, dormant sizes, schema validation and decimal input. Live editor interaction, craft reconstruction and flight with 0.3 remain unverified. The [PH-01 VAB comparison](measurements.md#paired-vab-comparison) is historical context only. PH-02 timing, allocation and cleanup measurements are pending the [milestone comparison](architecture/performance.md#when-to-measure).
+The build runs the removal code with test doubles for missing, live, incomplete and stale icons and 35 layout transitions. The operator reported successful in-game retesting of the 0.2 fix. Version 0.3 passes offline checks including mixed bearing tokens, dormant sizes, schema validation and decimal input. The operator confirmed the 0.3 editor checks. A saved six-side schema 2 craft loaded with eight nodes. Version 0.4 adds 110 offline polygon cases checking reach, tangency, winding, closed edges, proxy bounds and disposal with Unity test doubles. Live 0.4 editor, flight, collider cooking and native resource lifetime remain unverified. The [PH-01 VAB comparison](measurements.md#paired-vab-comparison) is historical context only. PH-02 timing, allocation and cleanup measurements are pending the [milestone comparison](architecture/performance.md#when-to-measure).

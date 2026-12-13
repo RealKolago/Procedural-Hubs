@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using ProceduralHubs.Multi;
+using UnityEngine;
+
+// Capture the exact Unity buffers submitted by BodyMeshes without a game process.
+namespace UnityEngine
+{
+    internal struct Vector2
+    {
+        public float x,y;
+        public Vector2(float x, float y) { this.x=x; this.y=y; }
+    }
+
+    internal struct Vector3
+    {
+        public float x,y,z;
+        public Vector3(float x, float y, float z) { this.x=x; this.y=y; this.z=z; }
+        public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x-b.x,a.y-b.y,a.z-b.z);
+    }
+
+    internal sealed class Mesh : Object
+    {
+        public string name;
+        public Vector3[] vertices;
+        public Vector2[] uv;
+        public int[] triangles;
+        public void RecalculateNormals() { }
+        public void RecalculateBounds() { }
+    }
+}
+
+internal static class BodyTests
+{
+    private static void Check(bool ok)
+    {
+        if (!ok) throw new Exception("PH-02 body assertion failed");
+    }
+
+    private static void Inspect(Mesh mesh, bool proxy)
+    {
+        var v = mesh.vertices;
+        var t = mesh.triangles;
+        if (proxy) Check(t.Length/3 <= 160 && mesh.uv == null);
+        else Check(mesh.uv.Length == v.Length);
+        var edges = new HashSet<Tuple<Vector3,Vector3>>();
+        for (int i = 0; i < t.Length; i += 3)
+        {
+            var a = v[t[i]];
+            var b = v[t[i+1]];
+            var c = v[t[i+2]];
+            var u = b-a;
+            var w = c-a;
+            Check(a.x*(u.y*w.z-u.z*w.y)+a.y*(u.z*w.x-u.x*w.z)+a.z*(u.x*w.y-u.y*w.x) > 0);
+            Check(edges.Add(Tuple.Create(a,b)) && edges.Add(Tuple.Create(b,c)) && edges.Add(Tuple.Create(c,a)));
+        }
+        foreach (var e in edges) Check(edges.Contains(Tuple.Create(e.Item2,e.Item1)));
+    }
+
+    private static void Compare(Spec s)
+    {
+        var cylinder = s.Restore(s.Schema);
+        Check(cylinder.OutlinePoints == null);
+        for (int body = 1; body <= 2; ++body)
+        {
+            s.Body = body;
+            var layout = s.Restore(3);
+            var points = layout.OutlinePoints;
+            Check(s.Schema == 3 && points.Length >= 3 && points.Length <= 40);
+            Check(layout.Radius == cylinder.Radius && layout.OuterRadius >= layout.Radius);
+            for (int i = 0; i < Layout.Slots; ++i)
+            {
+                if (!s.Enabled(i)) continue;
+                Check(layout.KeepsConnection(cylinder,i) && layout.Ports[i].Reach == cylinder.Ports[i].Reach);
+                if (i < 2) continue;
+                int contacts = 0;
+                foreach (var p in points)
+                {
+                    double dot = p.X*layout.Ports[i].X+p.Z*layout.Ports[i].Z;
+                    Check(dot < 1.000001);
+                    if (Math.Abs(dot-1) < .000001) ++contacts;
+                }
+                Check(contacts == 2);
+            }
+            var pair = new BodyMeshes(points);
+            var skin = pair.Skin;
+            var hull = pair.Hull;
+            Inspect(skin,false);
+            Inspect(hull,true);
+            Check(pair.Matches(Outline.Build(s)));
+            pair.Dispose();
+            pair.Dispose();
+            Check(skin.DestroyCalls == 1 && hull.DestroyCalls == 1);
+        }
+    }
+
+    public static void Run()
+    {
+        var s = Spec.Default;
+        for (int count = 0; count <= 16; ++count)
+        foreach (int angle in new[] { 0, 17, 359 })
+        {
+            s.SetCount(count);
+            s.Offset = angle;
+            Compare(s);
+        }
+        s.SetCount(2); s.Angles = "000090"; Compare(s);
+        s.SetCount(3); s.Angles = "000090270"; Compare(s);
+        s.SetCount(7); s.SetBearing(3,58); Compare(s);
+        s.SetCount(6); s.Offset = 0; s.Resize(0,3330,false); s.Resize(1,2500,false);
+        Compare(s);
+        s.Body = 1;
+        Check(s.Restore(3).OutlinePoints.Length == 6);
+        try { s.Restore(2); throw new Exception("Polygon in old schema"); }
+        catch (ArgumentException) { }
+        s.SetCount(3); s.Angles = "000006120";
+        try { new Layout(s); throw new Exception("Oversized corners"); }
+        catch (ArgumentException) { }
+        s.Body = 0;
+        Check(new Layout(s).Radius < 16);
+        Console.WriteLine("PASS: 110 polygon variants, port planes, meshes, hulls, winding and disposal");
+    }
+}
