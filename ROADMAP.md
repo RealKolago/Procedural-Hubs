@@ -41,6 +41,16 @@ Use [focused checks](docs/architecture/performance.md#when-to-measure) between m
 
 Before publishing a build, document supported versions, dependencies, known issues, installation and removal. Verify the archive in a clean game installation and review the [asset inventory requirements](docs/licensing/README.md#asset-record).
 
+## Rounded bodies and independent end profiles (studies 16 and 17)
+
+Planned for the 0.7 series. Preserve flat legacy ends and zero radii on existing craft.
+
+- Round body edges and polygon corners within the available clearance. Continue corner fillets along sloped faces. Keep all mating planes flat.
+- Configure Top and Bottom independently, with optional linking. Each end has a profile, Auto Fit or manual height in millimetres, and a separate node toggle. Allow closed ends such as a convex dome with the axial node disabled. Protect occupied nodes.
+- Support flat and sloped ends for all bodies. Add concave, convex and S-curve profiles to cylinders. Support adjustable radii, with linked body and port radii by default for the S-curve.
+- Extend beyond the central belt so radial ports retain their local positions. Validate end heights, radii, collisions and attachment shifts before Apply. Preview both ends. Evaluate radial port blends separately.
+- Bound tessellation and collider complexity. Verify cleanup on replacement, cancellation and deletion. Compare CPU, GPU and memory at the geometry milestone.
+
 ## Release example collection
 
 Ship loadable craft progressively with the features they demonstrate. Start with Hub Basics, Orbital Laboratory and Orbital Tug. Follow with Fuel Depot, Seven, Von Braun, Double Ring, Solar Power Station, Bionic Station and Alien Habitat when their parts are available.
