@@ -13,11 +13,11 @@ REFERENCES = ("mscorlib", "System", "System.Core", "Assembly-CSharp", "UnityEngi
               "UnityEngine.UIModule", "UnityEngine.AnimationModule")
 
 
-def compile_cs(managed, output, sources, target, extra=()):
+def compile_cs(managed, output, sources, target, extra=(), references=REFERENCES):
     sdk = subprocess.check_output(["dotnet", "--list-sdks"], text=True).strip().splitlines()
     version, base = sdk[-1].split(" [", 1)
     compiler = Path(base.rstrip("]")) / version / "Roslyn/bincore/csc.dll"
-    refs = [managed / (name + ".dll") for name in REFERENCES + extra]
+    refs = [managed / (name + ".dll") for name in references + extra]
     for path in [compiler, *refs]:
         if not path.is_file():
             raise SystemExit("Missing build input: " + str(path))
@@ -45,7 +45,9 @@ def build(ksp, diagnostics=False, multi=False):
             dll = folder / "ProceduralHubsMulti.dll"
             compile_cs(managed, dll, sorted((ROOT / "multi").glob("*.cs")), "library")
             checks = folder / "MultiTests.exe"
-            compile_cs(managed, checks, [ROOT / "multi/Layout.cs", ROOT / "tests/MultiTests.cs"], "exe")
+            compile_cs(managed, checks, [ROOT / "multi/Layout.cs", ROOT / "multi/NodeRemoval.cs",
+                                         ROOT / "tests/MultiTests.cs", ROOT / "tests/NodeRemovalTests.cs"],
+                       "exe", references=("mscorlib", "System", "System.Core"))
             subprocess.run([str(checks)], check=True)
             archive = folder / "PH-02.zip"
             prefix = "GameData/ProceduralHubsMulti/"
