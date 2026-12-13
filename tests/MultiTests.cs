@@ -44,10 +44,44 @@ internal static class MultiTests
         Check(active == layout.Spec.Count + (layout.Spec.Axes & 1) + (layout.Spec.Axes >> 1));
     }
 
+    static void CheckAnglePlans()
+    {
+        var spec = Spec.Default;
+        spec.SetCount(6);
+        double[] expected = { 10.63307, 17.46673, 15.36092 };
+        for (int body = 0; body < 3; ++body)
+        {
+            spec.Body = body;
+            var current = new Layout(spec);
+            var plan = new AnglePlan(current,2,45);
+            Check(plan.NeedsConsent && plan.Neighbor == 3 && plan.Gap == 15);
+            Check(Math.Abs(2*plan.Target.OuterRadius-expected[body]) < .0001);
+            Check(current.Spec.Angles == "regular" && current.Spec.Bearing(2) == 0);
+            Check(plan.Target.Spec.Bearing(3) == 60);
+            Check(!new AnglePlan(plan.Target,2,null).NeedsConsent);
+            Check(new AnglePlan(current,2,60).Target == null);
+            Check(new AnglePlan(current,2,59).Target == null);
+            var wrap = new AnglePlan(current,2,315);
+            Check(wrap.Neighbor == 7 && wrap.Gap == 15 && wrap.NeedsConsent);
+            var rotated = spec;
+            rotated.Offset = 45;
+            Check(Math.Abs(new Layout(rotated).OuterRadius-current.OuterRadius) < .00001);
+        }
+        spec.SetCount(1);
+        var single = new AnglePlan(new Layout(spec),2,45);
+        Check(single.Neighbor == -1 && !single.NeedsConsent);
+        spec.SetCount(7);
+        var seven = new Layout(spec);
+        var moved = new AnglePlan(seven,3,58);
+        Check(moved.NeedsConsent && seven.KeepsConnection(moved.Target,4));
+        Console.WriteLine("PASS: angle growth preview, 45/60 reproduction, wrap, invalid edits and group rotation");
+    }
+
     public static void Main()
     {
         NodeRemovalTests.Run();
         BodyTests.Run();
+        CheckAnglePlans();
         int cases = 0;
         Spec s = new Spec { Sizes = new string('1', 18), Axes = 3, Angles = "regular" };
         Check(Layout.Id(0) == "top" && Layout.Id(1) == "bottom" && Layout.Id(2) == "phSide0");
