@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 1)]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 2)]
 
 namespace ProceduralHubs.Multi
 {
@@ -16,7 +16,7 @@ namespace ProceduralHubs.Multi
 
         [KSPField(guiActiveEditor = true, guiName = "Layout")] public string summary = "Loading";
         [KSPField(guiActiveEditor = true, guiName = "Selected")] public string selection = "";
-        [KSPField(guiActiveEditor = true, guiName = "Auto Fit")] public string result = "";
+        [KSPField(guiActiveEditor = true, guiName = "Status")] public string result = "";
 
         private int selected = 2;
         private int angleStep = 15;
@@ -84,7 +84,7 @@ namespace ProceduralHubs.Multi
                 var node = nodes[i];
                 if (!p.Enabled)
                 {
-                    if (node != null && part.attachNodes.Remove(node)) node.DestroyNodeIcon();
+                    NodeRemoval.Deactivate(part.attachNodes, node);
                     t.gameObject.SetActive(false);
                     continue;
                 }
@@ -116,7 +116,7 @@ namespace ProceduralHubs.Multi
             summary = sides + " sides / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
-            result = string.Format("{0:F2} m wide x {1:F2} m high", layout.Radius*2, layout.HalfHeight*2);
+            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.Radius*2, layout.HalfHeight*2);
             if (!layout.Ports[selected].Enabled) NextPort();
             else ShowPort();
         }
@@ -266,7 +266,7 @@ namespace ProceduralHubs.Multi
                 foreach (var move in moves) move.Target.position = move.Before;
                 selected = oldSelected;
                 Apply(old);
-                result = "Edit failed";
+                result = "Edit failed: " + ex.GetType().Name;
                 Debug.LogException(ex);
                 return;
             }
