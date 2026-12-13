@@ -15,7 +15,7 @@ namespace ProceduralHubs.Multi
         private int selected, menu;
         private bool invalidAngle, shipChanged;
         private Spec draft;
-        private Layout target;
+        private Layout target, limits;
         private Vector3 shift;
         private Color tint;
         private Ghost ghost;
@@ -98,6 +98,7 @@ namespace ProceduralHubs.Multi
             int value = draft.Mode == Pattern.Regular ? draft.Count : draft.Value;
             countText = Controls[(int)draft.Mode] + "  " + value +
                 (draft.Mode == Pattern.Regular || draft.Mode == Pattern.Ring ? "" : " deg");
+            limits = null;
             int parsed;
             if (draft.Fit == FitMode.Manual && !Whole(manual,out parsed))
             { Invalid("Use whole millimetres"); return; }
@@ -105,8 +106,25 @@ namespace ProceduralHubs.Multi
             { Invalid("Use whole degrees from 0 to 359"); return; }
             if (!Spec.TryDiameter(diameter,out parsed))
             { Invalid("Use 0.625 to 5 m in 0.001 m steps"); return; }
-            try { target = new Layout(draft); }
-            catch (System.ArgumentException ex) { Invalid(ex.Message); return; }
+            try
+            {
+                target = new Layout(draft);
+                if (draft.Fit == FitMode.Manual) limits = target;
+            }
+            catch (System.ArgumentException ex)
+            {
+                // Only an invalid manual entry needs a separate recovery range.
+                if (draft.Fit == FitMode.Manual)
+                {
+                    var small = draft;
+                    small.Fit = FitMode.Compact;
+                    small.ManualMm = 0;
+                    try { limits = new Layout(small); }
+                    catch (System.ArgumentException) { limits = null; }
+                }
+                Invalid(ex.Message);
+                return;
+            }
             int conflict;
             var error = owner.CheckEdit(target,out shift,out conflict);
             bool grows = target.OuterRadius > displayed.OuterRadius+.00001f ||
@@ -182,17 +200,25 @@ namespace ProceduralHubs.Multi
             var matrix = GUI.matrix;
             try
             {
-                float scale = Mathf.Min(Mathf.Min(Screen.height/850f, Screen.width/430f), 1.8f);
+                float scale = Mathf.Min(Mathf.Min(Screen.height/900f, Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 int rows = draft.Mode == Pattern.Ring ? 1 : (draft.Count+7)/6;
                 window.height = 238 + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
-                    (draft.Fit == FitMode.Manual ? 32 : 0) + (menu == 0 ? 0 : 64) : 0) +
+                    (draft.Fit == FitMode.Manual ? 64 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
-                clearFocus = !inside && Event.current.type == EventType.MouseDown;
+                var ev = Event.current;
+                clearFocus = !inside && ev.rawType == EventType.MouseDown;
+                if (typing && ev.type == EventType.KeyDown &&
+                    (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter))
+                {
+                    clearFocus = true;
+                    ev.Use();
+                }
+                if (clearFocus && !inside) Lock(false);
                 window = GUI.Window(GetInstanceID(), window, draw, "PH-02   /   Multi-Node Hub");
                 if (enabled) Lock(inside || typing);
             }
@@ -232,7 +258,8 @@ namespace ProceduralHubs.Multi
 
         private void Draw(int id)
         {
-            if (clearFocus) GUI.FocusControl(null);
+            if (clearFocus || (typing && Event.current.type == EventType.MouseDown))
+                GUI.FocusControl(null);
             if (Button(354,3,35,"X")) { Close(); return; }
             int y = 33;
             bool nextShow = GUI.Toggle(new Rect(10,y,160,26),show,"Show Preview");
@@ -304,6 +331,26 @@ namespace ProceduralHubs.Multi
             y += 32*((options.Length+2)/3);
         }
 
+        private void DrawManualSlider(int y)
+        {
+            var range = limits;
+            if (range == null || range.MaximumMm < range.MinimumMm) return;
+            int mm = draft.ManualMm;
+            float position = range.SliderPosition(mm);
+            int next = mm;
+            if (Button(10,y,36,"-")) next = Mathf.Clamp(mm-1,range.MinimumMm,range.MaximumMm);
+            float travel = GUI.HorizontalSlider(new Rect(54,y+6,290,20),position,0,1);
+            if (Button(352,y,36,"+")) next = mm >= range.MaximumMm ? range.MaximumMm : Mathf.Max(range.MinimumMm,mm+1);
+            if (travel != position) next = range.SliderDiameter(travel);
+            // Repainting must never clamp an invalid or partially typed number.
+            if (next != mm)
+            {
+                draft.ManualMm = next;
+                manual = next.ToString();
+                Evaluate();
+            }
+        }
+
         private void DrawLayout(ref int y)
         {
             Choice(ref y,1,"Body",Bodies,draft.Body);
@@ -320,14 +367,14 @@ namespace ProceduralHubs.Multi
                     if (Whole(input,out mm)) { draft.ManualMm = mm; Evaluate(); }
                     else Invalid("Use whole millimetres");
                 }
-                if (Button(222,y,166,"Use minimum"))
+                if (Button(222,y,166,"Use minimum") && limits != null)
                 {
-                    var small = draft;
-                    small.Fit = FitMode.Compact;
-                    small.ManualMm = 0;
-                    try { draft.ManualMm = new Layout(small).MinimumMm; Stage(draft); }
-                    catch (System.ArgumentException ex) { Invalid(ex.Message); }
+                    draft.ManualMm = limits.MinimumMm;
+                    manual = draft.ManualMm.ToString();
+                    Evaluate();
                 }
+                y += 32;
+                DrawManualSlider(y);
                 y += 32;
             }
             bool ring = draft.Mode == Pattern.Ring;

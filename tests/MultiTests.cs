@@ -196,6 +196,23 @@ internal static class MultiTests
             Reject(fixedSize);
             s.SetCount(s.Count+2);
         }
+        for (int body = 0; body < 3; ++body)
+        {
+            var probe = Spec.Default;
+            probe.Body = body;
+            probe.SetCount(6);
+            probe.Fit = FitMode.Compact;
+            var bounds = new Layout(probe);
+            Check(bounds.SliderDiameter(0) == bounds.MinimumMm);
+            Check(bounds.SliderDiameter(1) == bounds.MaximumMm);
+            for (int mm = bounds.MinimumMm; mm <= bounds.MaximumMm; ++mm)
+                Check(bounds.SliderDiameter(bounds.SliderPosition(mm)) == mm);
+            probe.Fit = FitMode.Manual;
+            probe.ManualMm = bounds.MaximumMm;
+            Check(new Layout(probe).OuterRadius <= 16);
+            ++probe.ManualMm;
+            Reject(probe);
+        }
         s.SetCount(2); s.Angles = "359014";
         var tight = s.Restore(5);
         Check(tight.Radius*2 < 10.63);

@@ -240,6 +240,21 @@ namespace ProceduralHubs.Multi
             Math.Max(.40*cos + .30*sin, Math.Max(.48*cos - .09*sin, .50*cos - .12*sin));
 
         public readonly int MinimumMm;
+        public readonly int MaximumMm;
+
+        // Quadratic travel gives finer control near the compact limit.
+        public float SliderPosition(int mm)
+        {
+            if (mm <= MinimumMm) return 0;
+            if (mm >= MaximumMm) return 1;
+            return (float)Math.Sqrt((double)(mm-MinimumMm)/(MaximumMm-MinimumMm));
+        }
+
+        public int SliderDiameter(float position)
+        {
+            double t = Math.Max(0, Math.Min(1, position));
+            return MinimumMm + (int)Math.Round((MaximumMm-MinimumMm)*t*t);
+        }
 
         public Layout(Spec spec)
         {
@@ -293,11 +308,15 @@ namespace ProceduralHubs.Multi
             }
             Radius = (float)radius;
             OuterRadius = Radius;
+            MaximumMm = 32000;
             if (spec.Body != 0)
             {
                 OutlinePoints = Outline.Build(spec);
+                double extent = 1;
                 foreach (var v in OutlinePoints)
-                    OuterRadius = Math.Max(OuterRadius, (float)(radius*Math.Sqrt(v.X*v.X+v.Z*v.Z)));
+                    extent = Math.Max(extent, Math.Sqrt(v.X*v.X+v.Z*v.Z));
+                OuterRadius = Math.Max(OuterRadius, (float)(radius*extent));
+                MaximumMm = (int)Math.Floor(32000 / extent + 1e-8);
                 if (OuterRadius > 16) throw new ArgumentException("Corners exceed 32 m envelope");
             }
             HalfHeight = (float)height;
