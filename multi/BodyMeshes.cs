@@ -13,12 +13,14 @@ namespace ProceduralHubs.Multi
         private readonly int edge, corner;
         private readonly bool tubes;
         private readonly int section, tubeRate;
-        private readonly float radius, height;
+        private readonly float radius, height, upper, lower, upperWidth, lowerWidth;
         private readonly Layout.EndShape top, bottom;
 
         public BodyMeshes(Layout l) : this(l.OutlinePoints,l.Profile,l)
         {
             tubes = l.Spec.Tubes;
+            upper=l.UpperWall; lower=l.LowerWall;
+            upperWidth=l.Ports[0].Diameter; lowerWidth=l.Ports[1].Diameter;
             section = l.Spec.Section;
             tubeRate = l.Spec.TubeRate;
             edge = l.Spec.EdgeMm;
@@ -30,7 +32,8 @@ namespace ProceduralHubs.Multi
         }
 
         public bool Matches(Layout l) => tubes==l.Spec.Tubes &&
-            (!tubes || (section==l.Spec.Section && tubeRate==l.Spec.TubeRate && radius==l.Radius && height==l.HalfHeight)) && top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
+            (!tubes || (upper==l.UpperWall && lower==l.LowerWall && upperWidth==l.Ports[0].Diameter &&
+            lowerWidth==l.Ports[1].Diameter && section==l.Spec.Section && tubeRate==l.Spec.TubeRate && radius==l.Radius && height==l.HalfHeight)) && top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
             edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
             (l.Profile == null || (radius == l.Radius && height == l.HalfHeight)) && Matches(l.OutlinePoints);
 

@@ -77,8 +77,7 @@ namespace ProceduralHubs.Multi
             normals.Add(na); normals.Add(flip ? nc : nb); normals.Add(flip ? nb : nc);
         }
 
-        private double Roundness => layout.Spec.Section==0 ? 1 :
-            (double)layout.Spec.TubeRate/Spec.Full;
+        private double Roundness => (double)layout.Spec.RoundRate/Spec.Full;
 
         // Intersect a unit ray with the straight face or a corner circle.
         private double Ratio(double u,double v)
@@ -116,10 +115,17 @@ namespace ProceduralHubs.Multi
             return Scale(u,ratio);
         }
 
+        private static Vector3 AdapterNormal(Vector3 normal,Vector3 axis,Vector3 travel)
+        {
+            double run=Dot(travel,axis);
+            var tilted=Add(normal,Scale(axis,-Dot(travel,normal)/run));
+            return Scale(tilted,1/Math.Sqrt(Dot(tilted,tilted)));
+        }
+
         private void Arm(int slot,Vector3 a,Vector3 b)
         {
             var n=Axis(layout.Ports[slot]);
-            var center=Scale(n,layout.Radius);
+            var center=Scale(n,layout.Wall(slot));
             Vector3 na,nb;
             var u=Section(slot,n,a,out na);
             var v=Section(slot,n,b,out nb);
@@ -129,17 +135,21 @@ namespace ProceduralHubs.Multi
                 var face=new Vector3(n.y*delta.z-n.z*delta.y,n.z*delta.x-n.x*delta.z,n.x*delta.y-n.y*delta.x);
                 na=nb=Scale(face,(Dot(face,u)<0 ? -1 : 1)/Math.Sqrt(Dot(face,face)));
             }
+            double endRadius=slot<2 ? layout.Spec.Millimetres(slot)*.0005 : r;
+            if(endRadius!=r) { u=Scale(u,endRadius/r); v=Scale(v,endRadius/r); }
             var c=Add(center,u);
             var d=Add(center,v);
             a=Seam(a); b=Seam(b);
-            if(slot<2 && Roundness<1)
+            if(slot<2 && (Roundness<1 || endRadius!=r))
             {
                 // A short adapter inside the junction reconciles axial and
                 // radial square orientations before the straight axial run.
-                var x=Add(Scale(n,1.48*r),u);
-                var y=Add(Scale(n,1.48*r),v);
-                Triangle(a,b,x,na,nb,na);
-                Triangle(x,b,y,na,nb,nb);
+                var x=Add(Scale(n,1.48*Math.Max(r,endRadius)),u);
+                var y=Add(Scale(n,1.48*Math.Max(r,endRadius)),v);
+                var nx=AdapterNormal(na,n,x-a);
+                var ny=AdapterNormal(nb,n,y-b);
+                Triangle(a,b,x,nx,ny,nx);
+                Triangle(x,b,y,nx,ny,ny);
                 a=x; b=y;
             }
             Triangle(a,b,c,na,nb,na);
@@ -282,15 +292,16 @@ namespace ProceduralHubs.Multi
             {
                 if(!layout.Ports[i].Enabled) continue;
                 var n=Axis(layout.Ports[i]);
-                var center=Scale(n,layout.Radius);
+                var center=Scale(n,layout.Wall(i));
+                double width=layout.Ports[i].Diameter*.5;
                 var apex=Scale(n,-r*.25);
                 var u=i<2 ? new Vector3(1,0,0) : new Vector3(n.z,0,-n.x);
                 var v=i<2 ? new Vector3(0,0,1) : new Vector3(0,1,0);
-                var a=Add(center,Scale(u,r));
+                var a=Add(center,Scale(u,width));
                 for(int k=1;k<=6;k++)
                 {
                     double t=k%6*Math.PI/3;
-                    var b=Add(center,Add(Scale(u,r*Math.Cos(t)),Scale(v,r*Math.Sin(t))));
+                    var b=Add(center,Add(Scale(u,width*Math.Cos(t)),Scale(v,width*Math.Sin(t))));
                     Triangle(apex,a,b,n,n,n);
                     Triangle(center,a,b,n,n,n);
                     a=b;

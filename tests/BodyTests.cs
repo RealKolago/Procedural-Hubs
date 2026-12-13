@@ -520,6 +520,7 @@ internal static class BodyTests
             if(mode==Pattern.Regular) s.SetCount(k);
             if(mode==Pattern.Ring) s.Branches=k;
             var t=s.SelectBody(3);
+            t.Independent=false; // Previous tube schema fixtures.
             foreach(int rate in new[]{0,250000,Spec.Full})
             {
                 var square=t;
@@ -583,7 +584,7 @@ internal static class BodyTests
         foreach(int rotation in new[]{0,17,359})
         foreach(int angle in new[]{60,90,120})
         {
-            var s=Spec.Fresh; s.Choose(mode); s.Axes=0; s=s.SelectBody(3);
+            var s=Spec.Fresh; s.Choose(mode); s.Axes=0; s=s.SelectBody(3); s.Independent=false;
             s.Resize(2,size,false,true);
             s.Offset=rotation;
             s.Value=angle;
@@ -610,7 +611,7 @@ internal static class BodyTests
             }
             ++tubes;
         }
-        var bad=Spec.Fresh; bad.Choose(Pattern.Cross); bad.Axes=0; bad=bad.SelectBody(3);
+        var bad=Spec.Fresh; bad.Choose(Pattern.Cross); bad.Axes=0; bad=bad.SelectBody(3); bad.Independent=false;
         bad.Resize(2,2500,false);
         try { new Layout(bad); throw new Exception("Mixed tube sizes"); } catch(ArgumentException) {}
         bad.Resize(2,1250,false);
@@ -619,8 +620,74 @@ internal static class BodyTests
         Console.WriteLine("PASS: "+tubes+" constant diameter T/Y/Cross junctions");
     }
 
+    private static void IndependentArms()
+    {
+        int count=0;
+        foreach(int sides in new[] {0,1,3,4,8,16})
+        foreach(int rate in new[] {0,400000,Spec.Full})
+        foreach(int upper in new[] {625,1250,2500,5000})
+        {
+            var s=Spec.Fresh;
+            s.SetCount(sides);
+            s.Resize(0,upper,false);
+            s.Resize(1,1875,false);
+            s=s.SelectBody(3);
+            Check(s.RoundRate==Spec.Full && s.Schema==11);
+            s.Section=2; s.TubeRate=rate;
+            s.Resize(2,1250,false,true);
+            Check(s.Millimetres(0)==upper && s.Millimetres(1)==1875);
+            var baseline=s.Restore(11);
+            s.SetLength(0,5250);
+            s.SetLength(1,2650);
+            s.SetLength(2,6200);
+            var l=s.Restore(11);
+            Check(l.Spec.Equals(s) && Math.Abs(l.TotalHeight-7.9)<.00001);
+            Check(Math.Abs(l.Ports[0].Reach-5.25-upper*.0002)<.00001);
+            Check(Math.Abs(l.Ports[1].Reach-2.65-.375)<.00001);
+            for(int i=2;i<sides+2;i++) Check(Math.Abs(l.Ports[i].Reach-6.45)<.00001);
+            using(var mesh=new BodyMeshes(l))
+            {
+                Inspect(mesh.Skin,false);
+                Inspect(mesh.Hull,true);
+                Check(!mesh.Matches(baseline));
+                var changed=s;
+                changed.SetLength(0,7000);
+                var longer=new Layout(changed);
+                Check(!mesh.Matches(longer) && longer.Ports[1].Reach==l.Ports[1].Reach &&
+                    longer.Ports[2].Reach==l.Ports[2].Reach);
+                var width=s;
+                width.Resize(1,625,false);
+                Check(!mesh.Matches(new Layout(width)));
+                foreach(var n in mesh.Skin.normals)
+                    Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
+                float high=0,low=0;
+                foreach(var v in mesh.Skin.vertices)
+                { high=Math.Max(high,v.y); low=Math.Min(low,v.y); }
+                Check(high==l.UpperWall && low==-l.LowerWall);
+            }
+            s.SetLength(0,1);
+            var min=new Layout(s);
+            Check(min.Spec.UpperArm==min.UpperMin);
+            s.SetLength(0,0);
+            Check(new Layout(s).UpperWall==baseline.UpperWall);
+            ++count;
+        }
+        var old=Spec.Fresh.SelectBody(3);
+        old.SetCount(12);
+        old.Independent=false;
+        var legacy=old.Restore(10);
+        var edit=legacy.EditableArms();
+        edit.SetLength(0,3200);
+        var revised=edit.Restore(11);
+        Check(Math.Abs(legacy.LowerWall-revised.LowerWall)<.00051 &&
+            Math.Abs(legacy.Radius-revised.Radius)<.00101);
+        Check(legacy.UpperWall==legacy.Radius && revised.UpperWall>legacy.UpperWall);
+        Console.WriteLine("PASS: "+count+" independent tube lengths and widths");
+    }
+
     public static void Run()
     {
+        IndependentArms();
         DualEdges();
         TubeJunctions();
         GeneralTubes();

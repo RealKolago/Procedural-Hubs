@@ -157,7 +157,9 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||
+            bool shell = live.UpperWall!=draft.UpperWall || live.LowerWall!=draft.LowerWall ||
+                (draft.Spec.Tubes && live.Spec.Sizes!=draft.Spec.Sizes) ||
+                live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||
                 live.Spec.Tubes!=draft.Spec.Tubes || live.Spec.Axes!=draft.Spec.Axes || live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
                 !live.Top.Equals(draft.Top) || !live.Bottom.Equals(draft.Bottom) ||
                 live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
