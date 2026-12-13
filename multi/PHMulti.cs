@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 5)]
+[assembly: System.Reflection.AssemblyFileVersion("0.6.0.0")]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 6)]
 
 namespace ProceduralHubs.Multi
 {
@@ -10,6 +10,8 @@ namespace ProceduralHubs.Multi
     {
         [KSPField(isPersistant = true)] public int schema = 1;
         [KSPField(isPersistant = true)] public int body;
+        [KSPField(isPersistant = true)] public int fit;
+        [KSPField(isPersistant = true)] public int manualMm;
         [KSPField(isPersistant = true)] public int pattern;
         [KSPField(isPersistant = true)] public int patternValue;
         [KSPField(isPersistant = true)] public int ringBranches;
@@ -34,6 +36,7 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 5) fit = manualMm = 0;
             if (schema < 3) body = 0;
             if (schema < 4) pattern = patternValue = ringBranches = 0;
             Restore();
@@ -71,7 +74,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Body = body, Count = sides, Axes = axes, Offset = offset,
+                saved = new Spec { Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
                     Mode = (Pattern)pattern, Value = patternValue, Branches = ringBranches,
                     Sizes = sizes, Angles = angles }.Restore(schema);
             }
@@ -180,6 +183,8 @@ namespace ProceduralHubs.Multi
             }
             current = layout;
             schema = layout.Spec.Schema;
+            fit = (int)layout.Spec.Fit;
+            manualMm = layout.Spec.ManualMm;
             body = layout.Spec.Body;
             pattern = (int)layout.Spec.Mode;
             patternValue = layout.Spec.Value;
@@ -225,28 +230,39 @@ namespace ProceduralHubs.Multi
             return n == null ? -1 : Array.IndexOf(nodes, n);
         }
 
-        internal void Edit(Spec spec)
+        internal string CheckEdit(Layout next, out Vector3 shift, out int conflict)
         {
-            if (current == null || !HighLogic.LoadedSceneIsEditor || EditorLogic.fetch == null) return;
-            Layout next;
-            try { next = new Layout(spec); }
-            catch (ArgumentException ex) { result = ex.Message; return; }
-            if (part.symmetryCounterparts.Count != 0) { result = "Remove symmetry first"; return; }
+            shift = Vector3.zero;
+            conflict = -1;
+            if (part.symmetryCounterparts.Count != 0) return "Remove symmetry first";
             for (int i = 0; i < nodes.Length; ++i)
                 if (nodes[i]?.attachedPart != null && !current.KeepsConnection(next, i))
-                { result = "Detach " + Layout.Id(i) + " first"; return; }
-
+                { conflict = i; return "Detach " + Layout.Id(i) + " first"; }
             int anchor = part.parent == null ? -1 : Slot(part.parent);
             if (part.parent != null && (anchor < 0 || !current.KeepsConnection(next, anchor)))
-            { result = "Check parent port"; return; }
-            Vector3 shift = anchor < 0 ? Vector3.zero : -Delta(next, anchor);
+            { conflict = anchor; return "Check parent port"; }
+            foreach (var child in part.children)
+            {
+                int slot = Slot(child);
+                if (slot < 0 || !current.KeepsConnection(next, slot) || child.symmetryCounterparts.Count != 0)
+                { conflict = slot; return "Check child port or symmetry"; }
+            }
+            shift = anchor < 0 ? Vector3.zero : -Delta(next, anchor);
+            return null;
+        }
+
+        internal void Edit(Layout next)
+        {
+            if (current == null || !HighLogic.LoadedSceneIsEditor || EditorLogic.fetch == null) return;
+            Vector3 shift;
+            int conflict;
+            string error = CheckEdit(next, out shift, out conflict);
+            if (error != null) { result = error; return; }
             var moves = new Move[part.children.Count];
             for (int i = 0; i < moves.Length; i++)
             {
                 var child = part.children[i];
                 int slot = Slot(child);
-                if (slot < 0 || !current.KeepsConnection(next, slot) || child.symmetryCounterparts.Count != 0)
-                { result = "Check child port or symmetry"; return; }
                 moves[i] = new Move { Target = child.transform, Before = child.transform.position,
                     After = child.transform.position + shift + Delta(next, slot) };
             }

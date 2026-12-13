@@ -1,0 +1,171 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ProceduralHubs.Multi
+{
+    // One window-owned overlay. Rebuild local vertices on draft changes only.
+    // No GameObjects, scene meshes, nodes, colliders or physics for the draft.
+    internal sealed class Ghost : IDisposable
+    {
+        private readonly List<Vector3> faces = new List<Vector3>(1024);
+        private readonly List<Vector3> edges = new List<Vector3>(512);
+        private readonly Material ink;
+        private readonly Transform root;
+        private Vector3 shift;
+        private float refreshAfter;
+        private Layout pendingLive, pendingDraft;
+        private Vector3 pendingDelta;
+        private Color pendingColor;
+        private int pendingConflict;
+        private Color tint;
+        public bool Available => ink != null;
+
+        public Ghost(Transform root)
+        {
+            this.root = root;
+            var shader = Shader.Find("Hidden/Internal-Colored");
+            if (shader == null || !shader.isSupported) return;
+            ink = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            ink.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);
+            ink.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
+            ink.SetInt("_Cull",(int)CullMode.Off);
+            ink.SetInt("_ZWrite",0);
+            ink.SetInt("_ZTest",(int)CompareFunction.Always);
+            Camera.onPostRender += Render;
+        }
+
+        public void Dispose()
+        {
+            Camera.onPostRender -= Render;
+            if (ink != null) UnityEngine.Object.Destroy(ink);
+        }
+
+        private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            faces.Add(a); faces.Add(b); faces.Add(c);
+            faces.Add(c); faces.Add(d); faces.Add(a);
+            edges.Add(a); edges.Add(b); edges.Add(c); edges.Add(d);
+        }
+
+        private static Vector3 Point(Layout l, int i)
+        {
+            if (l.OutlinePoints == null)
+            {
+                double a = i*Math.PI/16;
+                return new Vector3((float)Math.Sin(a),0,(float)Math.Cos(a))*l.Radius;
+            }
+            var p = l.OutlinePoints[i];
+            return new Vector3((float)p.X,0,(float)p.Z)*l.Radius;
+        }
+
+        private void Shell(Layout l)
+        {
+            int n = l.OutlinePoints == null ? 32 : l.OutlinePoints.Length;
+            Vector3 h = Vector3.up*l.HalfHeight;
+            for (int i = 0; i < n; ++i)
+            {
+                Vector3 a = Point(l,i), b = Point(l,(i+1)%n);
+                Quad(a-h,b-h,b+h,a+h);
+                faces.Add(h); faces.Add(a+h); faces.Add(b+h);
+                faces.Add(-h); faces.Add(a-h); faces.Add(b-h);
+                if (l.OutlinePoints != null) { edges.Add(a-h); edges.Add(a+h); }
+            }
+        }
+
+        private void Ring(Port p)
+        {
+            var n = new Vector3(p.X,p.Y,p.Z);
+            var u = p.Y == 0 ? Vector3.up : Vector3.forward;
+            var v = Vector3.Cross(n,u);
+            var front = n*p.Reach;
+            var back = front-n*(.11f*p.Diameter);
+            Vector3 a = u*(.5f*p.Diameter);
+            for (int i = 1; i <= 16; ++i)
+            {
+                double angle = i*Math.PI/8;
+                var b = (u*(float)Math.Cos(angle)+v*(float)Math.Sin(angle))*(.5f*p.Diameter);
+                Quad(front+a,front+b,back+b,back+a);
+                faces.Add(front); faces.Add(front+a); faces.Add(front+b);
+                a = b;
+            }
+        }
+
+        public void Set(Layout live, Layout draft, Vector3 delta, Color color, int conflict)
+        {
+            pendingLive = live;
+            pendingDraft = draft;
+            pendingDelta = delta;
+            pendingColor = color;
+            pendingConflict = conflict;
+            if (conflict >= 0 || Time.realtimeSinceStartup >= refreshAfter) Refresh();
+        }
+
+        private void Refresh()
+        {
+            var live = pendingLive;
+            var draft = pendingDraft;
+            var conflict = pendingConflict;
+            var delta = pendingDelta;
+            var color = pendingColor;
+            pendingLive = pendingDraft = null;
+            refreshAfter = Time.realtimeSinceStartup + .05f;
+            faces.Clear();
+            edges.Clear();
+            tint = color;
+            shift = delta;
+            if (conflict >= 0)
+            {
+                shift = Vector3.zero;
+                Ring(live.Ports[conflict]);
+                return;
+            }
+            if (draft == null) return;
+            bool shell = live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
+                live.Spec.Body != draft.Spec.Body || delta != Vector3.zero ||
+                (draft.Spec.Body != 0 && (live.Spec.Angles != draft.Spec.Angles ||
+                live.Spec.Offset != draft.Spec.Offset || live.Spec.Mode != draft.Spec.Mode ||
+                live.Spec.Value != draft.Spec.Value || live.Spec.Count != draft.Spec.Count ||
+                live.Spec.Branches != draft.Spec.Branches));
+            if (shell) Shell(draft);
+            for (int i = 0; i < Layout.Slots; ++i)
+            {
+                var a = live.Ports[i];
+                var b = draft.Ports[i];
+                if (b.Enabled && (shell || !live.KeepsConnection(draft,i) ||
+                    a.Diameter != b.Diameter || a.Reach != b.Reach)) Ring(b);
+                else if (a.Enabled && !b.Enabled && !shell) Ring(a);
+            }
+        }
+
+        private void Render(Camera camera)
+        {
+            if (root == null || ink == null || !HighLogic.LoadedSceneIsEditor ||
+                EditorLogic.fetch == null || camera != EditorLogic.fetch.editorCamera) return;
+            if (pendingLive != null && Time.realtimeSinceStartup >= refreshAfter) Refresh();
+            if (faces.Count == 0 || !ink.SetPass(0)) return;
+            GL.PushMatrix();
+            try
+            {
+                GL.modelview = camera.worldToCameraMatrix;
+                GL.LoadProjectionMatrix(camera.projectionMatrix);
+                GL.MultMatrix(Matrix4x4.Translate(shift)*root.localToWorldMatrix);
+                Draw(faces,GL.TRIANGLES,.115f);
+                Draw(edges,GL.LINES,.94f);
+            }
+            finally { GL.PopMatrix(); }
+        }
+
+        private void Draw(List<Vector3> points, int mode, float alpha)
+        {
+            GL.Begin(mode);
+            try
+            {
+                GL.Color(new Color(tint.r,tint.g,tint.b,alpha));
+                for (int i = 0; i < points.Count; ++i) GL.Vertex(points[i]);
+            }
+            finally { GL.End(); }
+        }
+    }
+}

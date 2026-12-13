@@ -15,6 +15,20 @@ py -3 tests/test_multi.py -v
 
 With KSP closed extract `out/PH-02.zip` at the game root. It adds only `GameData/ProceduralHubsMulti`. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Auto Fit 2.0 and draft editing (0.6)
+
+![Barrel outlines at equal scale with four, six and eight 1.25 m ports](auto-fit.svg)
+
+Choose **Configure hub** and change Auto Fit. Legacy remains the initial mode for existing and new hubs. Compact uses 40 mm of projected clearance between radial profiles. Standard and Spacious use 100 and 250 mm. These are design margins. They do not include attached modules. Manual specifies the diameter between opposite wall planes in whole millimetres. Use minimum rounds the Compact lower bound up to the next millimetre. Polygon corners can extend beyond this diameter.
+
+For a pair separated by twice the half-angle h, set s = sin(h), c = |cos(h)|. The largest projection of the normalized collar toward its neighbour is max(0.40c + 0.30s, 0.48c − 0.09s, 0.50c − 0.12s). These extrema come from the neck, shoulder and flange of the original lathe profile. Multiply by the sum of the diameters, add the chosen margin and divide by 2s to obtain a sufficient radius on the pair's separating axis. This is a conservative bound for unequal sizes. The existing absolute, side and axial lower bounds, automatic height and 32 m body envelope still apply.
+
+All edits are staged. Reset stages the original four-side Legacy hub. Cancel, closing the window and switching hubs discard the draft. Apply is the single commit point and rechecks parent, children and symmetry. Details shows port totals and the provisional mass and cost factor. Invalid dimensions block Apply. Non-legacy modes use schema 5. Save test craft separately since older versions cannot open those saves.
+
+Show Preview draws a simplified translucent envelope in the editor camera. Green indicates an allowed edit, amber indicates growth and red marks a conflicting attached port. Removing a port can highlight its original position. An invalid shape without drawable geometry shows an error instead. The cyan cross follows the draft port. The overlay uses the projected parent shift. Attached payloads remain in their committed positions until Apply.
+
+The editor owns the temporary material and its camera callback. The overlay caches bounded lists of local triangle and edge vertices and coalesces rapid edits at approximately 20 Hz. It never creates attachment nodes, physical colliders, drag cubes or scene objects. The editor releases the overlay on cancellation, disable, part loss, preview deactivation and successful commit. Ship changes trigger revalidation. A missing preview shader leaves numeric editing available.
+
 ## Body selection (0.4)
 
 ![Cylinder and both polygon outlines with the same six attachment planes](bodies.svg)
@@ -27,7 +41,7 @@ Polygon places a tangent wall at each side bearing. Gaps over 120 degrees receiv
 
 ![Original regular pattern and five parameterized layouts](patterns.svg)
 
-Choose a template to commit its defaults. Use the slider or minus/plus buttons to stage its parameter. Apply commits the proposed geometry after clearance and attachment checks. Tight angles may exceed the 32 m body limit. Changing a template or applying its parameter replaces individual bearings. With overrides present, the parameter button reads **Replace**. Top, Bottom, Offset all and diameters remain independent.
+Choose a template to stage its defaults. Use the slider or minus/plus buttons to stage its parameter. Apply commits the proposed geometry after clearance and attachment checks. Tight angles may exceed the 32 m body limit. Changing a template or applying its parameter replaces individual bearings.  Top, Bottom, Offset all and diameters remain independent.
 
 | Template | Parameter and default | Geometry at zero offset |
 | --- | --- | --- |
@@ -48,28 +62,25 @@ Place the part and choose **Configure hub** in its right-click menu. Drag the ti
 | --- | --- |
 | Sides | Stage 0–16 with the slider. Apply commits a changed count with regular spacing. |
 | Top / Bottom | Toggle each axial port independently. Keep at least one active port. |
-| Offset all | Apply a whole number from 0 to 359 degrees to the radial group. Reset returns to zero. |
+| Offset all | Apply a whole number from 0 to 359 degrees to the radial group. Zero offset returns to zero. |
 | Ports | Select Top, Bottom or a side by number. Side 1 is phSide0. |
-| Diameter | Click a preset or type 0.625–5 m in 0.001 m steps. Either decimal separator works. Apply changes one port. Set all includes dormant slots. Reset restores 1.25 m. |
-| Expert angles → One side | Enter the selected side's absolute bearing in whole degrees from 0 to 359. Zero faces +Z, 90 faces +X. Reset restores its exact template position including offset. Other sides retain fractional spacing. |
-| Reset hub | Confirm to restore four regular sides, both axial ports, zero offset and 1.25 m diameters. Connection checks still apply. |
+| Diameter | Click a preset or type 0.625–5 m in 0.001 m steps. Either decimal separator works. The input updates one draft port. Set all includes dormant slots. The 1.25 m button restores the selected size. |
+| Expert angles → One side | Enter the selected side's absolute bearing in whole degrees from 0 to 359. Zero faces +Z, 90 faces +X. Use template angle restores its exact template position including offset. Other sides retain fractional spacing. |
+| Reset | Stage four regular sides, both axial ports, zero offset and 1.25 m diameters. Connection checks still apply. |
 
-Commit one field at a time. Other edits reload staged values. A reset that would overlap a neighbour is rejected. Custom diameters use the nearest physical preset for the discrete stack size, preferring the smaller diameter on ties. The bulkhead profile stays fixed. No docking capability is implied.
-
-### Expert angle preview
-
-Expert angles starts closed. Expand it under Ports and select a side. Older explicit L, T and custom saves keep their stored directions as overrides.
-
-Changing **One side** previews the nearest angular neighbour and the old and proposed body envelopes. The smallest gap often drives Auto Fit. With unequal sizes a different pair may govern clearance. The preview uses the same layout calculation as the edit and builds no Unity meshes. It runs only on changed input or angle reset.
-
-If the wall radius or outer envelope would increase, Apply or angle Reset requests **Allow growth**. Cancel restores the input. Invalid targets cannot be committed. Approval still goes through the normal attachment checks. Use **Offset all** to rotate the entire pattern without changing the gaps. Reset a previously edited side first if you want the regular pattern back.
+Combine edits before pressing Apply. A reset that would overlap a neighbour is rejected. Custom diameters use the nearest physical preset for the discrete stack size, preferring the smaller diameter on ties. The bulkhead profile stays fixed. No docking capability is implied.
 
 ## Focused VAB check
+
+- Load a copy of an older hub. Verify Legacy dimensions. On a regular cylinder with six 1.25 m ports, switch from Legacy (3.330 m) to Compact (2.562 m). Compare Standard (2.682 m) and Spacious (2.982 m).
+- Set Manual to 2562 mm and check rejection. Use minimum should give 2563 mm. Change body and diameter together, toggle Show Preview, then Cancel and check the original craft. Repeat with Apply and verify undo and reload.
+- Try removing an occupied side and inspect the red marker. Test while attached by a parent node. Check that deleting a hub, switching scenes and closing the window leave no overlay or input lock.
+
 
 1. Load a copy of a schema 1–3 craft. Check the original ports and attachments. Test each template, including a 91° Y and a 60° Cross.
 2. Select Ring Segment, apply 7, enable both branches and attach a tank to Outer. Disable Inner. Verify the tank follows the same Outer port. Disabling occupied Outer must fail. Repeat with Outer as parent.
 3. Save separately, reload, copy, undo, redo, launch and revert. Check branch flags, diameters and angles. Test 3 and 64 segments and all four branch combinations.
-4. Return to Regular and expand Expert angles. Reproduce the 0.4 report with six regular 1.25 m sides and no attached side parts. Select Beveled Polygon, Side 1 and type 45 degrees. Expect a 15 degree gap to Side 2 at 60 degrees and a preview of 3.67 to 15.36 m. Apply and cancel. Check that the part and its attachments have not moved. Repeat with Allow growth, then reset Side 1. Set Offset all to 45 degrees and verify the original envelope. Repeat for Polygon (3.85 to 17.47 m for the single edit) and try 60 degrees on Side 1 at zero offset to verify duplicate rejection.
+4. Return to Regular and expand Expert angles. Reproduce the 0.4 report with six regular 1.25 m sides and no attached side parts. Select Beveled Polygon, Side 1 and type 45 degrees. In Legacy expect a 15 degree gap to Side 2 at 60 degrees and a preview of 3.668 to 15.361 m. Cancel and check that the part and its attachments have not moved. Repeat with Apply, then restore the template angle. Set Offset all to 45 degrees and verify the original envelope. Repeat for Polygon (3.85 to 17.47 m for the single edit) and try 60 degrees on Side 1 at zero offset to verify duplicate rejection.
 
 5. Load a copy of a 0.3 cylinder with six sides and both axial nodes occupied. Verify the default cylinder, then switch between all shapes. Check flat faces, corner clearance, collider picking and attached parts. Save each polygon separately, reload, copy and change only the copy. Delete the original and switch the copy back to Cylinder. Test undo, redo, launch and revert.
 
@@ -84,7 +95,7 @@ Schema 4 stores a template ID (1–5), parameter and branch mask. Previous build
 
 Schema 1 retains the original count, offset, axial flags, regular or explicit bearings and 18 preset codes. Schema 2 allows a leading m followed by 18 four-digit millimetre values and/or a --- token for any regular side among explicit three-digit relative bearings. Regular cylinders retain schema 1 or 2. Schema 3 stores regular-mode Polygon (body 1) or Beveled Polygon (body 2) with either encoding. Release 0.3 cannot read these polygon saves. Keep a separate cylinder copy. Side IDs follow slot number. In Regular, removing sides truncates the active range and preserves dormant sizes. No enabled slot gets renumbered. A candidate cannot delete or redirect a connected slot. Explicit symmetry edits are unsupported. The module checks the parent and direct children before editing, shifts the hub to preserve the parent anchor and applies absolute child positions. Rollback restores the prior specification and positions on a failed drag refresh.
 
-Auto Fit grows a closed body to fit the axial flanges, side heights and radial necks. For each pair, the separation at the inner neck radius must cover both half-diameters plus 40 mm. Duplicate bearings and bodies above 32 m diameter are rejected. This is local clearance only. Check attached payloads separately. Mass and cost still use the provisional cylinder approximation. The model uses a convex core collider and approximate box proxies for the collars.
+Auto Fit grows a closed body to fit the axial flanges, side heights and radial necks. In Legacy, the separation at the inner neck radius must cover both half-diameters plus 40 mm. Duplicate bearings and bodies above 32 m diameter are rejected. This is local clearance only. Check attached payloads separately. Mass and cost still use the provisional cylinder approximation. The model uses a convex core collider and approximate box proxies for the collars.
 
 KSP owns the model, materials, texture and colliders. One body and eighteen named collar transforms are authored offline. Inactive slots stay in memory and their game objects are disabled. The module keeps at most 18 slot references of each kind per hub. Each active collar adds 272 rendered triangles. The original cylinder uses 512. Each polygon edge costs 16 visible triangles and four convex proxy triangles before cooking. These are geometry counts, not measured GPU costs.
 
@@ -96,4 +107,4 @@ The offline suite checks 1,608 regular configurations plus presets, wraparound, 
 
 The original PH-02 VAB test confirmed side growth and diameter cycling. Removing a side, disabling an unoccupied axial port or selecting a smaller preset triggered a NullReferenceException in AttachNode.DestroyNodeIcon. The editor reported the rollback under Auto Fit. Version 0.2 calls the KSP cleanup method only for a live icon with a renderer and clears the cached icon reference. The field is now labelled Status.
 
-The build runs the removal code with test doubles for missing, live, incomplete and stale icons and 35 layout transitions. The operator reported successful in-game retesting of the 0.2 fix. Version 0.3 passes offline checks including mixed bearing tokens, dormant sizes, schema validation and decimal input. The operator confirmed the 0.3 editor checks. A saved six-side schema 2 craft loaded with eight nodes. Version 0.4 adds 110 offline polygon cases checking reach, tangency, winding, closed edges, proxy bounds and disposal with Unity test doubles. The operator reported working 0.4 controls with unexpected growth for individual angles. Offline 0.4.1 tests reproduce this case and check the approval condition, wraparound, invalid angles and rotation. Version 0.5 passes 2,976 offline ring layouts (62 counts × 4 radial masks × 4 axial masks × 3 bodies), 118 polygon mesh cases and template checks. Live 0.5 interaction, craft loading, flight, collider cooking and native resource lifetime remain unverified. The [PH-01 VAB comparison](measurements.md#paired-vab-comparison) is historical context only. PH-02 timing, allocation and cleanup measurements are pending the [milestone comparison](architecture/performance.md#when-to-measure).
+The build runs the removal code with test doubles for missing, live, incomplete and stale icons and 35 layout transitions. The operator reported successful in-game retesting of the 0.2 fix. Version 0.3 passes offline checks including mixed bearing tokens, dormant sizes, schema validation and decimal input. The operator confirmed the 0.3 editor checks. A saved six-side schema 2 craft loaded with eight nodes. Version 0.4 adds 110 offline polygon cases checking reach, tangency, winding, closed edges, proxy bounds and disposal with Unity test doubles. The operator reported working 0.4 controls with unexpected growth for individual angles. Offline 0.4.1 tests reproduce this case and check the approval condition, wraparound, invalid angles and rotation. Version 0.5 passes 2,976 offline ring layouts (62 counts × 4 radial masks × 4 axial masks × 3 bodies), 118 polygon mesh cases and template checks. The operator reported successful 0.5 testing. Version 0.6 adds 6,120 mixed-size pair checks against all lathe samples. Live 0.6 interaction, rendering, craft loading, flight and native resource lifetime remain unverified. The [PH-01 VAB comparison](measurements.md#paired-vab-comparison) is historical context only. PH-02 timing, allocation and cleanup measurements are pending the [milestone comparison](architecture/performance.md#when-to-measure).

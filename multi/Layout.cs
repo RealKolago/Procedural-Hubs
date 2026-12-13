@@ -3,6 +3,8 @@ using System.Globalization;
 
 namespace ProceduralHubs.Multi
 {
+    internal enum FitMode { Legacy, Compact, Standard, Spacious, Manual }
+
     // Numeric values are part of the schema 4 craft format.
     internal enum Pattern { Regular = 0, L = 1, T = 2, Y = 3, Cross = 4, Ring = 5 }
 
@@ -12,6 +14,9 @@ namespace ProceduralHubs.Multi
         public int Count, Offset, Axes, Body;
         public string Sizes, Angles;
         public Pattern Mode;
+        public FitMode Fit;
+        public int ManualMm;
+        public double Clearance => Fit == FitMode.Standard ? .1 : Fit == FitMode.Spacious ? .25 : .04;
         public int Value, Branches;
 
         public static string RingLabel(int i) => i == 2 ? "Rim A" : i == 3 ? "Rim B" : i == 4 ? "Inner" : "Outer";
@@ -71,7 +76,7 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
@@ -106,6 +111,9 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
+            if ((uint)Fit > (uint)FitMode.Manual ||
+                (Fit == FitMode.Manual ? ManualMm < 1250 || ManualMm > 32000 : ManualMm != 0))
+                throw new ArgumentException("Invalid body diameter or fit mode");
             if (Body < 0 || Body > 2 || Count < 0 || Count > 16 || Offset < 0 || Offset >= 360 ||
                 Axes < 0 || Axes > 3 || (Axes == 0 && Count == 0))
                 throw new ArgumentException("Invalid layout or no active port");
@@ -225,10 +233,19 @@ namespace ProceduralHubs.Multi
 
         public static string Id(int i) => i == 0 ? "top" : i == 1 ? "bottom" : "phSide" + (i - 2);
 
+        // Support of the lathed collar along the separating axis. Each linear
+        // profile section peaks at an endpoint. Only these three can dominate.
+        // Coordinates (radius, extension) match tools/multi_model.py.
+        private static double Support(double sin, double cos) =>
+            Math.Max(.40*cos + .30*sin, Math.Max(.48*cos - .09*sin, .50*cos - .12*sin));
+
+        public readonly int MinimumMm;
+
         public Layout(Spec spec)
         {
             spec.Validate();
             Spec = spec;
+            int left = -1, right = -1;
             double radius = .625, height = .3125, area = 0;
             for (int i = 0; i < Slots; ++i)
             {
@@ -246,11 +263,10 @@ namespace ProceduralHubs.Multi
                 };
                 Ports[i] = p;
                 area += d * d;
-                radius = Math.Max(radius, (i < 2 ? .55 : .75) * d);
+                double diameter = spec.Fit == FitMode.Legacy ? d : mm/1000.0;
+                radius = Math.Max(radius, (i < 2 ? .55 : .75) * diameter);
                 if (i < 2) continue;
                 height = Math.Max(height, .55 * d);
-                // Bound each radial neck by a tube starting 0.30 diameters inside the shell.
-                // Project the two tubes onto their separating axis, including wraparound.
                 for (int j = 2; j < i; ++j)
                 {
                     if (!Ports[j].Enabled) continue;
@@ -258,11 +274,23 @@ namespace ProceduralHubs.Multi
                     double gap = Math.Sin(half);
                     if (gap < 1e-8) throw new ArgumentException("Duplicate side angle");
                     double other = Ports[j].Diameter;
-                    double need = .30 * Math.Max(d, other) + (.5 * (d + other) + .04) / (2 * gap);
-                    radius = Math.Max(radius, need);
+                    double need = spec.Fit == FitMode.Legacy ?
+                        .30 * Math.Max(d, other) + (.5 * (d + other) + .04) / (2 * gap) :
+                        ((diameter+Math.Round(other,3))*Support(gap, Math.Abs(Math.Cos(half))) + spec.Clearance)/(2*gap);
+                    if (need > radius) { radius = need; left = j; right = i; }
                 }
             }
             if (radius > 16) throw new ArgumentException("Auto Fit exceeds 32 m body");
+            MinimumMm = (int)Math.Ceiling(radius*2000 - 1e-8);
+            if (spec.Fit == FitMode.Manual)
+            {
+                if (spec.ManualMm < MinimumMm)
+                {
+                    string reason = left < 0 ? "Body" : "Sides " + (left-1) + "/" + (right-1);
+                    throw new ArgumentException(reason + " need at least " + MinimumMm + " mm");
+                }
+                radius = spec.ManualMm / 2000.0;
+            }
             Radius = (float)radius;
             OuterRadius = Radius;
             if (spec.Body != 0)

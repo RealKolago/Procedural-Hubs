@@ -10,17 +10,22 @@ namespace ProceduralHubs.Multi
         private Layout displayed;
         private Rect window = new Rect(24, 80, 398, 560);
         private GUI.WindowFunction draw;
-        private string lockKey, diameter, bearing, offset, countText, preview;
-        private bool clearFocus, typing, locked, geometry = true, ports = true, expert, confirm;
-        private int pending;
-        private Spec proposed;
-        private bool valid;
+        private string lockKey, diameter, bearing, offset, manual, countText, preview, status, metrics;
+        private bool clearFocus, typing, locked, geometry = true, ports = true, expert, details, show = true;
+        private int selected, menu;
+        private bool invalidAngle, shipChanged;
+        private Spec draft;
+        private Layout target;
+        private Vector3 shift;
+        private Color tint;
+        private Ghost ghost;
+        private bool allowed;
+        private static readonly string[] Fits = { "Legacy", "Compact", "Standard", "Spacious", "Manual" };
+        private static readonly string[] Bodies = { "Cylinder", "Polygon", "Beveled Polygon" };
         private static readonly string[] Patterns = { "Regular", "L", "T", "Y", "Cross", "Ring Segment" };
         private static readonly string[] Controls = { "Sides", "Opening", "Branch", "Fork", "Axes", "Segments" };
-        private string Label(int i) => displayed.Spec.Mode == Pattern.Ring && i >= 2 && i <= 5 ?
+        private string Label(int i) => draft.Mode == Pattern.Ring && i >= 2 && i <= 5 ?
             Spec.RingLabel(i) : labels[i];
-        private AnglePlan anglePlan;
-        private bool approveGrowth;
         private readonly string[] labels = { "Top", "Bottom", "1", "2", "3", "4", "5", "6",
             "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
         private readonly string[] presets = { "0.625", "1.25", "1.875", "2.5", "3.75", "5" };
@@ -33,48 +38,110 @@ namespace ProceduralHubs.Multi
             ui.owner = hub;
             ui.draw = ui.Draw;
             ui.lockKey = "PH02-" + ui.GetInstanceID();
-            ui.expert = ui.confirm = false;
+            ui.ReleaseGhost();
+            ui.expert = false;
             ui.Sync();
         }
 
-        private void Stage(int value)
-        {
-            pending = value;
-            proposed = displayed.Spec;
-            var mode = proposed.Mode;
-            countText = Controls[(int)mode] + "  " + value +
-                (mode == Pattern.Regular || mode == Pattern.Ring ? "" : " deg");
-            if (mode == Pattern.Regular) proposed.SetCount(value);
-            else { proposed.Value = value; proposed.Angles = "regular"; }
-            try
-            {
-                var layout = new Layout(proposed);
-                valid = true;
-                string prefix = mode == Pattern.Ring ? proposed.Interior.ToString("0.##") + " deg  |  " : "";
-                preview = prefix + string.Format("Body {0:F2} -> {1:F2} m",
-                    displayed.OuterRadius*2, layout.OuterRadius*2);
-            }
-            catch (System.ArgumentException ex) { valid = false; preview = ex.Message; }
-        }
+        private void OnEnable() => GameEvents.onEditorShipModified.Add(ShipModified);
+        private void ShipModified(ShipConstruct ship) { shipChanged = true; }
 
         private void Sync()
         {
             displayed = owner.Current;
-            var s = displayed.Spec;
-            Stage(s.Mode == Pattern.Regular ? s.Count : s.Value);
-            offset = s.Offset.ToString(CultureInfo.InvariantCulture);
+            selected = owner.Selected;
+            Stage(displayed.Spec);
+        }
+
+        private void Stage(Spec next)
+        {
+            menu = 0;
+            draft = next;
+            if (!draft.Enabled(selected))
+            {
+                selected = 0;
+                while (selected < Layout.Slots && !draft.Enabled(selected)) ++selected;
+                if (selected == Layout.Slots) selected = 0;
+            }
+            offset = draft.Offset.ToString();
+            manual = draft.ManualMm.ToString();
             ReadPort();
-            confirm = false;
+            Evaluate();
         }
 
         private void ReadPort()
         {
-            anglePlan = null;
-            approveGrowth = false;
-            var s = displayed.Spec;
-            diameter = (s.Millimetres(owner.Selected)/1000m).ToString("0.###", CultureInfo.InvariantCulture);
-            bearing = s.Bearing(owner.Selected).ToString("0.##", CultureInfo.InvariantCulture);
+            invalidAngle = false;
+            diameter = (draft.Millimetres(selected)/1000m).ToString("0.###",CultureInfo.InvariantCulture);
+            bearing = draft.Bearing(selected).ToString("0.##",CultureInfo.InvariantCulture);
         }
+
+        private void ReleaseGhost()
+        {
+            ghost?.Dispose();
+            ghost = null;
+        }
+
+        private void Invalid(string reason)
+        {
+            allowed = false;
+            target = null;
+            status = reason;
+            tint = new Color(1,.38f,.34f);
+            preview = "Edit blocked";
+            metrics = "";
+            ReleaseGhost();
+        }
+
+        private void Evaluate()
+        {
+            int value = draft.Mode == Pattern.Regular ? draft.Count : draft.Value;
+            countText = Controls[(int)draft.Mode] + "  " + value +
+                (draft.Mode == Pattern.Regular || draft.Mode == Pattern.Ring ? "" : " deg");
+            int parsed;
+            if (draft.Fit == FitMode.Manual && !Whole(manual,out parsed))
+            { Invalid("Use whole millimetres"); return; }
+            if (!Whole(offset,out parsed) || parsed >= 360 || invalidAngle)
+            { Invalid("Use whole degrees from 0 to 359"); return; }
+            if (!Spec.TryDiameter(diameter,out parsed))
+            { Invalid("Use 0.625 to 5 m in 0.001 m steps"); return; }
+            try { target = new Layout(draft); }
+            catch (System.ArgumentException ex) { Invalid(ex.Message); return; }
+            int conflict;
+            var error = owner.CheckEdit(target,out shift,out conflict);
+            bool grows = target.OuterRadius > displayed.OuterRadius+.00001f ||
+                target.HalfHeight > displayed.HalfHeight+.00001f || target.Radius > displayed.Radius+.00001f;
+            bool changed = !draft.Equals(displayed.Spec);
+            allowed = changed && error == null;
+            tint = error != null ? new Color(1,.33f,.25f) : !changed ? Color.white :
+                grows ? new Color(1,.69f,.16f) : new Color(.3f,1,.46f);
+            preview = string.Format("Body {0:F3} -> {1:F3} m   |   Height {2:F3} m",
+                displayed.OuterRadius*2,target.OuterRadius*2,target.HalfHeight*2);
+            status = error ?? (changed ? grows ? "Body grows" : "Ready" : "Current") +
+                (draft.Mode == Pattern.Ring ? "  /  " + draft.Interior.ToString("0.##") + " deg" : "") +
+                (draft.Angles == "regular" ? "" : "  /  Custom");
+            if (error == null && selected >= 2 && draft.Angles != "regular")
+            {
+                double gap = 360;
+                int nearest = -1;
+                for (int i = 2; i < Layout.Slots; ++i)
+                {
+                    if (i == selected || !draft.Enabled(i)) continue;
+                    double diff = System.Math.Abs(draft.Bearing(selected)-draft.Bearing(i));
+                    diff = System.Math.Min(diff,360-diff);
+                    if (diff < gap) { gap = diff; nearest = i; }
+                }
+                if (nearest >= 0) status += string.Format("  /  Gap to {0}: {1:0.##} deg",Label(nearest),gap);
+            }
+            metrics = string.Format("Ports {0} -> {1}    Mass / cost factor {2:F2} -> {3:F2}",
+                PortCount(displayed.Spec),PortCount(draft),displayed.Factor,target.Factor);
+            if (!show || !changed || (error != null && conflict < 0)) { ReleaseGhost(); return; }
+            if (ghost == null) ghost = new Ghost(owner.part.transform);
+            if (!ghost.Available) { status += " / Overlay unavailable"; return; }
+            ghost.Set(displayed,target,shift,tint,conflict);
+        }
+
+        private static int PortCount(Spec s) => s.ActiveSides + (s.Axes&1) + (s.Axes>>1);
 
         private void Lock(bool value)
         {
@@ -84,7 +151,12 @@ namespace ProceduralHubs.Multi
             locked = value;
         }
 
-        private void OnDisable() => Lock(false);
+        private void OnDisable()
+        {
+            GameEvents.onEditorShipModified.Remove(ShipModified);
+            Lock(false);
+            ReleaseGhost();
+        }
 
         private void Close()
         {
@@ -105,14 +177,18 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (displayed != owner.Current) Sync();
+            else if (shipChanged) Evaluate();
+            shipChanged = false;
             var matrix = GUI.matrix;
             try
             {
                 float scale = Mathf.Min(Mathf.Min(Screen.height/850f, Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
-                window.height = 156 + (geometry ? 224 + (displayed.Spec.Mode == Pattern.Ring ? 32 : 0) : 0) +
-                    (ports ? 258 + (displayed.Spec.Mode == Pattern.Ring ? -60 : 0) + (expert && owner.Selected >= 2 ? 88 : 0) : 0);
+                int rows = draft.Mode == Pattern.Ring ? 1 : (draft.Count+7)/6;
+                window.height = 238 + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
+                    (draft.Fit == FitMode.Manual ? 32 : 0) + (menu == 0 ? 0 : 64) : 0) +
+                    (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
@@ -125,10 +201,10 @@ namespace ProceduralHubs.Multi
 
         private void Marker(Camera camera, float scale)
         {
-            if (camera == null) return;
-            Port p = displayed.Ports[owner.Selected];
+            if (camera == null || target == null || !draft.Enabled(selected)) return;
+            Port p = target.Ports[selected];
             var point = owner.part.transform.TransformPoint(new Vector3(p.X, p.Y, p.Z)*p.Reach);
-            var pixel = camera.WorldToScreenPoint(point);
+            var pixel = camera.WorldToScreenPoint(point+shift);
             if (pixel.z <= 0) return;
             float x = pixel.x/scale, y = (Screen.height-pixel.y)/scale;
             var color = GUI.color;
@@ -139,17 +215,7 @@ namespace ProceduralHubs.Multi
             GUI.DrawTexture(new Rect(x-11,y-1,22,2), Texture2D.whiteTexture);
             GUI.DrawTexture(new Rect(x-1,y-11,2,22), Texture2D.whiteTexture);
             GUI.color = color;
-            GUI.Box(new Rect(x-32,y+13,64,24), Label(owner.Selected));
-        }
-
-        private void Submit(Spec s)
-        {
-            GUI.FocusControl(null);
-            var old = displayed.Spec;
-            if (old.Sizes != s.Sizes || old.Angles != s.Angles || old.Count != s.Count ||
-                old.Mode != s.Mode || old.Value != s.Value || old.Branches != s.Branches ||
-                old.Body != s.Body || old.Axes != s.Axes || old.Offset != s.Offset) owner.Edit(s);
-            if (owner != null && owner.Current != null) Sync();
+            GUI.Box(new Rect(x-32,y+13,64,24), Label(selected));
         }
 
         private static bool Button(float x, int y, float width, string label) =>
@@ -161,174 +227,199 @@ namespace ProceduralHubs.Multi
             return GUI.TextField(new Rect(127,y,90,27), text, 10);
         }
 
-        private bool Degrees(string value, out int degrees)
-        {
-            if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out degrees)
-                && degrees >= 0 && degrees < 360) return true;
-            owner.result = "Use whole degrees from 0 to 359";
-            return false;
-        }
+        private static bool Whole(string input, out int value) =>
+            int.TryParse(input,NumberStyles.None,CultureInfo.InvariantCulture,out value);
 
         private void Draw(int id)
         {
             if (clearFocus) GUI.FocusControl(null);
-            if (Button(354, 3, 35, "X")) { Close(); return; }
+            if (Button(354,3,35,"X")) { Close(); return; }
             int y = 33;
+            bool nextShow = GUI.Toggle(new Rect(10,y,160,26),show,"Show Preview");
+            if (nextShow != show)
+            {
+                show = nextShow;
+                if (!show) ReleaseGhost();
+                else if (target != null) Evaluate();
+            }
+            if (Button(204,y,184,details ? "-   Details" : "+   Details")) details = !details;
+            y += 32;
             if (Button(10,y,378,geometry ? "-   Layout" : "+   Layout")) geometry = !geometry;
             y += 32;
             if (geometry) DrawLayout(ref y);
             if (Button(10,y,378,ports ? "-   Ports" : "+   Ports")) ports = !ports;
             y += 32;
             if (ports) DrawPorts(ref y);
-            GUI.Label(new Rect(10,y,378,25), owner.result);
+            GUI.Label(new Rect(10,y,378,25),preview);
             y += 25;
-            if (confirm)
+            if (details) { GUI.Label(new Rect(10,y,378,26),metrics); y += 28; }
+            var old = GUI.contentColor;
+            GUI.contentColor = tint;
+            GUI.Label(new Rect(10,y,378,26),status);
+            GUI.contentColor = old;
+            y += 28;
+            if (Button(10,y,112,"Reset")) Stage(Spec.Default);
+            if (Button(127,y,120,"Cancel")) { Close(); return; }
+            GUI.enabled = allowed;
+            if (Button(252,y,136,"Apply") && allowed && target != null)
             {
-                if (Button(10,y,184,"Restore defaults")) Submit(Spec.Default);
-                if (Button(200,y,188,"Cancel")) confirm = false;
+                GUI.FocusControl(null);
+                var candidate = target;
+                owner.Edit(candidate);
+                if (owner != null && owner.Current == candidate)
+                {
+                    owner.Select(selected);
+                    Sync();
+                }
+                else if (owner != null) { status = owner.result; tint = Color.red; }
             }
-            else if (Button(10,y,378,"Reset hub...")) confirm = true;
+            GUI.enabled = true;
             string focus = GUI.GetNameOfFocusedControl();
-            typing = focus == "PH02-offset" || focus == "PH02-diameter" || focus == "PH02-angle";
+            typing = focus == "PH02-offset" || focus == "PH02-diameter" ||
+                focus == "PH02-angle" || focus == "PH02-mm";
             GUI.DragWindow(new Rect(0,0,350,30));
+        }
+
+        private void Choice(ref int y, int id, string label, string[] options, int index)
+        {
+            GUI.Label(new Rect(10,y,110,26),label);
+            if (Button(127,y,225,options[index]) | Button(355,y,33,menu == id ? "^" : "v"))
+                menu = menu == id ? 0 : id;
+            y += 32;
+            if (menu != id) return;
+            for (int i = 0; i < options.Length; ++i)
+            {
+                if (!Button(10+128*(i%3),y+32*(i/3),122,options[i])) continue;
+                var s = draft;
+                if (id == 1) s.Body = i;
+                if (id == 2) s.Choose((Pattern)i);
+                if (id == 3)
+                {
+                    s.Fit = (FitMode)i;
+                    s.ManualMm = s.Fit == FitMode.Manual ?
+                        Mathf.CeilToInt((target ?? displayed).Radius*2000) : 0;
+                }
+                Stage(s);
+            }
+            y += 32*((options.Length+2)/3);
         }
 
         private void DrawLayout(ref int y)
         {
-            var s = displayed.Spec;
-            int shape = s.Body;
-            if (GUI.Toggle(new Rect(10,y,104,27),shape == 0,"Cylinder",GUI.skin.button)) shape = 0;
-            if (GUI.Toggle(new Rect(118,y,104,27),shape == 1,"Polygon",GUI.skin.button)) shape = 1;
-            if (GUI.Toggle(new Rect(226,y,162,27),shape == 2,"Beveled Polygon",GUI.skin.button)) shape = 2;
-            if (shape != s.Body) { s.Body = shape; Submit(s); }
-            y += 32;
-            for (int i = 0; i < Patterns.Length; ++i)
+            Choice(ref y,1,"Body",Bodies,draft.Body);
+            Choice(ref y,2,"Layout",Patterns,(int)draft.Mode);
+            Choice(ref y,3,"Auto Fit",Fits,(int)draft.Fit);
+            if (draft.Fit == FitMode.Manual)
             {
-                bool active = (int)s.Mode == i && s.Angles == "regular";
-                if (GUI.Toggle(new Rect(10+128*(i%3),y+32*(i/3),122,27),active,Patterns[i],GUI.skin.button) && !active)
+                GUI.Label(new Rect(10,y,116,26),"Wall dia. (mm)");
+                string input = Field(y,"PH02-mm",manual);
+                if (input != manual)
                 {
-                    s.Choose((Pattern)i);
-                    Submit(s);
-                    s = displayed.Spec;
+                    manual = input;
+                    int mm;
+                    if (Whole(input,out mm)) { draft.ManualMm = mm; Evaluate(); }
+                    else Invalid("Use whole millimetres");
                 }
-            }
-            y += 64;
-            bool ring = s.Mode == Pattern.Ring;
-            int min = ring ? 3 : s.Mode == Pattern.Regular ? 0 : 1;
-            int max = ring ? 64 : s.Mode == Pattern.Regular ? 16 : s.Mode == Pattern.L ? 180 : 179;
-            GUI.Label(new Rect(10,y,124,27), countText);
-            if (Button(135,y,26,"-") && pending > min) Stage(pending-1);
-            int next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,115,20),pending,min,max));
-            if (next != pending) Stage(next);
-            if (Button(285,y,26,"+") && pending < max) Stage(pending+1);
-            GUI.enabled = valid;
-            if (Button(316,y,72,s.Angles == "regular" ? "Apply" : "Replace")) Submit(proposed);
-            GUI.enabled = true;
-            y += 32;
-            GUI.Label(new Rect(10,y,378,26),preview);
-            y += 28;
-            if (ring)
-            {
-                if (Button(10,y,184,(s.Branches&1) != 0 ? "Inner ON" : "Inner OFF"))
-                { s.Branches ^= 1; Submit(s); }
-                if (Button(200,y,188,(s.Branches&2) != 0 ? "Outer ON" : "Outer OFF"))
-                { s.Branches ^= 2; Submit(s); }
+                if (Button(222,y,166,"Use minimum"))
+                {
+                    var small = draft;
+                    small.Fit = FitMode.Compact;
+                    small.ManualMm = 0;
+                    try { draft.ManualMm = new Layout(small).MinimumMm; Stage(draft); }
+                    catch (System.ArgumentException ex) { Invalid(ex.Message); }
+                }
                 y += 32;
             }
-            if (Button(10,y,184,(s.Axes & 1) != 0 ? "Top   ON" : "Top   OFF")) { s.Axes ^= 1; Submit(s); }
-            if (Button(200,y,188,(s.Axes & 2) != 0 ? "Bottom   ON" : "Bottom   OFF")) { s.Axes ^= 2; Submit(s); }
+            bool ring = draft.Mode == Pattern.Ring;
+            bool regular = draft.Mode == Pattern.Regular;
+            int min = ring ? 3 : regular ? 0 : 1;
+            int max = ring ? 64 : regular ? 16 : draft.Mode == Pattern.L ? 180 : 179;
+            int value = regular ? draft.Count : draft.Value;
+            GUI.Label(new Rect(10,y,124,27),countText);
+            int next = value;
+            if (Button(135,y,26,"-") && next > min) --next;
+            next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,186,20),next,min,max));
+            if (Button(360,y,28,"+") && next < max) ++next;
+            if (next != value)
+            {
+                if (regular) draft.SetCount(next);
+                else { draft.Value = next; draft.Angles = "regular"; }
+                Stage(draft);
+            }
+            y += 32;
+            if (ring)
+            {
+                if (Button(10,y,184,(draft.Branches&1) != 0 ? "Inner ON" : "Inner OFF"))
+                { draft.Branches ^= 1; Stage(draft); }
+                if (Button(200,y,188,(draft.Branches&2) != 0 ? "Outer ON" : "Outer OFF"))
+                { draft.Branches ^= 2; Stage(draft); }
+                y += 32;
+            }
+            if (Button(10,y,184,(draft.Axes&1) != 0 ? "Top ON" : "Top OFF"))
+            { draft.Axes ^= 1; Stage(draft); }
+            if (Button(200,y,188,(draft.Axes&2) != 0 ? "Bottom ON" : "Bottom OFF"))
+            { draft.Axes ^= 2; Stage(draft); }
             y += 32;
             GUI.Label(new Rect(10,y,114,26),"Offset all (deg)");
-            offset = Field(y,"PH02-offset",offset);
-            int angle;
-            if (Button(222,y,80,"Apply") && Degrees(offset,out angle)) { s.Offset = angle; Submit(s); }
-            if (Button(307,y,81,"Reset")) { s.Offset = 0; Submit(s); }
-            y += 36;
+            string angle = Field(y,"PH02-offset",offset);
+            if (angle != offset)
+            {
+                offset = angle;
+                int valueInDegrees;
+                if (Whole(offset,out valueInDegrees) && valueInDegrees < 360)
+                { draft.Offset = valueInDegrees; ReadPort(); Evaluate(); }
+                else Invalid("Use whole degrees from 0 to 359");
+            }
+            if (Button(222,y,166,"Zero offset")) { draft.Offset = 0; Stage(draft); }
+            y += 32;
         }
 
         private void DrawPorts(ref int y)
         {
-            var s = displayed.Spec;
-            bool ring = s.Mode == Pattern.Ring;
-            for (int i = 0; i < (ring ? 6 : Layout.Slots); ++i)
+            int shown = draft.Mode == Pattern.Ring ? 6 : draft.Count+2;
+            for (int i = 0; i < shown; ++i)
             {
-                GUI.enabled = s.Enabled(i);
-                bool active = owner.Selected == i;
-                int col = i%6;
-                if (GUI.Toggle(new Rect(10+64*col,y+30*(i/6),58,27),active,Label(i),GUI.skin.button) && !active)
-                {
-                    GUI.FocusControl(null);
-                    owner.Select(i);
-                    ReadPort();
-                }
+                GUI.enabled = draft.Enabled(i);
+                bool active = selected == i;
+                if (GUI.Toggle(new Rect(10+64*(i%6),y+30*(i/6),58,27),active,Label(i),GUI.skin.button) && !active)
+                { GUI.FocusControl(null); selected = i; Stage(draft); }
             }
-            GUI.enabled = true;
-            y += ring ? 30 : 90;
-            GUI.Label(new Rect(10,y,378,26),owner.selection);
-            y += 28;
+            GUI.enabled = draft.Enabled(selected);
+            y += 30*((shown+5)/6);
             for (int i = 0; i < presets.Length; ++i)
-                if (Button(10+64*i,y,58,presets[i])) diameter = presets[i];
+                if (Button(10+64*i,y,58,presets[i])) { draft.Resize(selected,Layout.Diameters[i],false); Stage(draft); }
             y += 32;
             GUI.Label(new Rect(10,y,114,26),"Diameter (m)");
-            diameter = Field(y,"PH02-diameter",diameter);
-            bool one = Button(222,y,80,"Apply");
-            bool all = Button(307,y,81,"Set all");
-            if (one || all)
+            string input = Field(y,"PH02-diameter",diameter);
+            int mm;
+            if (input != diameter)
             {
-                int mm;
-                if (Spec.TryDiameter(diameter,out mm)) { s.Resize(owner.Selected,mm,all); Submit(s); }
-                else owner.result = "Use 0.625 to 5 m in 0.001 m steps";
+                diameter = input;
+                if (Spec.TryDiameter(input,out mm)) { draft.Resize(selected,mm,false); Evaluate(); }
+                else Invalid("Use 0.625 to 5 m in 0.001 m steps");
             }
+            if (Button(222,y,80,"Set all") && Spec.TryDiameter(diameter,out mm))
+            { draft.Resize(selected,mm,true); Stage(draft); }
+            if (Button(307,y,81,"1.25 m")) { draft.Resize(selected,1250,false); Stage(draft); }
             y += 32;
-            if (Button(10,y,378,"Reset selected diameter to 1.25 m"))
-            { s.Resize(owner.Selected,1250,false); Submit(s); }
-            y += 36;
-            if (Button(10,y,378,expert ? "-   Expert angles" :
-                s.Angles == "regular" ? "+   Expert angles" : "+   Expert angles   (Replace clears overrides)"))
-            { expert = !expert; ReadPort(); }
-            y += 32;
-            if (!expert || owner.Selected < 2) return;
-            GUI.Label(new Rect(10,y,114,26),"One side (deg)");
-            string input = Field(y,"PH02-angle",bearing);
-            if (input != bearing)
-            {
-                bearing = input;
-                approveGrowth = false;
-                int value;
-                anglePlan = int.TryParse(input, NumberStyles.None, CultureInfo.InvariantCulture, out value)
-                    && value >= 0 && value < 360 ? new AnglePlan(displayed, owner.Selected, value) : null;
-            }
-            GUI.enabled = anglePlan != null && anglePlan.Target != null && !approveGrowth;
-            if (Button(222,y,80,"Apply")) RequestAngle();
             GUI.enabled = true;
-            if (Button(307,y,81,"Reset"))
-            {
-                anglePlan = new AnglePlan(displayed, owner.Selected, null);
-                bearing = anglePlan.Target == null ? "" :
-                    anglePlan.Target.Spec.Bearing(owner.Selected).ToString("0.##", CultureInfo.InvariantCulture);
-                RequestAngle();
-            }
+            if (Button(10,y,378,expert ? "-   Expert angles" : "+   Expert angles")) expert = !expert;
             y += 32;
-            GUI.Label(new Rect(10,y,378,24), anglePlan == null ?
-                "Enter 0-359 deg. Offset all rotates the whole pattern." : anglePlan.Message);
-            y += 24;
-            if (approveGrowth)
+            if (!expert || selected < 2) return;
+            GUI.Label(new Rect(10,y,115,26),"One side (deg)");
+            string angle = Field(y,"PH02-angle",bearing);
+            if (angle != bearing)
             {
-                if (Button(10,y,184,"Allow growth")) Submit(anglePlan.Target.Spec);
-                if (Button(200,y,188,"Cancel")) ReadPort();
+                bearing = angle;
+                int degrees;
+                invalidAngle = !Whole(angle,out degrees) || degrees >= 360;
+                if (!invalidAngle)
+                { draft.SetBearing(selected,degrees); Evaluate(); }
+                else Invalid("Use whole degrees from 0 to 359");
             }
-            else if (anglePlan != null && anglePlan.NeedsConsent)
-                GUI.Label(new Rect(10,y,378,26),"Apply will ask before enlarging the hub.");
-            else
-                GUI.Label(new Rect(10,y,378,26),"Other sides keep their angles.");
+            if (Button(222,y,166,"Use template angle"))
+            { draft.SetBearing(selected,null); Stage(draft); }
             y += 32;
-        }
-
-        private void RequestAngle()
-        {
-            if (anglePlan.Target == null) return;
-            if (anglePlan.NeedsConsent) approveGrowth = true;
-            else Submit(anglePlan.Target.Spec);
         }
     }
 }
