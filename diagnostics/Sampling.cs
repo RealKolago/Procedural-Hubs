@@ -53,14 +53,45 @@ namespace PHDiagnostics
         public bool Active { get; private set; }
         public bool Sampling { get; private set; }
         public int Run { get; private set; }
+        private const int Runs = 3, Warmup = 30, Window = 60, Gap = 10;
+        private const int Total = Warmup + Runs * Window + (Runs - 1) * Gap;
         private double deadline;
+        private readonly string[] labels = new string[Total + 1];
+
+        public Schedule()
+        {
+            // Build all labels before the first warm-up, never in a measurement window.
+            for (int seconds = 1; seconds <= Total; seconds++)
+            {
+                int elapsed = Total - seconds - Warmup;
+                string phase = "Warm-up";
+                if (elapsed >= 0)
+                {
+                    int run = elapsed / (Window + Gap) + 1;
+                    phase = elapsed % (Window + Gap) < Window
+                        ? "Run " + run + "/" + Runs : "Break before run " + (run + 1) + "/" + Runs;
+                }
+                labels[seconds] = "PH: Test running | " + phase + " | " +
+                    seconds / 60 + ":" + (seconds % 60).ToString("00", CultureInfo.InvariantCulture) + " left";
+            }
+        }
+
+        // Call after Tick. Each phase has its own deadline to account for frame overshoot.
+        public string Status(double now)
+        {
+            if (!Active) return null;
+            int future = (Runs - Run) * (Window + Gap);
+            if (!Sampling) future -= Gap;
+            int remaining = future + (int)Math.Ceiling(deadline - now);
+            return labels[Math.Max(1, Math.Min(Total, remaining))];
+        }
 
         public void Start(double now)
         {
             Active = true;
             Sampling = false;
             Run = 0;
-            deadline = now + 30;
+            deadline = now + Warmup;
         }
 
         public void Cancel() { Active = Sampling = false; }
@@ -73,12 +104,12 @@ namespace PHDiagnostics
             {
                 Sampling = true;
                 Run++;
-                deadline = now + 60;
+                deadline = now + Window;
                 return Step.Begin;
             }
             Sampling = false;
-            deadline = now + 10;
-            if (Run < 3) return Step.Finish;
+            deadline = now + Gap;
+            if (Run < Runs) return Step.Finish;
             Active = false;
             return Step.Complete;
         }

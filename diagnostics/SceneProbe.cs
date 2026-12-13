@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Profiling;
 using Clock = System.Diagnostics.Stopwatch;
 
-[assembly: KSPAssembly("PHDiagnostics", 0, 1)]
+[assembly: KSPAssembly("PHDiagnostics", 0, 2)]
 
 namespace PHDiagnostics
 {
@@ -20,6 +20,31 @@ namespace PHDiagnostics
         private Snapshot before;
         private int parts;
         private bool timingAvailable;
+        private ScreenMessage banner;
+
+        private void DisplayStatus(double seconds)
+        {
+            string label = schedule.Status(seconds);
+            if (label == null) return;
+            if (banner == null)
+            {
+                banner = ScreenMessages.PostScreenMessage(label, float.PositiveInfinity,
+                    ScreenMessageStyle.UPPER_CENTER);
+            }
+            else if (banner.message != label)
+            {
+                banner.message = label;
+                if (banner.textInstance != null) banner.textInstance.SetText(label);
+            }
+        }
+
+        private void HideStatus()
+        {
+            var message = banner;
+            banner = null;
+            if (message != null && ScreenMessages.Instance != null)
+                ScreenMessages.RemoveMessage(message);
+        }
 
         private struct Snapshot
         {
@@ -63,10 +88,11 @@ namespace PHDiagnostics
                 if (schedule.Active) { Cancel("manual"); return; }
                 parts = PartCount();
                 if (parts == 0) { Notify("Place or select a craft first"); return; }
-                schedule.Start(Clock.GetTimestamp() / (double)Clock.Frequency);
+                double seconds = Clock.GetTimestamp() / (double)Clock.Frequency;
+                schedule.Start(seconds);
                 timingAvailable = true;
                 lastFrame = 0;
-                Notify("Warm-up 30 s, then 3 x 60 s. Keep the view still.");
+                DisplayStatus(seconds);
                 Debug.Log("[PHPerf] start scene=" + HighLogic.LoadedScene + " parts=" + parts +
                     " resolution=" + Screen.width + "x" + Screen.height +
                     " vsync=" + QualitySettings.vSyncCount + " cap=" + Application.targetFrameRate);
@@ -86,7 +112,9 @@ namespace PHDiagnostics
             if (PartCount() != parts) { Cancel("part-count"); return; }
 
             long now = Clock.GetTimestamp();
-            Step step = schedule.Tick(now / (double)Clock.Frequency);
+            double seconds = now / (double)Clock.Frequency;
+            Step step = schedule.Tick(seconds);
+            if (step != Step.Complete && step != Step.Finish) DisplayStatus(seconds);
             if (step == Step.None) return;
             if (step == Step.Begin)
             {
@@ -110,8 +138,13 @@ namespace PHDiagnostics
                 " wall=" + wall + " cpu=" + cpu + " gpu=" + gpu +
                 " before=" + before + " after=" + after +
                 " gc0=" + (after.collections - before.collections));
-            if (step == Step.Complete) Notify("Three runs complete");
-            else Notify("Run " + schedule.Run + " complete. Next window in 10 s.");
+            if (step == Step.Complete)
+            {
+                HideStatus();
+                ScreenMessages.PostScreenMessage("PH: Test complete | 3/3 runs recorded", 15f,
+                    ScreenMessageStyle.UPPER_CENTER);
+            }
+            else DisplayStatus(seconds);
         }
 
         private void Capture(bool record)
@@ -142,10 +175,12 @@ namespace PHDiagnostics
 
         private void Cancel(string reason)
         {
+            HideStatus();
             if (!schedule.Active) return;
             schedule.Cancel();
             Debug.Log("[PHPerf] cancelled reason=" + reason);
-            if (reason == "manual" || reason == "part-count") Notify("Measurement cancelled");
+            if (reason != "disabled" && reason != "destroyed")
+                Notify("Test cancelled (" + reason + ")");
         }
 
         private void OnApplicationFocus(bool focus) { if (!focus) Cancel("focus"); }
