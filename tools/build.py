@@ -43,7 +43,8 @@ def build(ksp, diagnostics=False, multi=False):
         if multi:
             from multi_model import multi_model
             dll = folder / "ProceduralHubsMulti.dll"
-            compile_cs(managed, dll, sorted((ROOT / "multi").glob("*.cs")), "library")
+            compile_cs(managed, dll, sorted((ROOT / "multi").glob("*.cs")), "library",
+                       ("UnityEngine.IMGUIModule", "UnityEngine.InputLegacyModule", "UnityEngine.TextRenderingModule"))
             checks = folder / "MultiTests.exe"
             compile_cs(managed, checks, [ROOT / "multi/Layout.cs", ROOT / "multi/NodeRemoval.cs",
                                          ROOT / "tests/MultiTests.cs", ROOT / "tests/NodeRemovalTests.cs"],

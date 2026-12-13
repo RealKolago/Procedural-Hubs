@@ -4,7 +4,7 @@ Build a station junction around the modules you already have. Procedural Hubs is
 
 **Status — experimental Windows build.** The [PH-01 prototype](docs/prototype.md) compares a fixed side node with one created by the plugin. It compiles against KSP 1.12.5. A rotated side attachment survived editor reload, flight start and revert. See [test evidence and diagnostics](docs/measurements.md). Use a disposable sandbox.
 
-The separate [PH-02 Multi-Node Hub](docs/multi.md) adds up to 16 side ports, independent axial toggles and automatic sizing. The Windows build has passed offline checks. In-game verification is pending.
+The separate [PH-02 Multi-Node Hub](docs/multi.md) adds up to 16 side ports, independent axial toggles and automatic sizing. The 0.3 Configure hub window adds direct port selection, presets and numeric input. The Windows build has passed offline checks. In-game verification of the new editor is pending.
 
 The base mod will require only KSP. Procedural Parts is an optional compatibility target. A first [paired VAB comparison](docs/measurements.md#paired-vab-comparison) is available. Flight performance and leak checks remain open.
 
