@@ -68,14 +68,14 @@ internal static class BodyTests
 
     private static void Compare(Spec s)
     {
-        var cylinder = s.Restore(s.Schema);
+        var cylinder = new Layout(s);
         Check(cylinder.OutlinePoints == null);
         for (int body = 1; body <= 2; ++body)
         {
             s.Body = body;
-            var layout = s.Restore(s.Schema);
+            var layout = new Layout(s);
             var points = layout.OutlinePoints;
-            Check(s.Schema >= 3 && points.Length >= 3 && points.Length <= 40);
+            Check(points.Length >= 3 && points.Length <= 40);
             Check(layout.Radius == cylinder.Radius && layout.OuterRadius >= layout.Radius);
             for (int i = 0; i < Layout.Slots; ++i)
             {
@@ -118,7 +118,7 @@ internal static class BodyTests
             s.SetCount(count);
             var baseline = new Layout(s);
             s.EdgeMm=edge; s.CornerMm=corner;
-            var l = s.Restore(6);
+            var l = new Layout(s);
             Check(l.Profile != null && l.Radius==baseline.Radius && l.HalfHeight==baseline.HalfHeight);
             for (int i=0;i<Layout.Slots;++i)
                 if (s.Enabled(i)) Check(l.KeepsConnection(baseline,i) && l.Ports[i].Reach==baseline.Ports[i].Reach);
@@ -153,7 +153,7 @@ internal static class BodyTests
         try { new Layout(invalid); throw new Exception("Short bevel accepted"); }
         catch (ArgumentException ex) { Check(ex.Message.Contains("short polygon")); }
         invalid.SetCount(16);
-        using (var wide = new BodyMeshes(invalid.Restore(6))) Inspect(wide.Skin,false,wide.SeatCount);
+        using (var wide = new BodyMeshes(new Layout(invalid))) Inspect(wide.Skin,false,wide.SeatCount);
         var ring = Spec.Default;
         ring.Body = 1;
         ring.Choose(Pattern.Ring);
@@ -163,7 +163,7 @@ internal static class BodyTests
         for (int mask=0;mask<=3;++mask)
         {
             ring.Branches = mask;
-            var l = ring.Restore(6);
+            var l = new Layout(ring);
             using (var meshes = new BodyMeshes(l))
             {
                 Inspect(meshes.Skin,false,meshes.SeatCount);
@@ -185,10 +185,10 @@ internal static class BodyTests
         s.Fit = FitMode.Compact;
         var flat = new Layout(s);
         Check(flat.Radius == .9375f);
-        Check(s.Restore(5).Spec.Fit == FitMode.Compact);
-        Check(Spec.Default.Restore(1).Spec.Fit == FitMode.Legacy);
+        Check(new Layout(s).Spec.Fit == FitMode.Compact);
+        Check(new Layout(Spec.Default).Spec.Fit == FitMode.Compact);
         s.EdgeMm = 250;
-        var taller = s.Restore(6);
+        var taller = new Layout(s);
         Check(Math.Abs(taller.HalfHeight-.75) < .000001);
         Check(taller.Ports[0].Reach > flat.Ports[0].Reach && taller.Ports[1].Reach > flat.Ports[1].Reach);
         Check(taller.Ports[2].Reach == flat.Ports[2].Reach);
@@ -197,7 +197,7 @@ internal static class BodyTests
         s.Body = 1;
         Check(new Layout(s).MaxCornerMm > 900);
         int cases = 0;
-        foreach (var fit in new[] { FitMode.Compact, FitMode.Legacy, FitMode.Spacious })
+        foreach (var fit in new[] { FitMode.Compact, FitMode.Standard, FitMode.Spacious })
         for (int body=0; body<=2; ++body)
         for (int sides=0; sides<=16; ++sides)
         {
@@ -245,7 +245,7 @@ internal static class BodyTests
     private static void BodyChange()
     {
         int cases = 0;
-        foreach (var fit in new[] { FitMode.Compact, FitMode.Standard, FitMode.Spacious, FitMode.Legacy, FitMode.Manual })
+        foreach (var fit in new[] { FitMode.Compact, FitMode.Standard, FitMode.Spacious, FitMode.Manual })
         foreach (int sides in new[] { 3, 4, 6, 16 })
         foreach (int edge in new[] { 0, 100 })
         {
@@ -256,7 +256,7 @@ internal static class BodyTests
             s.Body = 1;
             s.EdgeMm = edge;
             s.CornerMm = new Layout(s).MaxCornerMm;
-            var live = s.Restore(6);
+            var live = new Layout(s);
             var proposed = live.Spec;
             proposed.Body = 2;
             var next = new Layout(proposed,bodyChanged:true);
@@ -264,12 +264,12 @@ internal static class BodyTests
             Check(next.Spec.EdgeMm == edge && next.Spec.ManualMm == s.ManualMm);
             Check(next.HalfHeight == live.HalfHeight && next.Radius == live.Radius);
             Check(live.Spec.Body == 1 && live.Spec.CornerMm == s.CornerMm);
-            Check(next.Spec.Restore(6).MaxEdgeMm == next.MaxEdgeMm);
+            Check(new Layout(next.Spec).MaxEdgeMm == next.MaxEdgeMm);
             using (var meshes = new BodyMeshes(next)) Inspect(meshes.Skin,false,meshes.SeatCount);
             if (sides == 3)
             {
                 Check(next.Spec.CornerMm < s.CornerMm);
-                try { proposed.Restore(6); throw new Exception("Invalid saved radius accepted"); }
+                try { new Layout(proposed); throw new Exception("Invalid saved radius accepted"); }
                 catch (ArgumentException) { }
                 if (edge == 0 && fit == FitMode.Compact)
                     Console.WriteLine("Compact triangle: Corner " + s.CornerMm + " -> " + next.Spec.CornerMm + " mm");
@@ -314,7 +314,7 @@ internal static class BodyTests
             var baseline=new Layout(s);
             s.TopMm=top;
             s.BottomMm=bottom;
-            var l=s.Restore(7);
+            var l=new Layout(s);
             Check(l.Top.Plane==l.HalfHeight+l.Top.RiseMm*.001f);
             Check(l.Bottom.Plane==l.HalfHeight+l.Bottom.RiseMm*.001f);
             Check(top<0 ? l.Top.RiseMm>0 : l.Top.RiseMm==top);
@@ -344,7 +344,7 @@ internal static class BodyTests
                     Check(Math.Abs(lo*l.HalfHeight+l.Bottom.Plane)<.00001);
                 }
             }
-            var relative=l.WithRelative(true).Restore(7);
+            var relative=new Layout(l.WithRelative(true));
             Check(relative.Spec.EdgeMm==edge && relative.Spec.CornerMm==s.CornerMm);
             Check(relative.WithRelative(false).Equals(s));
             ++cases;
@@ -361,7 +361,7 @@ internal static class BodyTests
             s.CornerRate=body==0 ? 0 : Spec.Full;
             s.TopMm=height;
             s.BottomMm=-1;
-            var l=s.Restore(7);
+            var l=new Layout(s);
             using (var meshes=new BodyMeshes(l))
             {
                 Inspect(meshes.Skin,false,meshes.SeatCount);
@@ -376,7 +376,7 @@ internal static class BodyTests
         var linked=Spec.Default;
         linked.Linked=true;
         linked.SetEnd(false,425);
-        Check(linked.TopMm==425 && linked.Restore(7).Bottom.RiseMm==425);
+        Check(linked.TopMm==425 && new Layout(linked).Bottom.RiseMm==425);
         linked.SetEnd(true,-1);
         Check(linked.BottomMm==-1);
         linked.Body=1;
@@ -385,7 +385,7 @@ internal static class BodyTests
         linked.CornerRate=Spec.Full;
         var small=new Layout(linked);
         linked.Resize(0,2500,true);
-        var big=linked.Restore(7);
+        var big=new Layout(linked);
         Check(big.Spec.EdgeMm>small.Spec.EdgeMm && big.Spec.CornerMm==big.MaxCornerMm);
         Check(big.Spec.EdgeRate==500000 && big.Spec.CornerRate==Spec.Full);
         try { linked.Restore(6); throw new Exception("Old schema accepted slope"); }
@@ -413,8 +413,8 @@ internal static class BodyTests
             s.EdgeRate=rate;
             if (s.Split) s.PortRate=rate;
             if (body!=0) s.CornerRate=500000;
-            var l=s.Restore(8);
-            Check(l.Spec.Restore(8).Spec.Equals(l.Spec));
+            var l=new Layout(s);
+            Check(new Layout(l.Spec).Spec.Equals(l.Spec));
             var e=l.Top;
             Check(Math.Abs(e.RiseMm-e.Run*1000*Math.Tan(deg*Math.PI/180))<=.501);
             Check(Math.Abs(l.Ports[0].Reach-e.Plane)<.00001);
@@ -456,7 +456,7 @@ internal static class BodyTests
             a.BodyIn=a.PortIn=inward;
             a.EdgeRate=Spec.Full;
             a.CornerRate=body==0 ? 0 : Spec.Full;
-            var l=a.Restore(8);
+            var l=new Layout(a);
             Check(l.Spec.EdgeMm==l.EdgeBudget);
             var fixedUnits=new Layout(l.WithRelative(false));
             Check(fixedUnits.Top.Plane==l.Top.Plane && fixedUnits.Radius==l.Radius);
@@ -508,7 +508,7 @@ internal static class BodyTests
             double best=0;
             foreach(var p in l.Ports)
                 if(p.Enabled) best=Math.Max(best,v.x*p.X+v.y*p.Y+v.z*p.Z);
-            if(Math.Abs(best-l.Radius)<.00001) continue; // flat terminal caps
+            if(Math.Abs(best-l.Radius)<.00001 || (l.Spec.Enabled(0) && Math.Abs(v.y-l.UpperWall)<.00001) || (l.Spec.Enabled(1) && Math.Abs(v.y+l.LowerWall)<.00001)) continue; // flat terminal caps
             double d=v.x*v.x+v.y*v.y+v.z*v.z-best*best;
             Check(Math.Abs(d-l.HalfHeight*l.HalfHeight)<.00005);
         }
@@ -529,13 +529,12 @@ internal static class BodyTests
             if(mode==Pattern.Regular) s.SetCount(k);
             if(mode==Pattern.Ring) s.Branches=k;
             var t=s.SelectBody(3);
-            t.Independent=false; // Previous tube schema fixtures.
             foreach(int rate in new[]{0,250000,Spec.Full})
             {
                 var square=t;
                 square.Section=rate==0 ? 1 : 2;
                 square.TubeRate=rate;
-                var q=square.Restore(10);
+                var q=new Layout(square);
                 using(var pair=new BodyMeshes(q))
                 {
                     Inspect(pair.Skin,false,pair.SeatCount);
@@ -548,7 +547,7 @@ internal static class BodyTests
                         // A square port has more reach at a corner than a round port.
                         double far=0;
                         foreach(var v in pair.Skin.vertices)
-                            if(Math.Abs(v.y-q.Radius)<.00001)
+                            if(Math.Abs(v.y-q.UpperWall)<.00001)
                                 far=Math.Max(far,Math.Sqrt(v.x*v.x+v.z*v.z));
                         double c=(double)rate/Spec.Full;
                         Check(Math.Abs(far/q.HalfHeight-(Math.Sqrt(2)*(1-c)+c))<.00001);
@@ -557,19 +556,19 @@ internal static class BodyTests
             }
             Check(t.Mode==mode && t.Count==s.Count && t.Axes==axes && t.Branches==s.Branches);
             t.Resize(2,1250,true);
-            var l=t.Restore(t.Schema);
+            var l=new Layout(t);
             using(var pair=new BodyMeshes(l))
             {
                 Inspect(pair.Skin,false,pair.SeatCount);
                 Inspect(pair.Hull,true);
                 TubeSurface(l,pair.Skin);
-                Check(pair.Matches(t.Restore(t.Schema)));
+                Check(pair.Matches(new Layout(t)));
                 var solid=new Layout(t.SelectBody(0));
                 for(int i=0;i<Layout.Slots;i++)
                     if(s.Enabled(i))
                     {
                         Check(solid.KeepsConnection(l,i));
-                        Check(Math.Abs(l.Ports[i].Reach-l.Radius)<.00001);
+                        Check(Math.Abs(l.Ports[i].Reach-l.Wall(i))<.00001);
                     }
             }
             count++;
@@ -593,11 +592,11 @@ internal static class BodyTests
         foreach(int rotation in new[]{0,17,359})
         foreach(int angle in new[]{60,90,120})
         {
-            var s=Spec.Fresh; s.Choose(mode); s.Axes=0; s=s.SelectBody(3); s.Independent=false;
+            var s=Spec.Fresh; s.Choose(mode); s.Axes=0; s=s.SelectBody(3);
             s.Resize(2,size,false,true);
             s.Offset=rotation;
             s.Value=angle;
-            var l=s.Restore(9);
+            var l=new Layout(s);
             Check(l.Spec.Axes==0 && l.Profile==null);
             var solid=Spec.Fresh;
             solid.Choose(mode);
@@ -620,7 +619,7 @@ internal static class BodyTests
             }
             ++tubes;
         }
-        var bad=Spec.Fresh; bad.Choose(Pattern.Cross); bad.Axes=0; bad=bad.SelectBody(3); bad.Independent=false;
+        var bad=Spec.Fresh; bad.Choose(Pattern.Cross); bad.Axes=0; bad=bad.SelectBody(3);
         bad.Resize(2,2500,false);
         try { new Layout(bad); throw new Exception("Mixed tube sizes"); } catch(ArgumentException) {}
         bad.Resize(2,1250,false);
@@ -641,15 +640,15 @@ internal static class BodyTests
             s.Resize(0,upper,false);
             s.Resize(1,1875,false);
             s=s.SelectBody(3);
-            Check(s.RoundRate==Spec.Full && s.Schema==11);
+            Check(s.RoundRate==Spec.Full);
             s.Section=2; s.TubeRate=rate;
             s.Resize(2,1250,false,true);
             Check(s.Millimetres(0)==upper && s.Millimetres(1)==1875);
-            var baseline=s.Restore(11);
+            var baseline=s.Restore(13);
             s.SetLength(0,5250);
             s.SetLength(1,2650);
             s.SetLength(2,6200);
-            var l=s.Restore(11);
+            var l=s.Restore(13);
             Check(l.Spec.Equals(s) && Math.Abs(l.TotalHeight-7.9)<.00001);
             Check(Math.Abs(l.Ports[0].Reach-5.25)<.00001);
             Check(Math.Abs(l.Ports[1].Reach-2.65)<.00001);
@@ -705,16 +704,6 @@ internal static class BodyTests
             }
         }
         Console.WriteLine("PASS: six radial and two axial nodes on cap centres");
-        var old=Spec.Fresh.SelectBody(3);
-        old.SetCount(12);
-        old.Independent=false;
-        var legacy=old.Restore(10);
-        var edit=legacy.EditableArms();
-        edit.SetLength(0,3200);
-        var revised=edit.Restore(11);
-        Check(Math.Abs(legacy.LowerWall-revised.LowerWall)<.00051 &&
-            Math.Abs(legacy.Radius-revised.Radius)<.00101);
-        Check(legacy.UpperWall==legacy.Radius && revised.UpperWall>legacy.UpperWall);
         Console.WriteLine("PASS: "+count+" independent tube lengths and widths");
     }
 
@@ -774,10 +763,10 @@ internal static class BodyTests
             s.SetCount(count);
             s.Axes=axes;
             s.Body=body;
-            var old=s.Restore(8);
+            var old=new Layout(s);
             s.EnableStubs();
-            var l=s.Restore(12);
-            Check(l.Spec.Restore(12).Spec.Equals(l.Spec));
+            var l=s.Restore(13);
+            Check(l.Spec.Restore(13).Spec.Equals(l.Spec));
             Check(l.SpanMm==l.CoreMm+(count>0 ? 300 : 0));
             using(var mesh=new BodyMeshes(l))
             {
@@ -803,7 +792,7 @@ internal static class BodyTests
         }
         var defaults=Spec.Fresh;
         defaults.EnableStubs();
-        var fresh=defaults.Restore(12);
+        var fresh=defaults.Restore(13);
         Check(Math.Abs(fresh.Ports[0].Reach-.8375)<.00001);
         Check(Math.Abs(fresh.Ports[2].Reach-1.0875)<.00001);
         var one=Spec.Fresh;
@@ -829,12 +818,98 @@ internal static class BodyTests
         try { ends.Dimension(2,199); throw new Exception("Short side extension accepted"); }
         catch(ArgumentException) {}
         var tube=ends.Spec.SelectBody(3);
-        Check(!tube.Stubs && tube.Schema==11 && tube.SelectBody(0).Stubs);
+        Check(!tube.Stubs && tube.Tubes && tube.SelectBody(0).Stubs);
         Console.WriteLine("PASS: "+cases+" extension layouts, 2R, odd mm, linked ends and keep-out");
+    }
+
+    private static void EditorDimensions()
+    {
+        int n;
+        foreach(var text in new[]{"641.5","641,5"})
+            Check(Spec.TrySize(2,text,out n) && n==1283);
+        foreach(var text in new[]{"", "4.", "12,3", "-1", "1e2", "30000.1", "a"})
+            Check(!Spec.TrySize(2,text,out n));
+        foreach(int i in new[]{0,1,3,4})
+            Check(Spec.TrySize(i,"2800",out n) && n==2800 && !Spec.TrySize(i,"150.5",out n));
+
+        var s=Spec.Fresh;
+        s.EnableStubs();
+        s.SetCount(5);
+        s.Body=2; s.Fit=FitMode.Manual;
+        s.ManualMm=2195; s.SideTwice=1283;
+        s.SetEnd(true,-300);
+        var five=new Layout(s);
+        Check(five.SpanMm==3478);
+        s.SetCount(6);
+        var six=new Layout(s,true);
+        Check(six.CoreMm==2563 && six.Spec.SideTwice==915 && six.SpanMm==3478);
+        var revised=new Layout(six.Dimension(1,2700));
+        Check(revised.SpanMm==3478 && revised.Spec.SideTwice==778);
+        s.SideTwice=200;
+        var minimal=new Layout(s,true);
+        Check(minimal.SpanMm==2763 && minimal.CoreMm==2563 && minimal.Spec.SideTwice==200);
+        for(int i=1;i<=12;i++)
+        {
+            try { six.Spec.Restore(i); throw new Exception("Previous schema accepted"); }
+            catch(ArgumentException) {}
+        }
+        Check(six.Spec.Restore(13).SpanMm==3478);
+        Console.WriteLine("PASS: dimensions, 5 to 6 sides at 3478 mm, 100 mm floor, save formats");
+    }
+
+    private static void JointTests()
+    {
+        int cases=0;
+        foreach(int body in new[]{0,1,2})
+        foreach(int sides in new[]{1,4,6,16})
+        foreach(int rate in new[]{0,500000,Spec.Full})
+        foreach(int slope in new[]{0,-300})
+        {
+            var s=Spec.Fresh;
+            s.EnableStubs(); s.JointRate=rate;
+            s.SetCount(sides); s.Body=body; s.SetEnd(true,slope);
+            if(body>0) s.CornerRate=500000;
+            s.SideTwice=800; s.Offset=17;
+            var l=s.Restore(13);
+            using(var pair=new BodyMeshes(l))
+            {
+                var t=pair.Skin.triangles;
+                var v=pair.Skin.vertices;
+                var edges=new HashSet<Tuple<Vector3,Vector3>>();
+                for(int i=0;i<t.Length;i+=3)
+                {
+                    var a=v[t[i]]; var b=v[t[i+1]]; var c=v[t[i+2]];
+                    var u=b-a; var w=c-a;
+                    double x=u.y*w.z-u.z*w.y,y=u.z*w.x-u.x*w.z,z=u.x*w.y-u.y*w.x;
+                    Check(x*x+y*y+z*z>0);
+                    Check(edges.Add(Tuple.Create(a,b)) && edges.Add(Tuple.Create(b,c)) && edges.Add(Tuple.Create(c,a)));
+                }
+                foreach(var e in edges) Check(edges.Contains(Tuple.Create(e.Item2,e.Item1)));
+                foreach(var normal in pair.Skin.normals)
+                    Check(Math.Abs(normal.x*normal.x+normal.y*normal.y+normal.z*normal.z-1)<.00001);
+                for(int i=0;i<Layout.Slots;i++)
+                {
+                    var p=l.Ports[i];
+                    if(!p.Enabled) continue;
+                    if(rate==0 || i<2 && slope!=0) { Check(p.Blend==0); continue; }
+                    Check(p.Blend>0);
+                    for(int j=0;j<BodyMeshes.Segments;j++)
+                    for(int k=0;k<=BodyMeshes.JointSteps;k++)
+                    {
+                        var a=BodyMeshes.Joint(l,p,j,k);
+                        Check(p.Reach-(p.X*a.x+p.Y*a.y+p.Z*a.z)>.09999);
+                    }
+                }
+            }
+            cases++;
+        }
+        Console.WriteLine("PASS: "+cases+" joint blends, closed meshes, normals and 100 mm reserve");
     }
 
     public static void Run()
     {
+        EditorDimensions();
+        JointTests();
         Extensions();
         SideSeats();
         IndependentArms();
@@ -860,7 +935,7 @@ internal static class BodyTests
         s.SetCount(6); s.Offset = 0; s.Resize(0,3330,false); s.Resize(1,2500,false);
         Compare(s);
         s.Body = 1;
-        Check(s.Restore(3).OutlinePoints.Length == 6);
+        Check(new Layout(s).OutlinePoints.Length == 6);
         try { s.Restore(2); throw new Exception("Polygon in old schema"); }
         catch (ArgumentException) { }
         s.SetCount(3); s.Angles = "000006120";

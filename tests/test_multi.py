@@ -19,7 +19,7 @@ class MultiPackage(unittest.TestCase):
             "Plugins/ProceduralHubsMulti.dll", "LICENSE")])
         self.cfg = z.read(ROOT + "Parts/Multi.cfg").decode()
         self.assertIn("model = ProceduralHubs/Parts/Multi", self.cfg)
-        self.assertIn("schema = 12", self.cfg)
+        self.assertIn("schema = 13", self.cfg)
         for option in ("sideTwice = 300", "topStub = 150", "bottomStub = 150", "linkStubs = true"):
             self.assertIn(option, self.cfg)
         self.assertIn("fit = 1", self.cfg)
