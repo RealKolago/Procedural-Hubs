@@ -15,13 +15,14 @@ namespace ProceduralHubs.Multi
         private int selected, menu;
         private bool invalidAngle, shipChanged, rounding;
         private string edgeLabel, cornerLabel;
+        private int edgeMax, cornerMax;
         private Spec draft;
         private Layout target, limits;
         private Vector3 shift;
         private Color tint;
         private Ghost ghost;
         private bool allowed;
-        private static readonly string[] Fits = { "Legacy", "Compact", "Standard", "Spacious", "Manual" };
+        private static readonly string[] Fits = { "Compact", "Standard", "Spacious", "Manual" };
         private static readonly string[] Bodies = { "Cylinder", "Polygon", "Beveled Polygon" };
         private static readonly string[] Patterns = { "Regular", "L", "T", "Y", "Cross", "Ring Segment" };
         private static readonly string[] Controls = { "Sides", "Opening", "Branch", "Fork", "Axes", "Segments" };
@@ -117,11 +118,23 @@ namespace ProceduralHubs.Multi
                     draft = target.Spec;
                     manual = draft.ManualMm.ToString();
                 }
+                edgeMax = target.MaxEdgeMm;
+                cornerMax = target.MaxCornerMm;
                 if (draft.Fit == FitMode.Manual) limits = target;
             }
             catch (System.ArgumentException ex)
             {
-                // Only an invalid manual entry needs a separate recovery range.
+                // A smaller body can invalidate a previously legal radius.
+                var flat = draft;
+                flat.EdgeMm = flat.CornerMm = 0;
+                try
+                {
+                    var bounds = new Layout(flat);
+                    edgeMax = Mathf.Min(bounds.MaxEdgeMm, draft.Body == 0 ? bounds.MaxEdgeMm :
+                        Mathf.Max(0,bounds.MaxCornerMm-draft.CornerMm));
+                    cornerMax = Mathf.Max(0,bounds.MaxCornerMm-draft.EdgeMm);
+                }
+                catch (System.ArgumentException) { edgeMax = cornerMax = 0; }
                 if (draft.Fit == FitMode.Manual)
                 {
                     var small = draft;
@@ -300,7 +313,12 @@ namespace ProceduralHubs.Multi
             GUI.Label(new Rect(10,y,378,26),status);
             GUI.contentColor = old;
             y += 28;
-            if (Button(10,y,112,"Reset")) Stage(Spec.Default);
+            if (Button(10,y,112,"Reset"))
+            {
+                var reset = Spec.Default;
+                reset.Fit = FitMode.Compact;
+                Stage(reset);
+            }
             if (Button(127,y,120,"Cancel")) { Close(); return; }
             GUI.enabled = allowed;
             if (Button(252,y,136,"Apply") && allowed && target != null)
@@ -325,7 +343,7 @@ namespace ProceduralHubs.Multi
         private void Choice(ref int y, int id, string label, string[] options, int index)
         {
             GUI.Label(new Rect(10,y,110,26),label);
-            if (Button(127,y,225,options[index]) | Button(355,y,33,menu == id ? "^" : "v"))
+            if (Button(127,y,225,index < 0 ? "As saved" : options[index]) | Button(355,y,33,menu == id ? "^" : "v"))
                 menu = menu == id ? 0 : id;
             y += 32;
             if (menu != id) return;
@@ -337,7 +355,7 @@ namespace ProceduralHubs.Multi
                 if (id == 2) s.Choose((Pattern)i);
                 if (id == 3)
                 {
-                    s.Fit = (FitMode)i;
+                    s.Fit = (FitMode)(i+1);
                     s.ManualMm = s.Fit == FitMode.Manual ?
                         Mathf.CeilToInt((target ?? displayed).Radius*2000) : 0;
                 }
@@ -350,9 +368,12 @@ namespace ProceduralHubs.Multi
         {
             GUI.Label(new Rect(10,y,128,26),edge ? edgeLabel : cornerLabel);
             int old = edge ? draft.EdgeMm : draft.CornerMm;
-            int mm = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,150,20),old,0,250));
-            if (Button(135,y,26,"-")) mm = Mathf.Max(0,old-1);
-            if (Button(322,y,26,"+")) mm = Mathf.Min(250,old+1);
+            int max = edge ? edgeMax : cornerMax;
+            int start = Mathf.Min(old,max);
+            int next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,150,20),start,0,Mathf.Max(1,max)));
+            int mm = next == start ? old : Mathf.Min(next,max);
+            if (Button(135,y,26,"-")) mm = Mathf.Min(max,Mathf.Max(0,old-1));
+            if (Button(322,y,26,"+")) mm = Mathf.Min(max,old+1);
             if (Button(354,y,34,"0")) mm = 0;
             if (mm != old)
             {
@@ -387,7 +408,7 @@ namespace ProceduralHubs.Multi
         {
             Choice(ref y,1,"Body",Bodies,draft.Body);
             Choice(ref y,2,"Layout",Patterns,(int)draft.Mode);
-            Choice(ref y,3,"Auto Fit",Fits,(int)draft.Fit);
+            Choice(ref y,3,"Auto Fit",Fits,(int)draft.Fit-1);
             if (draft.Fit == FitMode.Manual)
             {
                 GUI.Label(new Rect(10,y,116,26),"Wall dia. (mm)");

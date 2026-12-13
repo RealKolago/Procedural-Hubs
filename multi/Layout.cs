@@ -111,7 +111,7 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
-            if ((uint)EdgeMm > 250 || (uint)CornerMm > 250 || (Body == 0 && CornerMm != 0))
+            if ((uint)EdgeMm > 16000 || (uint)CornerMm > 16000 || (Body == 0 && CornerMm != 0))
                 throw new ArgumentException("Invalid body radii");
             if ((uint)Fit > (uint)FitMode.Manual ||
                 (Fit == FitMode.Manual ? ManualMm < 1250 || ManualMm > 32000 : ManualMm != 0))
@@ -247,6 +247,7 @@ namespace ProceduralHubs.Multi
 
         public readonly int MinimumMm;
         public readonly int MaximumMm;
+        public readonly int MaxEdgeMm, MaxCornerMm;
 
         // Quadratic travel gives finer control near the compact limit.
         public float SliderPosition(int mm)
@@ -267,6 +268,7 @@ namespace ProceduralHubs.Multi
             spec.Validate();
             int left = -1, right = -1;
             double radius = .625, height = .3125, area = 0;
+            double axialNeck = 0, sideNeck = .001;
             for (int i = 0; i < Slots; ++i)
             {
                 if (!spec.Enabled(i)) continue;
@@ -285,7 +287,12 @@ namespace ProceduralHubs.Multi
                 area += d * d;
                 double diameter = spec.Fit == FitMode.Legacy ? d : mm/1000.0;
                 radius = Math.Max(radius, (i < 2 ? .55 : .75) * diameter);
-                if (i < 2) continue;
+                if (i < 2)
+                {
+                    axialNeck = Math.Max(axialNeck,mm*.0004);
+                    continue;
+                }
+                sideNeck = Math.Max(sideNeck,mm*.0004);
                 height = Math.Max(height, .55 * d);
                 for (int j = 2; j < i; ++j)
                 {
@@ -328,6 +335,16 @@ namespace ProceduralHubs.Multi
                 MaximumMm = (int)Math.Floor(32000 / extent + 1e-8);
                 if (OuterRadius > 16) throw new ArgumentException("Corners exceed 32 m envelope");
             }
+            int combined = RoundedProfile.CombinedLimit(OutlinePoints,radius);
+            MaxCornerMm = spec.Body == 0 ? 0 : Math.Max(0,combined-spec.EdgeMm);
+            MaxEdgeMm = Math.Max(0,Math.Min(combined-spec.CornerMm,
+                (int)Math.Floor((radius-axialNeck)*1000+1e-7)));
+            if (spec.EdgeMm+spec.CornerMm > combined)
+                throw new ArgumentException("Reduce radii for short polygon edges or body width");
+            if (spec.EdgeMm > MaxEdgeMm)
+                throw new ArgumentException("Edge max " + MaxEdgeMm + " mm");
+            // Keep the side collar necks in the straight belt. Both ends move equally.
+            height = Math.Max(height,sideNeck+spec.EdgeMm*.001);
             HalfHeight = (float)height;
             if (spec.EdgeMm != 0 || spec.CornerMm != 0)
             {

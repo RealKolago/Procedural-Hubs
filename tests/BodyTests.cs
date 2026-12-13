@@ -126,7 +126,7 @@ internal static class BodyTests
             ++cases;
         }
         var invalid = Spec.Default;
-        invalid.EdgeMm = 250;
+        invalid.EdgeMm = new Layout(invalid).MaxEdgeMm + 1;
         try { new Layout(invalid); throw new Exception("Excessive rim radius"); }
         catch (ArgumentException) { }
         invalid.EdgeMm = 1;
@@ -170,8 +170,72 @@ internal static class BodyTests
         Console.WriteLine("PASS: " + cases + " rounded profiles, closed meshes, normals, reuse and schema");
     }
 
+    private static void AdaptiveRadii()
+    {
+        var s = Spec.Default;
+        s.Fit = FitMode.Compact;
+        var flat = new Layout(s);
+        Check(flat.Radius == .9375f);
+        Check(s.Restore(5).Spec.Fit == FitMode.Compact);
+        Check(Spec.Default.Restore(1).Spec.Fit == FitMode.Legacy);
+        s.EdgeMm = 250;
+        var taller = s.Restore(6);
+        Check(Math.Abs(taller.HalfHeight-.75) < .000001);
+        Check(taller.Ports[0].Reach > flat.Ports[0].Reach && taller.Ports[1].Reach > flat.Ports[1].Reach);
+        Check(taller.Ports[2].Reach == flat.Ports[2].Reach);
+        s.EdgeMm = 0;
+        Check(new Layout(s).HalfHeight == flat.HalfHeight);
+        s.Body = 1;
+        Check(new Layout(s).MaxCornerMm > 900);
+        int cases = 0;
+        foreach (var fit in new[] { FitMode.Compact, FitMode.Legacy, FitMode.Spacious })
+        for (int body=0; body<=2; ++body)
+        for (int sides=0; sides<=16; ++sides)
+        {
+            s = Spec.Default;
+            s.Fit = fit;
+            s.SetCount(sides);
+            s.Body = body;
+            s.Offset = 19;
+            var bounds = new Layout(s);
+            for (int mode=0;mode<(body==0 ? 1 : 3);++mode)
+            {
+                var probe = s;
+                if (mode==0) probe.EdgeMm = bounds.MaxEdgeMm;
+                else
+                {
+                    if (mode==2) probe.EdgeMm = bounds.MaxEdgeMm/2;
+                    probe.CornerMm = new Layout(probe).MaxCornerMm;
+                }
+                var layout = new Layout(probe);
+                using (var meshes = new BodyMeshes(layout)) Inspect(meshes.Skin,false);
+                if (mode==0) ++probe.EdgeMm;
+                else ++probe.CornerMm;
+                try { new Layout(probe); throw new Exception("Allowed radius above slider bound"); }
+                catch (ArgumentException) { }
+                ++cases;
+            }
+        }
+        foreach (int body in new[] { 1,2 })
+        foreach (int segments in new[] { 3,7,64 })
+        for (int mask=0;mask<=3;mask++)
+        {
+            s = Spec.Default;
+            s.Fit = FitMode.Compact;
+            s.Body = body;
+            s.Choose(Pattern.Ring);
+            s.Value = segments;
+            s.Branches = mask;
+            s.EdgeMm = new Layout(s).MaxEdgeMm/2;
+            s.CornerMm = new Layout(s).MaxCornerMm;
+            using (var meshes = new BodyMeshes(new Layout(s))) Inspect(meshes.Skin,false);
+        }
+        Console.WriteLine("PASS: " + cases + " radius stops, 24 ring extremes, auto height and attachment reach");
+    }
+
     public static void Run()
     {
+        AdaptiveRadii();
         Rounded();
         var s = Spec.Default;
         for (int count = 0; count <= 16; ++count)

@@ -7,7 +7,7 @@ import unittest
 import zipfile
 
 ARCHIVE = Path(__file__).resolve().parents[1] / "out/PH-02.zip"
-ROOT = "GameData/ProceduralHubsMulti/"
+ROOT = "GameData/ProceduralHubs/"
 
 
 class MultiPackage(unittest.TestCase):
@@ -19,6 +19,9 @@ class MultiPackage(unittest.TestCase):
             "Parts/Multi.cfg", "Parts/Multi.mu", "Parts/PH02Finish.png",
             "Plugins/ProceduralHubsMulti.dll", "LICENSE")])
         self.cfg = z.read(ROOT + "Parts/Multi.cfg").decode()
+        self.assertIn("model = ProceduralHubs/Parts/Multi", self.cfg)
+        self.assertIn("schema = 5", self.cfg)
+        self.assertIn("fit = 1", self.cfg)
         self.data = z.read(ROOT + "Parts/Multi.mu")
 
     def read(self, fmt):
@@ -72,7 +75,7 @@ class MultiPackage(unittest.TestCase):
         self.assertEqual(self.read_header(), (76543, 5))
         self.assertIn(b"PH02Finish.png", self.data)
         values = self.transform("PH02Core")
-        self.assertAlmostEqual(values[7], .375 + 1.29/math.sqrt(2), places=6)
+        self.assertAlmostEqual(values[7], .9375, places=6)
         self.assertEqual(values[8], .6875)
         body, triangles = self.surface(True)
         self.assertEqual(triangles, 512)
@@ -98,7 +101,7 @@ class MultiPackage(unittest.TestCase):
             if slot < 2:
                 self.assertAlmostEqual(abs(transform[1]) + transform[9]*.2, .9375)
             elif slot < 6:
-                self.assertAlmostEqual(math.hypot(*transform[:3]), .375 + 1.29/math.sqrt(2), places=6)
+                self.assertAlmostEqual(math.hypot(*transform[:3]), .9375, places=6)
             else:
                 self.assertEqual(transform[:3], (0,0,0))
 
