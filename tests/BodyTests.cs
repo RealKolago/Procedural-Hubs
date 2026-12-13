@@ -32,16 +32,16 @@ namespace UnityEngine
 
 internal static class BodyTests
 {
-    private static void Check(bool ok)
+    private static void Check(bool ok, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
-        if (!ok) throw new Exception("PH-02 body assertion failed");
+        if (!ok) throw new Exception("PH-02 body assertion failed at line " + line);
     }
 
     private static void Inspect(Mesh mesh, bool proxy)
     {
         var v = mesh.vertices;
         var t = mesh.triangles;
-        if (proxy) Check(t.Length/3 <= 160 && mesh.uv == null);
+        if (proxy) Check(t.Length/3 <= 240 && mesh.uv == null);
         else Check(mesh.uv.Length == v.Length);
         var edges = new HashSet<Tuple<Vector3,Vector3>>();
         for (int i = 0; i < t.Length; i += 3)
@@ -283,8 +283,113 @@ internal static class BodyTests
         Console.WriteLine("PASS: " + cases + " polygon switches, strict restore and fixed Edge");
     }
 
+    private static void Transitions()
+    {
+        int cases = 0;
+        foreach (int body in new[] {0,1,2})
+        foreach (int sides in new[] {3,4,7,16})
+        foreach (int axes in new[] {0,1,2,3})
+        foreach (int top in new[] {0,-1,1,600})
+        foreach (int bottom in new[] {0,-1,200})
+        foreach (int edge in new[] {0,50})
+        {
+            if (top==0 && bottom==0) continue;
+            var s=Spec.Default;
+            s.Fit=FitMode.Compact;
+            s.Body=body;
+            s.Axes=axes;
+            s.SetCount(sides);
+            s.EdgeMm=edge;
+            s.CornerMm=body==0 ? 0 : 75;
+            s.Resize(1,1875,false);
+            var baseline=new Layout(s);
+            s.TopMm=top;
+            s.BottomMm=bottom;
+            var l=s.Restore(7);
+            Check(l.Top.Plane==l.HalfHeight+l.Top.RiseMm*.001f);
+            Check(l.Bottom.Plane==l.HalfHeight+l.Bottom.RiseMm*.001f);
+            Check(top<0 ? l.Top.RiseMm>0 : l.Top.RiseMm==top);
+            Check(bottom<0 ? l.Bottom.RiseMm>0 : l.Bottom.RiseMm==bottom);
+            for (int i=0;i<Layout.Slots;++i)
+            {
+                Check(l.Ports[i].Enabled==baseline.Ports[i].Enabled);
+                if (!l.Ports[i].Enabled) continue;
+                Check(l.KeepsConnection(baseline,i));
+                float delta = i==0 ? l.Top.RiseMm*.001f : i==1 ? l.Bottom.RiseMm*.001f : 0;
+                Check(Math.Abs(l.Ports[i].Reach-baseline.Ports[i].Reach-delta)<.00001);
+            }
+            using (var meshes=new BodyMeshes(l))
+            {
+                Inspect(meshes.Skin,false);
+                Inspect(meshes.Hull,true);
+                Check(!meshes.Matches(baseline));
+                foreach (var mesh in new[] { meshes.Skin,meshes.Hull })
+                {
+                    float hi=0,lo=0;
+                    foreach (var v in mesh.vertices)
+                    {
+                        hi=Math.Max(hi,v.y);
+                        lo=Math.Min(lo,v.y);
+                    }
+                    Check(Math.Abs(hi*l.HalfHeight-l.Top.Plane)<.00001);
+                    Check(Math.Abs(lo*l.HalfHeight+l.Bottom.Plane)<.00001);
+                }
+            }
+            var relative=l.WithRelative(true).Restore(7);
+            Check(relative.Spec.EdgeMm==edge && relative.Spec.CornerMm==s.CornerMm);
+            Check(relative.WithRelative(false).Equals(s));
+            ++cases;
+        }
+        foreach (int body in new[] {0,1,2})
+        foreach (int edgeRate in new[] {0,1,500000,Spec.Full})
+        foreach (int height in new[] {1,16000})
+        {
+            var s=Spec.Default;
+            s.Body=body;
+            s.Fit=FitMode.Compact;
+            s.Relative=true;
+            s.EdgeRate=edgeRate;
+            s.CornerRate=body==0 ? 0 : Spec.Full;
+            s.TopMm=height;
+            s.BottomMm=-1;
+            var l=s.Restore(7);
+            using (var meshes=new BodyMeshes(l))
+            {
+                Inspect(meshes.Skin,false);
+                Inspect(meshes.Hull,true);
+                foreach (var n in meshes.Skin.normals)
+                    Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1) < .00001);
+                var other=s;
+                other.TopMm=height==1 ? 2 : 1;
+                Check(!meshes.Matches(new Layout(other)));
+            }
+        }
+        var linked=Spec.Default;
+        linked.Linked=true;
+        linked.SetEnd(false,425);
+        Check(linked.TopMm==425 && linked.Restore(7).Bottom.RiseMm==425);
+        linked.SetEnd(true,-1);
+        Check(linked.BottomMm==-1);
+        linked.Body=1;
+        linked.Relative=true;
+        linked.EdgeRate=500000;
+        linked.CornerRate=Spec.Full;
+        var small=new Layout(linked);
+        linked.Resize(0,2500,true);
+        var big=linked.Restore(7);
+        Check(big.Spec.EdgeMm>small.Spec.EdgeMm && big.Spec.CornerMm==big.MaxCornerMm);
+        Check(big.Spec.EdgeRate==500000 && big.Spec.CornerRate==Spec.Full);
+        try { linked.Restore(6); throw new Exception("Old schema accepted slope"); }
+        catch (ArgumentException) { }
+        linked.SetEnd(true,16001);
+        try { new Layout(linked); throw new Exception("Height overflow"); }
+        catch (ArgumentException) { }
+        Console.WriteLine("PASS: " + cases + " axial profiles, independent nodes, linked heights and percentage round trips");
+    }
+
     public static void Run()
     {
+        Transitions();
         BodyChange();
         AdaptiveRadii();
         Rounded();

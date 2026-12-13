@@ -12,19 +12,23 @@ namespace ProceduralHubs.Multi
 
         private readonly int edge, corner;
         private readonly float radius, height;
+        private readonly Layout.EndShape top, bottom;
 
-        public BodyMeshes(Layout l) : this(l.OutlinePoints,l.Profile)
+        public BodyMeshes(Layout l) : this(l.OutlinePoints,l.Profile,l)
         {
             edge = l.Spec.EdgeMm;
             corner = l.Spec.CornerMm;
             radius = l.Radius;
             height = l.HalfHeight;
+            top = l.Top;
+            bottom = l.Bottom;
         }
 
-        public bool Matches(Layout l) => edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
+        public bool Matches(Layout l) => top.RiseMm == l.Top.RiseMm && bottom.RiseMm == l.Bottom.RiseMm &&
+            top.Scale == l.Top.Scale && bottom.Scale == l.Bottom.Scale && edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
             (l.Profile == null || (radius == l.Radius && height == l.HalfHeight)) && Matches(l.OutlinePoints);
 
-        public BodyMeshes(Corner[] points, RoundedProfile profile = null)
+        public BodyMeshes(Corner[] points, RoundedProfile profile = null, Layout layout = null)
         {
             outline = points;
             try
@@ -32,7 +36,8 @@ namespace ProceduralHubs.Multi
                 Skin = new Mesh { name = "PH02 body" };
                 Hull = new Mesh { name = "PH02 convex proxy" };
                 Fill(Skin, points, false, profile);
-                Fill(Hull, points, true);
+                if (layout != null && layout.Spec.Sloped) TaperHull(Hull,layout);
+                else Fill(Hull, points, true);
             }
             catch { Dispose(); throw; }
         }
@@ -50,6 +55,43 @@ namespace ProceduralHubs.Multi
             if (Skin != null) UnityEngine.Object.Destroy(Skin);
             if (Hull != null) UnityEngine.Object.Destroy(Hull);
             Skin = Hull = null;
+        }
+
+        // A maximum of 30 samples and four rings keeps the proxy below 255 triangles.
+        private static void TaperHull(Mesh mesh,Layout l)
+        {
+            var points = l.OutlinePoints;
+            int n = Math.Min(30,points.Length);
+            int low = l.Bottom.RiseMm > 0 ? 1 : 0;
+            int high = low+1;
+            int last = high+(l.Top.RiseMm > 0 ? 1 : 0);
+            var vertices = new Vector3[(last+1)*n+2];
+            var indices = new int[n*6*(1+last)];
+            int t=0;
+            for (int j=0; j<=last; ++j)
+            {
+                float y = j<low ? -l.Bottom.Plane/l.HalfHeight : j>high ? l.Top.Plane/l.HalfHeight : j==low ? -1 : 1;
+                float scale = j<low ? l.Bottom.Scale : j>high ? l.Top.Scale : 1;
+                if (j==0 || j==last) vertices[vertices.Length-(j==0 ? 2 : 1)]=new Vector3(0,y,0);
+                for (int i=0; i<n; ++i)
+                {
+                    var p = points[i*points.Length/n];
+                    int a=j*n+i, b=j*n+(i+1)%n;
+                    vertices[a]=new Vector3((float)p.X*scale,y,(float)p.Z*scale);
+                    if (j==0 || j==last)
+                    {
+                        indices[t++]=vertices.Length-(j==0 ? 2 : 1);
+                        indices[t++]=j==0 ? b : a;
+                        indices[t++]=j==0 ? a : b;
+                    }
+                    if (j==last) continue;
+                    indices[t++]=a; indices[t++]=b; indices[t++]=b+n;
+                    indices[t++]=a; indices[t++]=b+n; indices[t++]=a+n;
+                }
+            }
+            mesh.vertices=vertices;
+            mesh.triangles=indices;
+            mesh.RecalculateBounds();
         }
 
         private static readonly float[] Levels = { -1, -.93f, -.84f, -.81f, .81f, .84f, .93f, 1 };
@@ -74,8 +116,8 @@ namespace ProceduralHubs.Multi
                     indices[t++] = v;
                     indices[t++] = v+1;
                     indices[t++] = v+2;
-                    vertices[v++] = new Vector3(0,side,0);
                     int row = side > 0 ? bands : 0;
+                    vertices[v++] = new Vector3(0,profile == null ? side : profile.Level(row),0);
                     vertices[v++] = profile == null ? At(side > 0 ? a : b,side) : profile.Point(side>0?i:next,row);
                     vertices[v++] = profile == null ? At(side > 0 ? b : a,side) : profile.Point(side>0?next:i,row);
                     if (normals != null) for (int k=v-3;k<v;++k) normals[k] = new Vector3(0,side,0);
@@ -92,13 +134,13 @@ namespace ProceduralHubs.Multi
                     indices[t++] = v+3;
                     if (profile != null)
                     {
-                        normals[v] = profile.SurfaceNormal(i,j,i);
+                        normals[v] = profile.SurfaceNormal(i,j,i,j);
                         vertices[v++] = profile.Point(i,j);
-                        normals[v] = profile.SurfaceNormal(next,j,i);
+                        normals[v] = profile.SurfaceNormal(next,j,i,j);
                         vertices[v++] = profile.Point(next,j);
-                        normals[v] = profile.SurfaceNormal(next,j+1,i);
+                        normals[v] = profile.SurfaceNormal(next,j+1,i,j);
                         vertices[v++] = profile.Point(next,j+1);
-                        normals[v] = profile.SurfaceNormal(i,j+1,i);
+                        normals[v] = profile.SurfaceNormal(i,j+1,i,j);
                         vertices[v++] = profile.Point(i,j+1);
                         var color = new Vector2((profile.Color(j)+.5f)/4,.5f);
                         for (int k=v-4;k<v;++k) uv[k] = color;
