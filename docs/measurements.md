@@ -29,6 +29,24 @@ PH-Test-02, five parts, 3840 × 2160, VSync 1, frame cap 120. The second session
 
 Across the first and last snapshots (including breaks), managed bytes fell from 746622976 to 661684224 after rising in the first two windows. Unity allocated bytes fell from 1277363229 to 1277342781. Reserved bytes stayed at 1415581696. CPU and GPU timings and graphics driver bytes were unavailable. Neither per-hub overhead nor leak freedom can be inferred. Collect comparable control and candidate sequences with the same probe version.
 
+## Paired VAB comparison
+
+On 2026-12-13 both sequences completed in one KSP session with PHDiagnostics 0.2, five parts, 3840 × 2160, VSync 1 and cap 120. Identify craft by contents. The earlier PH-Test-02 name was reused for the stock control.
+
+| Order | Saved craft | Hub configuration | Frames / seconds | Mean FPS |
+| --- | --- | --- | --- | ---: |
+| 1 | PH-Test-02 | Three stock station hubs, zero live PH components | 15,825 / 180.011 | 87.91 |
+| 2 | PH-Stock-01 | One stock hub, PHFixed 1.25 m and PHGenerated 2.5 m at 270° with tank attached | 15,749 / 180.018 | 87.49 |
+
+Both craft also contained a Mk1 cockpit and a small tank. The stock control used the same loaded plugins. The log shows both PH instances released before the first measurement and both started before the second.
+
+| Craft | FPS by window | p95 by window (ms) | Peak (ms) | Managed change (MiB) | Unity allocated change (KiB) |
+| --- | --- | --- | ---: | ---: | ---: |
+| PH-Test-02 | 87.20 / 86.95 / 89.58 | 13.2 / 13.3 / 12.9 | 46.698 | +95.14 | +7.20 |
+| PH-Stock-01 | 84.69 / 88.36 / 89.41 | 14.1 / 12.9 / 12.8 | 70.470 | −69.71 | +4.66 |
+
+The observed difference was −0.43 FPS (−0.48%), smaller than the spread within either sequence. This comparison cannot isolate per-hub cost. Both sequences recorded one generation-zero collection per window and unchanged Unity reserved bytes within each sequence. Changes span the first through last snapshots including breaks. CPU and GPU timings and graphics driver bytes were unavailable. No leak conclusion follows from process-wide memory deltas.
+
 ## Measure a stationary craft
 
 Build the optional instrument from the project root on Windows using the [prototype prerequisites](prototype.md).
