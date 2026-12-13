@@ -912,6 +912,20 @@ internal static class BodyTests
                 {
                     var saddle=l.Saddles[k];
                     int first=mesh.vertices.Length-(l.SaddleCount-k)*BodyMeshes.BridgeVertices;
+                    // A parabolic waist has positive constant second differences.
+                    int waist=first+BodyMeshes.Half*BodyMeshes.Row;
+                    double last=0;
+                    Check(saddle.Throat>=l.Radius+.00099 && saddle.Curve>=0 && saddle.Curve<=1);
+                    for(int i=1;i<BodyMeshes.Steps;i++)
+                    {
+                        var a=mesh.vertices[waist+i-1];
+                        var b=mesh.vertices[waist+i];
+                        var c=mesh.vertices[waist+i+1];
+                        double curvature=(a.x-2.0*b.x+c.x)*saddle.X+(a.z-2.0*b.z+c.z)*saddle.Z;
+                        Check(curvature>0);
+                        if(saddle.Curve==1 && i>1) Check(Math.Abs(curvature-last)<.000003);
+                        last=curvature;
+                    }
                     for(int side=0;side<2;side++)
                     for(int sign=-1;sign<=1;sign+=2)
                     for(int step=0;step<=BodyMeshes.JointSteps;step++)
@@ -952,11 +966,21 @@ internal static class BodyTests
         Check(Math.Abs(grown.Ports[2].Blend-.0093425)<.00001);
         Check(Math.Abs(BodyMeshes.JointRadius(grown.Ports[2],8)-.3125)<.00001);
         Check(grown.Spec.Restore(13).HalfHeight==grown.HalfHeight);
+        var topView=demo;
+        topView.CoreHeightMm=2000;
+        topView.SideTwice=1187;
+        topView.TopStub=topView.BottomStub=375;
+        topView.JointRate=Spec.Full/2;
+        var section=new Layout(topView);
+        Check(section.SaddleCount==6 && section.SpanMm==3750);
+        foreach(var saddle in section.Saddles)
+            Check(Math.Abs(saddle.Throat-(1.25+.625*Math.Cos(Math.PI/6)/4))<.00001);
         demo.Resize(2,625,false);
         Check(new Layout(demo).SaddleCount==4);
         demo.JointRate=0;
         Check(new Layout(demo).SaddleCount==0);
         Check(!demo.SelectBody(1).Blended && !demo.SelectBody(3).Blended);
+        Check(count==478);
         Console.WriteLine("PASS: "+count+" closed saddles, mixed ports, cache, normals and straight reserve");
     }
 
