@@ -11,11 +11,13 @@ namespace ProceduralHubs.Multi
         public Mesh Skin, Hull;
 
         private readonly int edge, corner;
+        private readonly bool tubes;
         private readonly float radius, height;
         private readonly Layout.EndShape top, bottom;
 
         public BodyMeshes(Layout l) : this(l.OutlinePoints,l.Profile,l)
         {
+            tubes = l.Spec.Tubes;
             edge = l.Spec.EdgeMm;
             corner = l.Spec.CornerMm;
             radius = l.Radius;
@@ -24,7 +26,8 @@ namespace ProceduralHubs.Multi
             bottom = l.Bottom;
         }
 
-        public bool Matches(Layout l) => top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
+        public bool Matches(Layout l) => tubes==l.Spec.Tubes &&
+            (!tubes || (radius==l.Radius && height==l.HalfHeight)) && top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
             edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
             (l.Profile == null || (radius == l.Radius && height == l.HalfHeight)) && Matches(l.OutlinePoints);
 
@@ -35,11 +38,93 @@ namespace ProceduralHubs.Multi
             {
                 Skin = new Mesh { name = "PH02 body" };
                 Hull = new Mesh { name = "PH02 convex proxy" };
+                if (layout!=null && layout.Spec.Tubes)
+                {
+                    PipeMesh(Skin,layout,32,false);
+                    PipeMesh(Hull,layout,16,true);
+                    return;
+                }
                 Fill(Skin, points, false, profile);
                 if (layout != null && layout.Spec.Sloped) TaperHull(Hull,layout);
                 else Fill(Hull, points, true);
             }
             catch { Dispose(); throw; }
+        }
+
+        // A shared half ellipse belongs to each angular gap. Address it by
+        // the same index on both arms so even the polar seams match exactly.
+        internal static int Previous(Layout l,int arm)
+        {
+            double gap=360;
+            int previous=-1;
+            for(int i=0;i<l.Spec.Count;i++)
+            {
+                if(i==arm) continue;
+                double d=(l.Spec.Bearing(arm+2)-l.Spec.Bearing(i+2)+360)%360;
+                if(d<gap) { gap=d; previous=i; }
+            }
+            return previous;
+        }
+
+        internal static Vector3 PipePoint(Layout l,int arm,int previous,int j,int n,bool seam)
+        {
+            j%=n;
+            int k=Math.Min(j,n-j);
+            double a=2*Math.PI*k/n;
+            double y=Math.Cos(a), lateral=k==0 || k==n/2 ? 0 : Math.Sin(a);
+            if(seam)
+            {
+                if(lateral==0) return new Vector3(0,(float)(y*l.HalfHeight),0);
+                var cut=l.OutlinePoints[j==k ? arm : previous];
+                return new Vector3((float)(lateral*cut.X),(float)(y*l.HalfHeight),(float)(lateral*cut.Z));
+            }
+            var p=l.Ports[arm+2];
+            double side=lateral*l.HalfHeight*(j==k ? 1 : -1);
+            return new Vector3((float)(l.Radius*p.X+side*p.Z),(float)(y*l.HalfHeight),
+                (float)(l.Radius*p.Z-side*p.X));
+        }
+
+        private static void PipeMesh(Mesh mesh,Layout l,int n,bool proxy)
+        {
+            int count=l.Spec.Count;
+            var verts=new Vector3[count*(3*n+1)];
+            var indices=new int[count*9*n];
+            var normals=proxy ? null : new Vector3[verts.Length];
+            var uv=proxy ? null : new Vector2[verts.Length];
+            int t=0;
+            for(int i=0;i<count;i++)
+            {
+                var p=l.Ports[i+2];
+                int prev=Previous(l,i), start=i*(3*n+1), center=start+3*n;
+                verts[center]=new Vector3(p.X,0,p.Z);
+                if(!proxy) { normals[center]=verts[center]; uv[center]=new Vector2(.125f,.5f); }
+                for(int j=0;j<n;j++)
+                {
+                    int a=start+j, b=start+(j+1)%n;
+                    for(int k=0;k<2;k++)
+                    {
+                        var v=PipePoint(l,i,prev,j,n,k==0);
+                        verts[a+k*n]=new Vector3(v.x/l.Radius,v.y/l.HalfHeight,v.z/l.Radius);
+                    }
+                    verts[a+2*n]=verts[a+n];
+                    if(!proxy)
+                    {
+                        double angle=2*Math.PI*j/n;
+                        double x=Math.Sin(angle)*l.Radius,y=Math.Cos(angle)*l.HalfHeight;
+                        double len=Math.Sqrt(x*x+y*y);
+                        normals[a]=normals[a+n]=new Vector3((float)(x*p.Z/len),(float)(y/len),(float)(-x*p.X/len));
+                        normals[a+2*n]=verts[center];
+                        uv[a]=uv[a+n]=uv[a+2*n]=new Vector2(.125f,.5f);
+                    }
+                    indices[t++]=a; indices[t++]=a+n; indices[t++]=b+n;
+                    indices[t++]=a; indices[t++]=b+n; indices[t++]=b;
+                    indices[t++]=center; indices[t++]=b+2*n; indices[t++]=a+2*n;
+                }
+            }
+            mesh.vertices=verts;
+            mesh.triangles=indices;
+            if(!proxy) { mesh.normals=normals; mesh.uv=uv; }
+            mesh.RecalculateBounds();
         }
 
         public bool Matches(Corner[] points)

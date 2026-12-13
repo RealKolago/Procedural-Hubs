@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.1.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -98,7 +98,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Modern = schema == 8, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
+                saved = new Spec { Tubes = schema == 9, Modern = schema == 8 || schema == 9, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
                     Relative = relativeRadii, EdgeRate = edgeRate, CornerRate = cornerRate,
                     EdgeMm = edgeMm, CornerMm = cornerMm, Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
@@ -234,7 +234,7 @@ namespace ProceduralHubs.Multi
             axes = layout.Spec.Axes;
             angles = layout.Spec.Angles;
             sizes = layout.Spec.Sizes;
-            summary = (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
+            summary = (layout.Spec.Tubes ? "Tube " : "") + (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
                 layout.Spec.ModeName + " / " + layout.Spec.ActiveSides + " sides") + " / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");

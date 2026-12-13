@@ -489,9 +489,60 @@ internal static class BodyTests
         Console.WriteLine("PASS: "+cases+" dual edge and degree profiles");
     }
 
+    private static void TubeJunctions()
+    {
+        int tubes=0;
+        foreach(var mode in new[]{Pattern.T,Pattern.Y,Pattern.Cross})
+        foreach(int size in Layout.Diameters)
+        foreach(int rotation in new[]{0,17,359})
+        foreach(int angle in new[]{60,90,120})
+        {
+            var s=Spec.Fresh.Junction(mode);
+            s.Resize(2,size,false,true);
+            s.Offset=rotation;
+            s.Value=angle;
+            var l=s.Restore(9);
+            Check(l.Spec.Axes==0 && l.Profile==null);
+            var solid=Spec.Fresh;
+            solid.Choose(mode);
+            solid.Value=angle;
+            solid.Offset=rotation;
+            var old=new Layout(solid);
+            Check(!old.KeepsConnection(l,0) && !old.KeepsConnection(l,1));
+            using(var pair=new BodyMeshes(l))
+            {
+                Check(pair.Matches(l) && !pair.Matches(old));
+                Inspect(pair.Skin,false);
+                Inspect(pair.Hull,true);
+                for(int i=0;i<s.Count;i++)
+                {
+                    Check(old.KeepsConnection(l,i+2));
+                    var p=l.Ports[i+2];
+                    Check(Math.Abs(p.Diameter-size*.001)<.00001);
+                    for(int j=0;j<64;j++)
+                    {
+                        var v=pair.Skin.vertices[i*97+j];
+                        double x=(v.x*p.Z-v.z*p.X)*l.Radius,y=v.y*l.HalfHeight;
+                        Check(Math.Abs(Math.Sqrt(x*x+y*y)-size*.0005)<.00001);
+                    }
+                }
+            }
+            ++tubes;
+        }
+        var bad=Spec.Fresh.Junction(Pattern.Cross);
+        bad.Resize(2,2500,false);
+        try { new Layout(bad); throw new Exception("Mixed tube sizes"); } catch(ArgumentException) {}
+        bad.Resize(2,1250,false);
+        bad.Value=1;
+        try { new Layout(bad); throw new Exception("Oversized joint"); } catch(ArgumentException) {}
+        Console.WriteLine("PASS: "+tubes+" constant diameter T/Y/Cross junctions");
+    }
+
     public static void Run()
     {
         DualEdges();
+        TubeJunctions();
+
         Transitions();
         BodyChange();
         AdaptiveRadii();

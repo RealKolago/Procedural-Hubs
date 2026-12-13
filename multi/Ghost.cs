@@ -91,6 +91,23 @@ namespace ProceduralHubs.Multi
 
         private void Shell(Layout l)
         {
+            if (l.Spec.Tubes)
+            {
+                for(int i=0;i<l.Spec.Count;i++)
+                {
+                    int prev=BodyMeshes.Previous(l,i);
+                    var a=BodyMeshes.PipePoint(l,i,prev,0,32,true);
+                    var b=BodyMeshes.PipePoint(l,i,prev,0,32,false);
+                    for(int j=1;j<=32;j++)
+                    {
+                        var c=BodyMeshes.PipePoint(l,i,prev,j,32,false);
+                        var d=BodyMeshes.PipePoint(l,i,prev,j,32,true);
+                        Quad(a,b,c,d);
+                        a=d; b=c;
+                    }
+                }
+                return;
+            }
             if (l.Profile != null) { RoundedShell(l); return; }
             int n = l.OutlinePoints == null ? 32 : l.OutlinePoints.Length;
             Vector3 h = Vector3.up*l.HalfHeight;
@@ -152,12 +169,12 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
+            bool shell = live.Spec.Tubes!=draft.Spec.Tubes || live.Top.Plane != draft.Top.Plane || live.Bottom.Plane != draft.Bottom.Plane ||
                 !live.Top.Equals(draft.Top) || !live.Bottom.Equals(draft.Bottom) ||
                 live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
                 live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
                 live.Spec.Body != draft.Spec.Body || delta != Vector3.zero ||
-                (draft.Spec.Body != 0 && (live.Spec.Angles != draft.Spec.Angles ||
+                ((draft.Spec.Body != 0 || draft.Spec.Tubes) && (live.Spec.Angles != draft.Spec.Angles ||
                 live.Spec.Offset != draft.Spec.Offset || live.Spec.Mode != draft.Spec.Mode ||
                 live.Spec.Value != draft.Spec.Value || live.Spec.Count != draft.Spec.Count ||
                 live.Spec.Branches != draft.Spec.Branches));

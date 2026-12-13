@@ -15,6 +15,22 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Constant diameter tube junctions (0.8.1)
+
+![T, Y and Cross at a constant 1.25 m outside diameter](tube-joints.svg)
+
+Under Layout, select **Tube joint** and choose T, Y or Cross. Start with a free hub or a hub attached through a compatible side. The draft uses Side 1 diameter and disables Top and Bottom. Occupied nodes cannot disappear or turn. Use **Side** to resize all arms together. Adjust the opening and offset in Layout. Use **Return to solid body** for a cylinder with the current side layout. Cancel discards the entire draft.
+
+The skin meets on shared seams between adjacent tube axes. Arm length grows for acute angles to clear the collars. The tube diameter stays constant to the intersection. The illustration uses the layout dimensions with simplified collars. Ports are capped. This first version has no interior, axial branches or unequal diameters. The single convex collision hull can bridge gaps between arms. Mass and cost are estimates.
+
+Schema 9 identifies a tube junction. Earlier versions cannot read it. Use a copy of the craft. The existing PH-02 mesh owner and editor overlay handle these profiles. Mesh buffers are generated on install or replacement, and overlay geometry on draft changes. No new per-frame callbacks.
+
+### Focused junction check
+
+1. Start with a free PH-02. Try T, Y and Cross at 1.25 m and compare the preview with the applied result. Inspect the centre from above and below.
+2. Narrow the angle, check the arm length and change Side to 2.5 m. Inspect the collars and check picking in the spaces between arms.
+3. Attach a part to a side and resize. Check that removing an occupied axial port is blocked when converting a solid hub. Cancel, save, reload, copy and launch a test craft.
+
 ## Dual edges and slope angles (0.8.0)
 
 ![Sections from the PH-02 mesh buffers before and after the change](dual-edges.svg)
