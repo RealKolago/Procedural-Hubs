@@ -15,6 +15,20 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Saddle transitions (0.8.9.2)
+
+![Blended at the same dimensions before and after extending the saddle](saddle.png)
+
+Offline render of the generated skins under the same oblique light. Use a regular cylinder with six 1250 mm arms, zero offset, Core 2563 mm, Overall 3750 mm, Side 593.5 mm, Core height 2500 mm and linked 375 mm ends. Set Blended and Joint 100%.
+
+The previous saddle ended on the tube flanks. Now each side follows the upper and lower fillet arcs from 67.5 degrees around the arm to the core. The saddle copies the arm positions and normals along those boundaries. The barrel, arms and saddle remain separate closed surfaces within the same render mesh. A continuous appearance under KSP lighting still needs visual verification.
+
+Each saddle now uses 300 vertices and 596 triangles. The editor preview reuses two rows of points. No collider, node, persistence or flight update changes.
+
+1. Orbit the preview and applied hub under grazing light. Check above and below the gaps between arms for pinching, visible lines or flicker.
+2. Vary Joint from 100% to 50% and back. Check the reserve near the end of each arm. Confirm that Cancel restores the original shape.
+3. Save and reload, then verify the shape at launch.
+
 ## Blended saddles (0.8.9)
 
 ![Uniform and Blended at the same dimensions](blended.png)
@@ -25,7 +39,7 @@ Under **Cylinder > Rounding**, click **Joint mode** to switch between **Uniform*
 
 The first version considers consecutive equal-diameter arms separated by at most 75 degrees, with half the chord between their roots at most 1.16 times the arm radius. A visible saddle also needs enough extension behind the 100 mm straight reserve. The editor shows how many pairs qualify. If none fit, increase Joint, reduce Core at fixed Overall, or increase Overall at fixed Core. Other shapes retain their existing joints.
 
-The saddle is a closed render surface overlapping the body and seats. Its hidden back is inside the hub. This is a visual experiment. The saddle itself adds no collider or mass. The upper and lower fillets can increase the minimum core height, moving axial attachments and updating the mass estimate. A smaller manual height rises to the required minimum. Side node locations stay fixed. Each saddle adds 170 vertices and 336 triangles to the existing skin. Draft refreshes reuse a single row of points. Applied meshes use the existing part ownership and disposal paths. No new flight updates or materials.
+The saddle is a closed render surface overlapping the body and seats. Its hidden back is inside the hub. This is a visual experiment. The saddle itself adds no collider or mass. The upper and lower fillets can increase the minimum core height, moving axial attachments and updating the mass estimate. A smaller manual height rises to the required minimum. Side node locations stay fixed. In 0.8.9.1 each saddle added 170 vertices and 336 triangles to the existing skin. Draft refreshes used one row of points. Applied meshes use the existing part ownership and disposal paths. No new flight updates or materials.
 
 ### Focused VAB checks
 

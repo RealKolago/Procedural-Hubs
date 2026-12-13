@@ -862,7 +862,7 @@ internal static class BodyTests
         int count=0;
         foreach(int sides in new[]{5,6,8,12,16})
         foreach(int rate in new[]{250000,500000,Spec.Full})
-        foreach(int extension in new[]{100,150,458})
+        foreach(int extension in new[]{100,101,150,458,594})
         {
             var s=Spec.Fresh;
             s.SetCount(sides); s.EnableStubs(); s.SideTwice=2*extension;
@@ -912,6 +912,21 @@ internal static class BodyTests
                 {
                     var saddle=l.Saddles[k];
                     int first=mesh.vertices.Length-(l.SaddleCount-k)*BodyMeshes.BridgeVertices;
+                    for(int side=0;side<2;side++)
+                    for(int sign=-1;sign<=1;sign+=2)
+                    for(int step=0;step<=BodyMeshes.JointSteps;step++)
+                    {
+                        int row=BodyMeshes.Half+sign*(BodyMeshes.Flank+step);
+                        int idx=first+row*BodyMeshes.Row+side*BodyMeshes.Steps;
+                        int slot=side==0 ? saddle.A : saddle.B;
+                        int angle=(BodyMeshes.Segments+(side==0 ? sign*BodyMeshes.Flank :
+                            BodyMeshes.Segments/2-sign*BodyMeshes.Flank))%BodyMeshes.Segments;
+                        var p=BodyMeshes.Joint(l,l.Ports[slot],angle,step);
+                        var expected=new Vector3(p.x/l.Radius,p.y/l.HalfHeight,p.z/l.Radius);
+                        Check(expected.Equals(mesh.vertices[idx]));
+                        int seat=Array.IndexOf(mesh.vertices,expected,0,mesh.vertices.Length-l.SaddleCount*BodyMeshes.BridgeVertices);
+                        Check(seat>=0 && mesh.normals[seat].Equals(mesh.normals[idx]));
+                    }
                     for(int j=first;j<first+BodyMeshes.BridgeVertices;j++)
                     {
                         var n=mesh.normals[j];
@@ -1008,8 +1023,16 @@ internal static class BodyTests
                 var t=pair.Skin.triangles;
                 var v=pair.Skin.vertices;
                 var edges=new HashSet<Tuple<Vector3,Vector3>>();
+                // A saddle shares its two rim curves with the seats. Each
+                // closed shell must still pair every directed edge exactly once.
+                int firstBridge=t.Length-l.SaddleCount*BodyMeshes.BridgeIndices;
                 for(int i=0;i<t.Length;i+=3)
                 {
+                    if(i>=firstBridge && (i-firstBridge)%BodyMeshes.BridgeIndices==0)
+                    {
+                        foreach(var e in edges) Check(edges.Contains(Tuple.Create(e.Item2,e.Item1)));
+                        edges.Clear();
+                    }
                     var a=v[t[i]]; var b=v[t[i+1]]; var c=v[t[i+2]];
                     var u=b-a; var w=c-a;
                     double x=u.y*w.z-u.z*w.y,y=u.z*w.x-u.x*w.z,z=u.x*w.y-u.y*w.x;

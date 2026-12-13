@@ -360,26 +360,7 @@ namespace ProceduralHubs.Multi
                         v[left]=new Vector3(point.x/l.Radius,point.y/l.HalfHeight,point.z/l.Radius);
                         if(normals!=null)
                         {
-                            double angle=step*Math.PI*.5/JointSteps;
-                            double x=Math.Cos(i*2*Math.PI/Segments)*Math.Cos(angle);
-                            double y=Math.Sin(i*2*Math.PI/Segments)*Math.Cos(angle);
-                            double z=Math.Sin(angle);
-                            if(p.ExtraBlend>0)
-                            {
-                                // Circumferential derivative of the variable-radius arc.
-                                double a0=i*2*Math.PI/Segments;
-                                double cosine=Math.Cos(angle);
-                                double radial=p.Diameter*.5+JointRadius(p,i)*(1-cosine);
-                                double turn=p.ExtraBlend*Math.Sin(2*a0)*(cosine+z-1)/radial;
-                                x+=turn*Math.Sin(a0);
-                                y-=turn*Math.Cos(a0);
-                            }
-                            x+=z*tilt;
-                            double nx=(p.Y!=0 ? x : p.Z*x+p.X*z)*l.Radius;
-                            double ny=(p.Y!=0 ? p.Y*z : y)*l.HalfHeight;
-                            double nz=(p.Y!=0 ? -p.Y*y : p.Z*z-p.X*x)*l.Radius;
-                            double length=Math.Sqrt(nx*nx+ny*ny+nz*nz);
-                            normals[left]=new Vector3((float)(nx/length),(float)(ny/length),(float)(nz/length));
+                            normals[left]=JointNormal(l,p,i,step,tilt);
                         }
                         Strip(t,ref k,prev,next,left,right);
                         prev=left; next=right;
@@ -390,52 +371,119 @@ namespace ProceduralHubs.Multi
             while(start<end) uv[start++]=new Vector2(.125f,.5f);
         }
 
-        // A ruled grid spanning the facing flanks. At u = +/-1 the quartic
-        // has the slope of each tube axis. Its centre has a horizontal tangent.
-        internal const int Steps=12, Row=Steps+1;
-        internal const int BridgeVertices=Row*Row+1, BridgeIndices=6*Steps*Steps+12*Steps;
-        internal static Vector3 BridgePoint(Layout l,Saddle s,int i,int j,out Vector3 normal)
+        internal static Vector3 JointNormal(Layout l,Port p,int i,int step,double tilt)
         {
-            double u=2.0*i/Steps-1, a=(j-Steps/2)*2*Math.PI/Segments;
-            double sin=Math.Sin(a), cos=Math.Cos(a), w=s.Radius*cos;
-            double end=Math.Sin(Steps*Math.PI/Segments);
-            double bend=(.90*l.Radius-s.Depth)/(end*end);
-            double d=s.Depth+bend*sin*sin;
-            double half=d*s.Sin-w*s.Cos, x=u*half;
-            double k=s.Cos/s.Sin, z=d*s.Cos+w*s.Sin-half*k*(1-u*u*u*u)*.25;
-            double slope=k*u*u*u;
-            double dw=-sin/cos, dd=2*bend*sin/s.Radius;
-            double dy=dd*s.Cos+dw*s.Sin-(dd*s.Sin-dw*s.Cos)*k*(1+3*u*u*u*u)*.25;
-            double nx=s.X-s.Z*slope, nz=s.Z+s.X*slope;
-            // Fade into the barrel normal where the saddle meets the cylinder.
-            double dist=Math.Sqrt(x*x+z*z);
-            double fade=Math.Max(0,Math.Min(1,(dist-l.Radius)/(.28*s.Radius)));
-            fade=fade*fade*(3-2*fade);
-            // Along the boundary the exact normal agrees with the arm.
-            fade+=(1-fade)*u*u*u*u;
-            double inv=fade/Math.Sqrt(nx*nx+nz*nz+dy*dy);
-            nx=nx*inv+(1-fade)*(s.X*z+s.Z*x)/dist;
-            nz=nz*inv+(1-fade)*(s.Z*z-s.X*x)/dist;
-            dy*=inv;
-            double length=Math.Sqrt(nx*nx+nz*nz+dy*dy);
-            normal=new Vector3((float)(nx/length),(float)(-dy/length),(float)(nz/length));
-            return new Vector3((float)(s.X*z+s.Z*x),(float)(s.Radius*sin),(float)(s.Z*z-s.X*x));
+            double angle=step*Math.PI*.5/JointSteps;
+            double x=Math.Cos(i*2*Math.PI/Segments)*Math.Cos(angle);
+            double y=Math.Sin(i*2*Math.PI/Segments)*Math.Cos(angle);
+            double z=Math.Sin(angle);
+            if(p.ExtraBlend>0)
+            {
+                // Circumferential derivative of the variable-radius arc.
+                double a0=i*2*Math.PI/Segments;
+                double cosine=Math.Cos(angle);
+                double radial=p.Diameter*.5+JointRadius(p,i)*(1-cosine);
+                double turn=p.ExtraBlend*Math.Sin(2*a0)*(cosine+z-1)/radial;
+                x+=turn*Math.Sin(a0);
+                y-=turn*Math.Cos(a0);
+            }
+            x+=z*tilt;
+            double nx=(p.Y!=0 ? x : p.Z*x+p.X*z)*l.Radius;
+            double ny=(p.Y!=0 ? p.Y*z : y)*l.HalfHeight;
+            double nz=(p.Y!=0 ? -p.Y*y : p.Z*z-p.X*x)*l.Radius;
+            double length=Math.Sqrt(nx*nx+ny*ny+nz*nz);
+            return new Vector3((float)(nx/length),(float)(ny/length),(float)(nz/length));
+        }
+
+        // Trace the two facing arm flanks up to 67.5 degrees, then follow
+        // their actual fillet rings all the way to the barrel, on both ends.
+        internal const int Flank=6, Steps=12, Row=Steps+1, Half=Flank+JointSteps, Rows=2*Half+1;
+        internal const int BridgeVertices=Row*Rows+1, BridgeIndices=6*Steps*(Rows-1)+6*(Steps+Rows-1);
+
+        private static Vector3 Rail(Layout l,Saddle s,bool right,int j,out Vector3 n)
+        {
+            var p=l.Ports[right ? s.B : s.A];
+            int k=Math.Abs(j-Half), sign=j<Half ? -1 : 1;
+            int angle=sign*Math.Min(k,Flank);
+            int i=(Segments+(right ? Segments/2-angle : angle))%Segments;
+            double tilt;
+            if(k>=Flank)
+            {
+                var point=Joint(l,p,i,k-Flank,out tilt);
+                n=JointNormal(l,p,i,k-Flank,tilt);
+                return point;
+            }
+            int end=(Segments+(right ? Segments/2-sign*Flank : sign*Flank))%Segments;
+            var tip=Joint(l,p,end,0,out tilt);
+            double depth=tip.x*p.X+tip.z*p.Z;
+            double a=k*2*Math.PI/Segments;
+            double t=Math.Sin(a)/Math.Sin(Flank*2*Math.PI/Segments);
+            n=JointNormal(l,p,i,0,0);
+            return Rim(p,i,(float)(s.Depth+(depth-s.Depth)*t*t));
+        }
+
+        internal static void BridgeRow(Layout l,Saddle s,int j,Vector3[] points,int start,Vector3[] normals)
+        {
+            Vector3 leftN,rightN;
+            var left=Rail(l,s,false,j,out leftN);
+            var right=Rail(l,s,true,j,out rightN);
+            points[start]=left;
+            points[start+Steps]=right;
+            if(normals!=null)
+            {
+                normals[start]=leftN;
+                normals[start+Steps]=rightN;
+            }
+            double width=s.Depth*s.Sin-s.Radius*s.Cos;
+            double peak=s.Depth*s.Cos+s.Radius*s.Sin-width*s.Cos/(4*s.Sin);
+            double ty=Math.Abs(left.y)/(Math.Sin(Flank*2*Math.PI/Segments)*(s.Radius+JointRadius(l.Ports[s.A],Flank)));
+            double weight=Math.Max(0,1-ty*ty);
+            weight*=weight;
+            double mid=.993*l.Radius+(peak-.993*l.Radius)*weight;
+            for(int i=1;i<Steps;i++)
+            {
+                double u=2.0*i/Steps-1, q=u*u;
+                var p=u<0 ? left : right;
+                var n=u<0 ? leftN : rightN;
+                double x=p.x*s.Z-p.z*s.X, z=p.x*s.X+p.z*s.Z;
+                double nx=n.x*s.Z-n.z*s.X, nz=n.x*s.X+n.z*s.Z, ny=n.y*l.Radius/l.HalfHeight;
+                double denom=nz*nz+ny*ny;
+                double dz0=-x*x/z;
+                double correction=(nx*x+nz*dz0)/denom;
+                double dz1=dz0-correction*nz, dy1=-correction*ny;
+                double dx=Math.Abs(u)*x;
+                double dz=mid+q*((2-q)*(z-mid)+(q-1)*.5*dz1);
+                double dy=p.y+q*(q-1)*.5*dy1;
+                points[start+i]=new Vector3((float)(s.X*dz+s.Z*dx),(float)dy,(float)(s.Z*dz-s.X*dx));
+            }
         }
 
         private static void Bridge(Layout l,Saddle s,Vector3[] v,Vector3[] normals,Vector2[] uv,int[] t,ref int start,ref int k)
         {
-            int first=start, centre=first+Row*Row;
-            for(int j=0;j<Row;j++)
+            int first=start, centre=first+Row*Rows;
+            for(int j=0;j<Rows;j++) BridgeRow(l,s,j,v,first+j*Row,normals);
+            for(int j=0;j<Rows;j++)
             for(int i=0;i<Row;i++)
             {
-                Vector3 n;
-                var p=BridgePoint(l,s,i,j,out n);
                 int a=start++;
+                var p=v[a];
                 v[a]=new Vector3(p.x/l.Radius,p.y/l.HalfHeight,p.z/l.Radius);
-                double y=n.y*l.HalfHeight/l.Radius, len=Math.Sqrt(n.x*n.x+n.z*n.z+y*y);
-                normals[a]=new Vector3((float)(n.x/len),(float)(y/len),(float)(n.z/len));
                 uv[a]=new Vector2(.125f,.5f);
-                if(i<Steps && j<Steps) Strip(t,ref k,a,a+Row,a+1,a+Row+1);
+                if(i<Steps && j<Rows-1) Strip(t,ref k,a,a+Row,a+1,a+Row+1);
+            }
+            for(int j=0;j<Rows;j++)
+            for(int i=1;i<Steps;i++)
+            {
+                int a=first+j*Row+i;
+                int b=first+j*Row+Steps/2;
+                var w=v[j==Rows-1 ? b : b+Row]-v[j==0 ? b : b-Row];
+                double up=j==0 || j==Rows-1 ? 0 : -(s.X*w.x+s.Z*w.z)/w.y;
+                double u=(2.0*i/Steps-1);
+                var edge=normals[first+j*Row+(u<0 ? 0 : Steps)];
+                double f=u*u, d=(1-f)/Math.Sqrt(1+up*up);
+                double x=d*s.X+f*edge.x,y=d*up+f*edge.y,z=d*s.Z+f*edge.z;
+                double len=Math.Sqrt(x*x+y*y+z*z);
+                normals[a]=new Vector3((float)(x/len),(float)(y/len),(float)(z/len));
             }
             // Close the hidden perimeter inside the cylinder and the two seats.
             v[centre]=new Vector3((float)(s.X*.65),0,(float)(s.Z*.65));
@@ -443,9 +491,13 @@ namespace ProceduralHubs.Multi
             uv[start++]=new Vector2(.125f,.5f);
             for(int i=0;i<Steps;i++)
             {
-                int a=first+i,b=first+i*Row;
+                int a=first+i;
                 t[k++]=centre; t[k++]=a+1; t[k++]=a;
-                t[k++]=centre; t[k++]=a+Steps*Row; t[k++]=a+Steps*Row+1;
+                t[k++]=centre; t[k++]=a+(Rows-1)*Row; t[k++]=a+(Rows-1)*Row+1;
+            }
+            for(int j=0;j<Rows-1;j++)
+            {
+                int b=first+j*Row;
                 t[k++]=centre; t[k++]=b; t[k++]=b+Row;
                 t[k++]=centre; t[k++]=b+Steps+Row; t[k++]=b+Steps;
             }
