@@ -26,9 +26,9 @@ Both [module designs](docs/design/README.md#planned-modules) build on the struct
 
 Players assemble spacedocks from parts. A complete procedural spacedock is outside the current scope. Revisit pearlescent finishes and bioluminescent details later.
 
-## Performance at every milestone
+## Performance at major milestones
 
-Use the [performance plan](docs/architecture/performance.md) from the first game build. Measure editor work, idle flight, scaling, repeated removal and scene transitions as each feature becomes available. Compare CPU, GPU and memory costs against the last accepted build. Resolve confirmed leaks before release.
+Use [focused checks](docs/architecture/performance.md#when-to-measure) between major milestones. At each major milestone, measure editor work, idle flight, scaling, repeated removal and scene transitions for supported features. Compare CPU, GPU and memory costs against the last accepted build. Resolve confirmed leaks before release.
 
 ## Optional work
 

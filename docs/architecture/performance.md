@@ -1,6 +1,12 @@
 # Runtime performance and resource lifetime
 
-**Status — test plan.** No KSP runtime measurements exist yet. The [standalone baseline](ADR-0001-standalone-architecture.md) is the first configuration to measure. Browser viewer timings cannot qualify a KSP build.
+**Status — initial [paired editor measurements](../measurements.md#paired-vab-comparison) recorded.** The [standalone baseline](ADR-0001-standalone-architecture.md) still needs flight and lifetime evidence.
+
+## When to measure
+
+- For routine changes, run the relevant automated checks and a focused functional check if behavior changed. Reuse the latest comparable measurements with their build and scope clearly identified. Skip the full benchmark.
+- At major milestones, run the full applicable comparison below, with the same probe and settings for control and candidate. Group small changes into that run.
+- If a slowdown, memory growth or cleanup problem appears between milestones, investigate the affected scenario directly. Keep confirmed leaks release-blocking.
 
 ## Work only when inputs change
 
@@ -51,4 +57,4 @@ Use the same settling interval after every batch, initially ten seconds after sc
 
 | Build and scene | Scenario and repetitions | Metric and unit | Baseline range | Candidate result | Limit | Verdict and evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pending first runtime build | Idle editor, 3 × 60 s | Hub-managed bytes per frame | Unmeasured | Unmeasured | 0 recurring | Not tested |
+| PH-01 | Idle editor, 3 × 60 s | Hub-managed bytes per frame | Unmeasured | Unmeasured | 0 recurring | Not tested |

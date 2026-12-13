@@ -21,7 +21,7 @@ Follow [ADR-0001](docs/architecture/ADR-0001-standalone-architecture.md). The co
 
 - For runtime changes, identify what triggers each update, who owns each resource and what releases it on replacement, cancellation, unload and destruction.
 - Avoid idle allocations, per-frame rebuilds and unbounded caches. Check managed and native memory, CPU time, physics cost and GPU load separately.
-- Apply the [performance test plan](docs/architecture/performance.md) to affected scenarios. Report before/after evidence and unmeasured items. Confirmed leaks block release. Add a regression case for each fix.
+- Reserve the full [performance comparison](docs/architecture/performance.md#when-to-measure) for major milestones. Run focused checks for routine changes and investigate suspected regressions directly. Identify unmeasured items. Confirmed leaks block release. Add a regression case for each fix.
 
 ## Verification
 

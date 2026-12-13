@@ -38,7 +38,7 @@ Use the same stock parts and repeat each case for both variants. Record KSP buil
 3. Attach the hub to its parent by the side instead. Add children on top and bottom. Repeat the size cycle. A turn with the side occupied must leave all three connections unchanged.
 4. On the generated hub detach the side, turn once to +X, reattach and save under a different name. Reload directly from disk. Check the persisted angle, node ID and attachments before any edit. Repeat at 180 and 270 degrees. If the generated side loses its attachment, retain the fixed control and record a failure.
 5. Launch, quicksave, quickload, switch vessels and revert. Check collisions, joint stability, mass, cost and drag. Repeat in symmetry and verify edits are refused. Do not accept a missing joint or a disconnected child as a successful reload.
-6. Run the [performance plan](architecture/performance.md). Compare stock, fixed and generated cases with matching camera and counts. Check the KSP log for `[PH] Start` and `[PH] Destroy` counts after settling. Counts cover started components only and cannot prove native cleanup.
+6. At major milestones, run the [performance plan](architecture/performance.md#when-to-measure). Compare stock, fixed and generated cases with matching camera and counts. Check the KSP log for `[PH] Start` and `[PH] Destroy` counts after settling. Counts cover started components only and cannot prove native cleanup.
 
 ## Lifecycle and evidence
 
@@ -50,4 +50,4 @@ KSP owns the loaded model, shared material, texture, nodes, colliders and drag c
 | Layout tests | 12 layouts, 108 single-axis displacement cases and 6 invalid inputs |
 | Package tests | Inventory, node definitions, mesh bounds, two outward triangles per core face, index range, unit normals and collider extents |
 | KSP editor and flight | Corrected walls confirmed. PH-Test-02 retained the occupied 270° side through reload, launch and revert. |
-| CPU, GPU, physics, idle allocations, memory and teardown | 18 starts and 18 releases in one session. Timing and memory baselines pending. Confirmed leaks block release. |
+| CPU, GPU, physics, idle allocations, memory and teardown | 18 starts and 18 releases in one session. Paired VAB results recorded. Flight timing and memory attribution pending. Confirmed leaks block release. |
