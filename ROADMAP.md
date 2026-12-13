@@ -13,7 +13,7 @@ The order reflects technical dependencies. Milestones have no committed release 
 
 ## Transition to PH-02
 
-[PH-Test-02](docs/measurements.md) verified one occupied generated side through launch and revert. Measure the baseline before enabling multi-node geometry. Start with 0, 1, 2 and 16 sides, then cover the intermediate counts, angle offsets, independent axial toggles and per-port diameters. Keep phSide0 on migrated craft. Check both ends of each connection before disabling a port. Reject overlap or use Auto Fit before mutating any attachment.
+[PH-Test-02](docs/measurements.md) verified one occupied generated side through launch and revert. The first paired VAB comparison is recorded. The [separate PH-02 experiment](docs/multi.md) is available for focused verification while the remaining milestone 1 measurements stay open. Start with 0, 1, 2 and 16 sides, then cover the intermediate counts, angle offsets, independent axial toggles and per-port diameters. Keep phSide0 on migrated craft. Check both ends of each connection before disabling a port. Reject overlap or use Auto Fit before mutating any attachment.
 
 ## Planned modules
 
