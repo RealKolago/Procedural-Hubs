@@ -37,7 +37,7 @@ internal static class BodyTests
         if (!ok) throw new Exception("PH-02 body assertion failed at line " + line);
     }
 
-    private static void Inspect(Mesh mesh, bool proxy)
+    private static void Inspect(Mesh mesh, bool proxy,int seats=0)
     {
         var v = mesh.vertices;
         var t = mesh.triangles;
@@ -51,7 +51,16 @@ internal static class BodyTests
             var c = v[t[i+2]];
             var u = b-a;
             var w = c-a;
-            Check(a.x*(u.y*w.z-u.z*w.y)+a.y*(u.z*w.x-u.x*w.z)+a.z*(u.x*w.y-u.y*w.x) > 0);
+            var relative=a;
+            int stride=12*BodyMeshes.Segments;
+            int local=i-(t.Length-seats*stride);
+            if(local>=0)
+            {
+                int f=v.Length-(seats-local/stride)*(4*BodyMeshes.Segments+2);
+                // Each embedded seat is a closed shell around its own centre.
+                relative=a-new Vector3((v[f].x+v[f+1].x)/2,0,(v[f].z+v[f+1].z)/2);
+            }
+            Check(relative.x*(u.y*w.z-u.z*w.y)+relative.y*(u.z*w.x-u.x*w.z)+relative.z*(u.x*w.y-u.y*w.x) > 0);
             Check(edges.Add(Tuple.Create(a,b)) && edges.Add(Tuple.Create(b,c)) && edges.Add(Tuple.Create(c,a)));
         }
         foreach (var e in edges) Check(edges.Contains(Tuple.Create(e.Item2,e.Item1)));
@@ -115,13 +124,13 @@ internal static class BodyTests
                 if (s.Enabled(i)) Check(l.KeepsConnection(baseline,i) && l.Ports[i].Reach==baseline.Ports[i].Reach);
             using (var meshes = new BodyMeshes(l))
             {
-                Inspect(meshes.Skin,false);
+                Inspect(meshes.Skin,false,meshes.SeatCount);
                 Inspect(meshes.Hull,true);
                 Check(meshes.Matches(new Layout(s)) && !meshes.Matches(baseline));
                 Check(meshes.Skin.normals.Length==meshes.Skin.vertices.Length);
                 foreach (var n in meshes.Skin.normals)
                     Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1) < .00001);
-                Check(meshes.Skin.triangles.Length/3 <= 36*128);
+                Check(meshes.Skin.triangles.Length/3 <= 36*128+meshes.SeatCount*4*BodyMeshes.Segments);
             }
             ++cases;
         }
@@ -144,7 +153,7 @@ internal static class BodyTests
         try { new Layout(invalid); throw new Exception("Short bevel accepted"); }
         catch (ArgumentException ex) { Check(ex.Message.Contains("short polygon")); }
         invalid.SetCount(16);
-        using (var wide = new BodyMeshes(invalid.Restore(6))) Inspect(wide.Skin,false);
+        using (var wide = new BodyMeshes(invalid.Restore(6))) Inspect(wide.Skin,false,wide.SeatCount);
         var ring = Spec.Default;
         ring.Body = 1;
         ring.Choose(Pattern.Ring);
@@ -157,7 +166,7 @@ internal static class BodyTests
             var l = ring.Restore(6);
             using (var meshes = new BodyMeshes(l))
             {
-                Inspect(meshes.Skin,false);
+                Inspect(meshes.Skin,false,meshes.SeatCount);
                 var other = ring;
                 other.EdgeMm++;
                 Check(!meshes.Matches(new Layout(other)));
@@ -208,7 +217,7 @@ internal static class BodyTests
                     probe.CornerMm = new Layout(probe).MaxCornerMm;
                 }
                 var layout = new Layout(probe);
-                using (var meshes = new BodyMeshes(layout)) Inspect(meshes.Skin,false);
+                using (var meshes = new BodyMeshes(layout)) Inspect(meshes.Skin,false,meshes.SeatCount);
                 if (mode==0) ++probe.EdgeMm;
                 else ++probe.CornerMm;
                 try { new Layout(probe); throw new Exception("Allowed radius above slider bound"); }
@@ -228,7 +237,7 @@ internal static class BodyTests
             s.Branches = mask;
             s.EdgeMm = new Layout(s).MaxEdgeMm/2;
             s.CornerMm = new Layout(s).MaxCornerMm;
-            using (var meshes = new BodyMeshes(new Layout(s))) Inspect(meshes.Skin,false);
+            using (var meshes = new BodyMeshes(new Layout(s))) Inspect(meshes.Skin,false,meshes.SeatCount);
         }
         Console.WriteLine("PASS: " + cases + " radius stops, 24 ring extremes, auto height and attachment reach");
     }
@@ -256,7 +265,7 @@ internal static class BodyTests
             Check(next.HalfHeight == live.HalfHeight && next.Radius == live.Radius);
             Check(live.Spec.Body == 1 && live.Spec.CornerMm == s.CornerMm);
             Check(next.Spec.Restore(6).MaxEdgeMm == next.MaxEdgeMm);
-            using (var meshes = new BodyMeshes(next)) Inspect(meshes.Skin,false);
+            using (var meshes = new BodyMeshes(next)) Inspect(meshes.Skin,false,meshes.SeatCount);
             if (sides == 3)
             {
                 Check(next.Spec.CornerMm < s.CornerMm);
@@ -320,7 +329,7 @@ internal static class BodyTests
             }
             using (var meshes=new BodyMeshes(l))
             {
-                Inspect(meshes.Skin,false);
+                Inspect(meshes.Skin,false,meshes.SeatCount);
                 Inspect(meshes.Hull,true);
                 Check(!meshes.Matches(baseline));
                 foreach (var mesh in new[] { meshes.Skin,meshes.Hull })
@@ -355,7 +364,7 @@ internal static class BodyTests
             var l=s.Restore(7);
             using (var meshes=new BodyMeshes(l))
             {
-                Inspect(meshes.Skin,false);
+                Inspect(meshes.Skin,false,meshes.SeatCount);
                 Inspect(meshes.Hull,true);
                 foreach (var n in meshes.Skin.normals)
                     Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1) < .00001);
@@ -412,7 +421,7 @@ internal static class BodyTests
             Check(Math.Abs(l.Ports[2].Reach-l.Radius)<.00001);
             using (var pair=new BodyMeshes(l))
             {
-                Inspect(pair.Skin,false);
+                Inspect(pair.Skin,false,pair.SeatCount);
                 Inspect(pair.Hull,true);
                 foreach(var n in pair.Skin.normals)
                     Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
@@ -453,7 +462,7 @@ internal static class BodyTests
             Check(fixedUnits.Top.Plane==l.Top.Plane && fixedUnits.Radius==l.Radius);
             using(var pair=new BodyMeshes(l))
             {
-                Inspect(pair.Skin,false);
+                Inspect(pair.Skin,false,pair.SeatCount);
                 Inspect(pair.Hull,true);
             }
         }
@@ -529,7 +538,7 @@ internal static class BodyTests
                 var q=square.Restore(10);
                 using(var pair=new BodyMeshes(q))
                 {
-                    Inspect(pair.Skin,false);
+                    Inspect(pair.Skin,false,pair.SeatCount);
                     foreach(var n in pair.Skin.normals)
                         Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
                     Check(!pair.Matches(new Layout(t)));
@@ -551,7 +560,7 @@ internal static class BodyTests
             var l=t.Restore(t.Schema);
             using(var pair=new BodyMeshes(l))
             {
-                Inspect(pair.Skin,false);
+                Inspect(pair.Skin,false,pair.SeatCount);
                 Inspect(pair.Hull,true);
                 TubeSurface(l,pair.Skin);
                 Check(pair.Matches(t.Restore(t.Schema)));
@@ -600,7 +609,7 @@ internal static class BodyTests
             {
                 Check(pair.Matches(l) && !pair.Matches(old));
                 TubeSurface(l,pair.Skin);
-                Inspect(pair.Skin,false);
+                Inspect(pair.Skin,false,pair.SeatCount);
                 Inspect(pair.Hull,true);
                 for(int i=0;i<s.Count;i++)
                 {
@@ -647,7 +656,7 @@ internal static class BodyTests
             for(int i=2;i<sides+2;i++) Check(Math.Abs(l.Ports[i].Reach-6.2)<.00001);
             using(var mesh=new BodyMeshes(l))
             {
-                Inspect(mesh.Skin,false);
+                Inspect(mesh.Skin,false,mesh.SeatCount);
                 Inspect(mesh.Hull,true);
                 Check(!mesh.Matches(baseline));
                 var changed=s;
@@ -681,7 +690,7 @@ internal static class BodyTests
         var flush=new Layout(six);
         using(var model=new BodyMeshes(flush))
         {
-            Inspect(model.Skin,false);
+            Inspect(model.Skin,false,model.SeatCount);
             for(int i=0;i<8;i++)
             {
                 var port=flush.Ports[i];
@@ -709,8 +718,53 @@ internal static class BodyTests
         Console.WriteLine("PASS: "+count+" independent tube lengths and widths");
     }
 
+    private static void SideSeats()
+    {
+        foreach(int count in new[]{1,4,6,16})
+        foreach(int angle in new[]{0,17})
+        foreach(int edge in new[]{0,250000,1000000})
+        {
+            var s=Spec.Fresh;
+            s.Fit=FitMode.Standard;
+            s.SetCount(count);
+            s.Offset=angle;
+            s.EdgeRate=edge;
+            var l=new Layout(s);
+            using(var m=new BodyMeshes(l))
+            {
+                Check(m.SeatCount==count && m.Matches(new Layout(s)));
+                Inspect(m.Skin,false,m.SeatCount);
+                if(l.OutlinePoints==null) Check(m.Hull==null);
+                else Inspect(m.Hull,true);
+                var v=m.Skin.vertices;
+                int first=v.Length-count*(4*BodyMeshes.Segments+2);
+                for(int i=0;i<count;i++)
+                {
+                    var p=l.Ports[i+2];
+                    Check(p.Reach==l.Radius);
+                    for(int j=0;j<BodyMeshes.Segments;j++)
+                    {
+                        var a=v[first+2+4*j]; var b=v[first+3+4*j];
+                        double x=(a.x*p.Z-a.z*p.X)*l.Radius, y=a.y*l.HalfHeight;
+                        Check(Math.Abs(x*x+y*y-.25*p.Diameter*p.Diameter)<.00001);
+                        Check(Math.Abs(a.x*p.X+a.z*p.Z-1)<.00001);
+                        Check(b.x*b.x+b.z*b.z<1);
+                    }
+                    first+=4*BodyMeshes.Segments+2;
+                }
+                s.Offset+=5;
+                Check(!m.Matches(new Layout(s)));
+            }
+        }
+        var flat=Spec.Fresh;
+        flat.Body=1; flat.EdgeRate=0;
+        using(var m=new BodyMeshes(new Layout(flat))) Check(m.SeatCount==0);
+        Console.WriteLine("PASS: 24 cylinder seat layouts, flat face, cache and flush planes");
+    }
+
     public static void Run()
     {
+        SideSeats();
         IndependentArms();
         DualEdges();
         TubeJunctions();

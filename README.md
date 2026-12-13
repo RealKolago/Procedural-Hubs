@@ -12,6 +12,8 @@ The base mod will require only KSP. Procedural Parts is an optional compatibilit
 
 PH-02 v0.8.0 adds [linked or independent edge directions, degree presets and tooltip checks](docs/multi.md#dual-edges-and-slope-angles-080). The in-game test card is pending.
 
+PH-02 v0.8.5 fills gaps at curved walls with [flush side supports](docs/multi.md#side-supports-085).
+
 PH-02 v0.8.4 uses [flush stack nodes](docs/multi.md#flush-stack-nodes-084) on all bodies. Test older craft on a copy because attachment distances changed.
 
 PH-02 v0.8.3 adds [independent tube arms](docs/multi.md#independent-tube-arms-083). Set the length and width for Top, Bottom and Side separately. One corner slider takes the closed section from square to round.

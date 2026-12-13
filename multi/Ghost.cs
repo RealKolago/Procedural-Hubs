@@ -109,6 +109,24 @@ namespace ProceduralHubs.Multi
             }
         }
 
+        private void Seat(Layout l,Port p)
+        {
+            float rear=BodyMeshes.Back(l,p);
+            var centre=new Vector3(p.X*p.Reach,0,p.Z*p.Reach);
+            var a=BodyMeshes.Rim(p,0,p.Reach);
+            var b=BodyMeshes.Rim(p,0,rear);
+            for(int i=1;i<=BodyMeshes.Segments;i++)
+            {
+                var c=BodyMeshes.Rim(p,i%BodyMeshes.Segments,p.Reach);
+                var d=BodyMeshes.Rim(p,i%BodyMeshes.Segments,rear);
+                faces.Add(centre); faces.Add(a); faces.Add(c);
+                faces.Add(a); faces.Add(b); faces.Add(c);
+                faces.Add(c); faces.Add(b); faces.Add(d);
+                edges.Add(a); edges.Add(c);
+                a=c; b=d;
+            }
+        }
+
         private void NodeOutline(Port p)
         {
             var n = new Vector3(p.X,p.Y,p.Z);
@@ -174,7 +192,11 @@ namespace ProceduralHubs.Multi
                 var a = live.Ports[i];
                 var b = draft.Ports[i];
                 if (b.Enabled && (shell || !live.KeepsConnection(draft,i) ||
-                    a.Diameter != b.Diameter || a.Reach != b.Reach)) NodeOutline(b);
+                    a.Diameter != b.Diameter || a.Reach != b.Reach))
+                {
+                    if (BodyMeshes.NeedsSeat(draft,i)) Seat(draft,b);
+                    else NodeOutline(b);
+                }
                 else if (a.Enabled && !b.Enabled && !shell) NodeOutline(a);
             }
         }

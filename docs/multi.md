@@ -15,6 +15,22 @@ py -3 tests/test_multi.py -v
 
 With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
+## Side supports (0.8.5)
+
+![A straight blue module against a cylinder before and after adding a flat support](side-seats.png)
+
+A round side port meets a cylinder at a tangent. With six 1.25 m sides and Standard fit, the 2.682 m body left about 155 mm of space at the outer edge. A plain circular support now fills that space up to the existing node plane. The offline render shows the same generated mesh with and without the supports and an illustrative blue module.
+
+Supports appear on solid bodies where the wall curves away or a flat face is too narrow. They also appear at unused side ports. Tubes, axial nodes, node sizes and attachment distances are unchanged from 0.8.4. The overlay uses the same rim coordinates. There is no docking function or separate collider.
+
+Each support adds 130 vertices and 128 triangles to the existing render mesh. The part reuses the mesh until its geometry changes and releases it on replacement or destruction. The preview only updates its own buffers. Unrounded cylinders retain their original shared collider. No in-game performance numbers have been measured for this change.
+
+### VAB check
+
+1. Choose Cylinder, Regular, six sides, 1.25 m, Standard. Attach a straight 1.25 m part. Look down at the seam and inspect both sides.
+2. Change the offset on a free hub. Check the preview and applied geometry. Try a rounded polygon and a flat square face.
+3. Switch to Tubes on a copy. Verify the ends remain plain. Reload a saved craft and check attachment alignment.
+
 ## Flush stack nodes (0.8.4)
 
 ![The previous collar cuts through the taper on the left. The same body with bare nodes is on the right.](flush.png)
