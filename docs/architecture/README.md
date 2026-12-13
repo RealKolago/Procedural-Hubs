@@ -46,7 +46,7 @@ Use change notifications to invalidate affected work. Keep collision and drag re
 
 ## Game test matrix
 
-All rows are pending in KSP. The browser study exercises geometry only.
+The [PH-Test-02 run](../measurements.md) covers a subset of the matrix. No row is fully qualified. The browser study exercises geometry only.
 
 | Case | Expected result |
 | --- | --- |

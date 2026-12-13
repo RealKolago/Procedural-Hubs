@@ -2,9 +2,9 @@
 
 Build a station junction around the modules you already have. Procedural Hubs is a planned standalone mod for Kerbal Space Program 1.12.5. The goal is to let builders choose the position, diameter and finish of each connection in the editor.
 
-**Status — experimental Windows build.** The [PH-01 prototype](docs/prototype.md) compares a fixed side node with one created by the plugin. It compiles against KSP 1.12.5. Editor and flight tests are pending. Use a disposable sandbox.
+**Status — experimental Windows build.** The [PH-01 prototype](docs/prototype.md) compares a fixed side node with one created by the plugin. It compiles against KSP 1.12.5. A rotated side attachment survived editor reload, flight start and revert. See [test evidence and diagnostics](docs/measurements.md). Use a disposable sandbox.
 
-The base mod will require only KSP. Procedural Parts is an optional compatibility target. The first game tests will measure memory use, CPU and GPU time, and resource cleanup.
+The base mod will require only KSP. Procedural Parts is an optional compatibility target. Performance and memory baselines are pending.
 
 ![Twelve hub layouts. Each pair shows a Bionic Truss on the left and an Organic Shell on the right.](docs/design/comparison.png)
 

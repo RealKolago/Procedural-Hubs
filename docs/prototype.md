@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Architecture](architecture/README.md) · [Performance tests](architecture/performance.md)
 
-**Experimental.** Only offline checks have run. Use a separate Windows KSP 1.12.5 installation and a disposable sandbox. Do not rely on these part names or save fields for long-lived craft.
+**Experimental.** See [PH-Test-02 and the optional timing probe](measurements.md). Use a separate Windows KSP 1.12.5 installation and a disposable sandbox. Do not rely on these part names or save fields for long-lived craft.
 
 ## Build and check
 
@@ -49,5 +49,5 @@ KSP owns the loaded model, shared material, texture, nodes, colliders and drag c
 | Windows KSP 1.12.5.3190 references | Compiled against local game assemblies. DLL references mscorlib, Assembly-CSharp and UnityEngine.CoreModule. |
 | Layout tests | 12 layouts, 108 single-axis displacement cases and 6 invalid inputs |
 | Package tests | Inventory, node definitions, mesh bounds, two outward triangles per core face, index range, unit normals and collider extents |
-| KSP editor and flight | Initial VAB placement, cycling and child movement reported on stock plus PH-01. The corrected walls, reload and flight still need in-game checks. |
-| CPU, GPU, physics, idle allocations, memory and teardown | No baseline or before/after comparison yet. Confirmed leaks block release. |
+| KSP editor and flight | Corrected walls confirmed. PH-Test-02 retained the occupied 270° side through reload, launch and revert. |
+| CPU, GPU, physics, idle allocations, memory and teardown | 18 starts and 18 releases in one session. Timing and memory baselines pending. Confirmed leaks block release. |

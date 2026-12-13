@@ -13,11 +13,11 @@ REFERENCES = ("mscorlib", "System", "System.Core", "Assembly-CSharp", "UnityEngi
               "UnityEngine.UIModule", "UnityEngine.AnimationModule")
 
 
-def compile_cs(managed, output, sources, target):
+def compile_cs(managed, output, sources, target, extra=()):
     sdk = subprocess.check_output(["dotnet", "--list-sdks"], text=True).strip().splitlines()
     version, base = sdk[-1].split(" [", 1)
     compiler = Path(base.rstrip("]")) / version / "Roslyn/bincore/csc.dll"
-    refs = [managed / (name + ".dll") for name in REFERENCES]
+    refs = [managed / (name + ".dll") for name in REFERENCES + extra]
     for path in [compiler, *refs]:
         if not path.is_file():
             raise SystemExit("Missing build input: " + str(path))
@@ -34,12 +34,27 @@ def config():
                      [("Fixed", "false", fixed), ("Generated", "true", "// Side supplied by PHPrototype")])
 
 
-def build(ksp):
+def build(ksp, diagnostics=False):
     managed = ksp.resolve() / "KSP_x64_Data/Managed"
     out = ROOT / "out"
     out.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as folder:
         folder = Path(folder)
+        if diagnostics:
+            dll = folder / "PHDiagnostics.dll"
+            compile_cs(managed, dll, sorted((ROOT / "diagnostics").glob("*.cs")), "library",
+                       ("UnityEngine.InputLegacyModule", "UnityEngine.ProfilerModule"))
+            checks = folder / "SamplingTests.exe"
+            compile_cs(managed, checks, [ROOT / "diagnostics/Sampling.cs",
+                                         ROOT / "tests/SamplingTests.cs"], "exe")
+            subprocess.run([str(checks)], check=True)
+            archive = folder / "PHDiagnostics.zip"
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
+                package.write(dll, "GameData/PHDiagnostics/Plugins/PHDiagnostics.dll")
+                package.write(ROOT / "LICENSE", "GameData/PHDiagnostics/LICENSE")
+            archive.replace(out / archive.name)
+            print(out / archive.name)
+            return
         dll = folder / "ProceduralHubs.dll"
         compile_cs(managed, dll, sorted((ROOT / "src").glob("*.cs")), "library")
         checks = folder / "LayoutTests.exe"
@@ -60,4 +75,6 @@ def build(ksp):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("ksp", type=Path, help="Windows KSP 1.12.5 installation directory")
-    build(parser.parse_args().ksp)
+    parser.add_argument("--diagnostics", action="store_true", help="Build only the optional scene probe")
+    args = parser.parse_args()
+    build(args.ksp, args.diagnostics)

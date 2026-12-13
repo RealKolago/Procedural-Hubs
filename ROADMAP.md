@@ -11,6 +11,10 @@ The order reflects technical dependencies. Milestones have no committed release 
 | 4 · Resources | Add tank and battery variants | Compare usable volume, resource amounts, dry mass and cost against documented reference parts. Test save and load. |
 | 5 · Crew access | Add pressure hulls, crew capacity and a static EVA exit | Demonstrate exit, re-entry and obstruction handling with a one-sided spacer. Check occupied seats when resizing. |
 
+## Transition to PH-02
+
+[PH-Test-02](docs/measurements.md) verified one occupied generated side through launch and revert. Measure the baseline before enabling multi-node geometry. Start with 0, 1, 2 and 16 sides, then cover the intermediate counts, angle offsets, independent axial toggles and per-port diameters. Keep phSide0 on migrated craft. Check both ends of each connection before disabling a port. Reject overlap or use Auto Fit before mutating any attachment.
+
 ## Planned modules
 
 Both [module designs](docs/design/README.md#planned-modules) build on the structural baseline. Their release order is open.
