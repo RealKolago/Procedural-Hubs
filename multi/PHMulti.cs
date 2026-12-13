@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.4.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -48,7 +48,6 @@ namespace ProceduralHubs.Multi
         private Transform core;
         [SerializeField] private Mesh cylinderSkin, cylinderHull;
         [NonSerialized] private BodyMeshes owned;
-        private Transform[] collars;
         private AttachNode[] nodes;
 
         public override void OnLoad(ConfigNode config)
@@ -117,15 +116,9 @@ namespace ProceduralHubs.Multi
             catch (ArgumentException ex) { result = ex.Message; return; }
             core = part.FindModelTransform("PH02Core");
             if (core == null) { result = "Missing hub body"; return; }
-            // Inactive collars must also be discoverable after a copy. Search the model only.
-            var all = core.parent.GetComponentsInChildren<Transform>(true);
-            collars = new Transform[Layout.Slots];
             nodes = new AttachNode[Layout.Slots];
             for (int i = 0; i < Layout.Slots; ++i)
             {
-                string name = "PH02Port" + i;
-                foreach (var t in all) if (t.name == name) { collars[i] = t; break; }
-                if (collars[i] == null) { result = "Missing " + name; return; }
                 nodes[i] = part.FindAttachNode(Layout.Id(i));
                 if (!saved.Ports[i].Enabled && nodes[i]?.attachedPart != null)
                 { result = "Occupied saved port"; return; }
@@ -190,20 +183,14 @@ namespace ProceduralHubs.Multi
             for (int i = 0; i < Layout.Slots; ++i)
             {
                 Port p = layout.Ports[i];
-                var t = collars[i];
                 var node = nodes[i];
                 if (!p.Enabled)
                 {
                     NodeRemoval.Deactivate(part.attachNodes, node);
-                    t.gameObject.SetActive(false);
                     continue;
                 }
                 var normal = Normal(p);
                 var up = i < 2 ? Vector3.forward : Vector3.up;
-                t.localRotation = Quaternion.LookRotation(normal, up);
-                t.localScale = Vector3.one * p.Diameter;
-                t.localPosition = normal * layout.Wall(i);
-                t.gameObject.SetActive(true);
                 if (node == null)
                 {
                     node = nodes[i] = new AttachNode {

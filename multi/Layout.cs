@@ -26,7 +26,7 @@ namespace ProceduralHubs.Multi
         public int Section, TubeRate;
         public int RoundRate => Section==0 ? Full : TubeRate;
         public bool Independent;
-        // Zero selects the geometric minimum. Positive lengths end at the collar base.
+        // Zero selects the geometric minimum. Positive lengths end at the mating plane.
         public int UpperArm, LowerArm, SideArm;
         public int LengthMm(int i) => i==0 ? UpperArm : i==1 ? LowerArm : SideArm;
         public void SetLength(int i,int mm)
@@ -338,9 +338,7 @@ namespace ProceduralHubs.Multi
 
         public static string Id(int i) => i == 0 ? "top" : i == 1 ? "bottom" : "phSide" + (i - 2);
 
-        // Support of the lathed collar along the separating axis. Each linear
-        // profile section peaks at an endpoint. Only these three can dominate.
-        // Coordinates (radius, extension) match tools/multi_model.py.
+        // Retain the historical Auto Fit envelope so saved body dimensions stay stable.
         private static double Support(double sin, double cos) =>
             Math.Max(.40*cos + .30*sin, Math.Max(.48*cos - .09*sin, .50*cos - .12*sin));
 
@@ -501,7 +499,7 @@ namespace ProceduralHubs.Multi
             if (spec.Tubes)
             {
                 // A section reaches its neighbour at r*cot(gap/2). Leave
-                // straight pipe beyond the most distant seam for the collar.
+                // straight pipe beyond the most distant seam for the attachment.
                 double r=spec.Millimetres(2)*.0005;
                 if (spec.Axes!=0) radius=Math.Max(radius,1.55*r);
                 var axes=new Corner[spec.Count+2];
@@ -543,7 +541,7 @@ namespace ProceduralHubs.Multi
                 for(int i=0;i<axes.Length;i++)
                 {
                     if (!Ports[i].Enabled) continue;
-                    Ports[i].Reach=Wall(i)+.2f*Ports[i].Diameter;
+                    Ports[i].Reach=Wall(i);
                     material+=Wall(i)*.5*Ports[i].Diameter;
                     if(i<2) OuterRadius=Math.Max(OuterRadius,Ports[i].Diameter*.5f);
                 }
@@ -630,7 +628,7 @@ namespace ProceduralHubs.Multi
             }
             for (int i = 0; i < Slots; ++i)
                 if (Ports[i].Enabled)
-                    Ports[i].Reach = Wall(i) + .20f * Ports[i].Diameter;
+                    Ports[i].Reach = Wall(i);
             Factor = (float)((radius * radius + 2 * radius * height + radius*.0005*((Top.RiseMm+Top.Neck*1000)*(1+Top.Scale)+(Bottom.RiseMm+Bottom.Neck*1000)*(1+Bottom.Scale)) + .15 * area) / 4);
         }
 

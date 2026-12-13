@@ -1,5 +1,5 @@
-"""PH-02: one scalable barrel and 18 independently positioned collar slots."""
-from math import cos, sin, tau, sqrt
+"""PH-02: core only. The plugin places stack nodes on the surface."""
+from math import cos, sin, tau
 from struct import pack
 
 from model import mesh
@@ -27,12 +27,6 @@ def lathe(profile, segments, vertical=False):
 def barrel():
     return lathe([(0,-1,0), (.95,-1,0), (1,-.93,3), (1,-.84,1), (1,-.81,2),
                   (1,.81,0), (1,.84,2), (1,.93,1), (.95,1,3), (0,1,0)], 32, True)
-
-
-def collar():
-    return lathe([(.40,-.30,1), (.40,.06,3), (.48,.09,1), (.48,.12,2),
-                  (.50,.12,3), (.50,.17,1), (.47,.20,3), (.39,.20,3),
-                  (.36,.17,1), (0,.17,0)], 16)
 
 
 def multi_model():
@@ -87,25 +81,6 @@ def multi_model():
     data.extend([0, 1])
     surface(mesh(lathe([(0,-1,0), (1,-1,0), (1,1,0), (0,1,0)], 16, True)))
     ints(1)
-
-    ring = mesh(collar())
-    for i in range(18):
-        # The part icon uses the six default positions. Park spare slots inside.
-        if i < 2:
-            sign = 1 if i == 0 else -1
-            pos = (0, sign*height, 0)
-            rot = (-sign*sqrt(.5), 0, 0, sqrt(.5))
-        else:
-            angle = (i-2)*tau/4
-            pos = (radius*sin(angle), 0, radius*cos(angle)) if i < 6 else (0,0,0)
-            rot = (0, sin(angle/2), 0, cos(angle/2))
-        ints(0)
-        transform("PH02Port" + str(i), pos, rot, (1.25,)*3)
-        render(ring)
-        ints(28)
-        data.append(0)
-        floats(.66, .66, .20, 0, 0, .10)
-        ints(1)
 
     ints(10, 1)
     string("PH02Finish")

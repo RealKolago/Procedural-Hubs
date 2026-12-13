@@ -1,6 +1,5 @@
 """Check the packed PH-02 asset using its own triangle indices and transform records."""
 from collections import Counter
-import math
 from pathlib import Path
 from struct import unpack_from
 import unittest
@@ -42,7 +41,7 @@ class MultiPackage(unittest.TestCase):
         self.assertEqual(self.read("i"), (7,))
         return transform
 
-    def surface(self, closed):
+    def surface(self):
         start, n, groups, tag = self.read("4i")
         self.assertEqual((start, groups, tag), (13, 1, 14))
         vertices = [tuple(round(x, 6) for x in self.read("3f")) for _ in range(n)]
@@ -66,8 +65,6 @@ class MultiPackage(unittest.TestCase):
         self.assertEqual(self.read("i"), (22,))
         for (a,b), uses in edges.items():
             self.assertEqual(uses, 1)
-            if not closed and a[2] == b[2] == -.30:
-                continue  # embedded neck
             self.assertEqual(edges[b,a], 1)
         return vertices, count//3
 
@@ -80,10 +77,10 @@ class MultiPackage(unittest.TestCase):
         values = self.transform("PH02Core")
         self.assertAlmostEqual(values[7], .9375, places=6)
         self.assertEqual(values[8], .6875)
-        body, triangles = self.surface(True)
+        body, triangles = self.surface()
         self.assertEqual(triangles, 512)
         self.assertEqual(self.read("iBBiiiBB"), (8,1,1,1,0,25,0,1))
-        proxy, count = self.surface(True)
+        proxy, count = self.surface()
         self.assertEqual(count, 64)
         for points in (body, proxy):
             self.assertEqual([(min(v),max(v)) for v in zip(*points)], [(-1,1)]*3)
@@ -91,22 +88,11 @@ class MultiPackage(unittest.TestCase):
     def read_header(self):
         return unpack_from("<ii", self.data)
 
-    def test_collars(self):
-        for slot in range(18):
-            transform = self.transform("PH02Port" + str(slot))
-            points, count = self.surface(False)
-            self.assertEqual(count, 272)
-            self.assertAlmostEqual(math.hypot(*transform[3:7]), 1, places=5)
-            self.assertEqual(transform[7:], (1.25,)*3)
-            self.assertEqual(self.read("iBBiiiB"), (8,1,1,1,0,28,0))
-            size = self.read("6f")
-            self.assertAlmostEqual(size[2]/2 + size[5], max(p[2] for p in points))
-            if slot < 2:
-                self.assertAlmostEqual(abs(transform[1]) + transform[9]*.2, .9375)
-            elif slot < 6:
-                self.assertAlmostEqual(math.hypot(*transform[:3]), .9375, places=6)
-            else:
-                self.assertEqual(transform[:3], (0,0,0))
+    def test_bare_nodes(self):
+        self.assertNotIn(b"PH02Port", self.data)
+        self.assertNotIn("ModuleDockingNode", self.cfg)
+        for node, y in (("top", .6875), ("bottom", -.6875)):
+            self.assertIn(f"node_stack_{node} = 0, {y}, 0,", self.cfg)
 
 
 if __name__ == "__main__":

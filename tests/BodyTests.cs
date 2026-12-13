@@ -408,8 +408,8 @@ internal static class BodyTests
             Check(l.Spec.Restore(8).Spec.Equals(l.Spec));
             var e=l.Top;
             Check(Math.Abs(e.RiseMm-e.Run*1000*Math.Tan(deg*Math.PI/180))<=.501);
-            Check(Math.Abs(l.Ports[0].Reach-e.Plane-.2*l.Ports[0].Diameter)<.00001);
-            Check(Math.Abs(l.Ports[2].Reach-l.Radius-.2*l.Ports[2].Diameter)<.00001);
+            Check(Math.Abs(l.Ports[0].Reach-e.Plane)<.00001);
+            Check(Math.Abs(l.Ports[2].Reach-l.Radius)<.00001);
             using (var pair=new BodyMeshes(l))
             {
                 Inspect(pair.Skin,false);
@@ -560,7 +560,7 @@ internal static class BodyTests
                     if(s.Enabled(i))
                     {
                         Check(solid.KeepsConnection(l,i));
-                        Check(Math.Abs(l.Ports[i].Reach-l.Radius-.25)<.00001);
+                        Check(Math.Abs(l.Ports[i].Reach-l.Radius)<.00001);
                     }
             }
             count++;
@@ -623,7 +623,7 @@ internal static class BodyTests
     private static void IndependentArms()
     {
         int count=0;
-        foreach(int sides in new[] {0,1,3,4,8,16})
+        foreach(int sides in new[] {0,1,3,4,6,8,16})
         foreach(int rate in new[] {0,400000,Spec.Full})
         foreach(int upper in new[] {625,1250,2500,5000})
         {
@@ -642,9 +642,9 @@ internal static class BodyTests
             s.SetLength(2,6200);
             var l=s.Restore(11);
             Check(l.Spec.Equals(s) && Math.Abs(l.TotalHeight-7.9)<.00001);
-            Check(Math.Abs(l.Ports[0].Reach-5.25-upper*.0002)<.00001);
-            Check(Math.Abs(l.Ports[1].Reach-2.65-.375)<.00001);
-            for(int i=2;i<sides+2;i++) Check(Math.Abs(l.Ports[i].Reach-6.45)<.00001);
+            Check(Math.Abs(l.Ports[0].Reach-5.25)<.00001);
+            Check(Math.Abs(l.Ports[1].Reach-2.65)<.00001);
+            for(int i=2;i<sides+2;i++) Check(Math.Abs(l.Ports[i].Reach-6.2)<.00001);
             using(var mesh=new BodyMeshes(l))
             {
                 Inspect(mesh.Skin,false);
@@ -672,6 +672,30 @@ internal static class BodyTests
             Check(new Layout(s).UpperWall==baseline.UpperWall);
             ++count;
         }
+        // Six 1.25 m sides and two 2.5 m ends used to expose the embedded
+        // collar neck through the taper. Check the actual mating planes.
+        var six=Spec.Fresh.SelectBody(3);
+        six.SetCount(6);
+        six.Resize(0,2500,false);
+        six.Resize(1,2500,false);
+        var flush=new Layout(six);
+        using(var model=new BodyMeshes(flush))
+        {
+            Inspect(model.Skin,false);
+            for(int i=0;i<8;i++)
+            {
+                var port=flush.Ports[i];
+                Check(port.Enabled && port.StackSize==(i<2 ? 2 : 1));
+                Check(port.Reach==flush.Wall(i));
+                bool cap=false;
+                foreach(var v in model.Skin.vertices)
+                    if(Math.Abs(v.x-port.X*port.Reach)<1e-5 &&
+                       Math.Abs(v.y-port.Y*port.Reach)<1e-5 &&
+                       Math.Abs(v.z-port.Z*port.Reach)<1e-5) cap=true;
+                Check(cap);
+            }
+        }
+        Console.WriteLine("PASS: six radial and two axial nodes on cap centres");
         var old=Spec.Fresh.SelectBody(3);
         old.SetCount(12);
         old.Independent=false;

@@ -28,7 +28,7 @@ internal static class MultiTests
             active++;
             Check(Math.Abs(p.X*p.X + p.Y*p.Y + p.Z*p.Z - 1) < 1e-5);
             Check(p.StackSize >= 0 && p.StackSize <= 4);
-            Check(Math.Abs(p.Reach - .2*p.Diameter -
+            Check(Math.Abs(p.Reach -
                 (i < 2 ? layout.HalfHeight : layout.Radius)) < 1e-5);
             if (i < 2) { Check(layout.Radius >= p.Diameter/2); continue; }
             Check(layout.HalfHeight > p.Diameter/2);

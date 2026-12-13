@@ -739,7 +739,7 @@ namespace ProceduralHubs.Multi
                 "Use the shortest arm that clears the joint."))
                 ChangeArm(0);
             if (Button(222,y,166,length==0 ? "Manual" : "[Manual]",
-                "Measure from the centre to the collar base.") && view!=null)
+                "Measure from the centre to the attachment plane.") && view!=null)
                 ChangeArm(Mathf.RoundToInt(view.Wall(selected)*1000));
             y+=32;
             if (view==null && length==0) { y+=32; return; }
