@@ -20,7 +20,20 @@ namespace ProceduralHubs.Multi
         public int TopMm, BottomMm;
         public bool Linked, Relative;
         // Schema 8 stores angle mode as negative tenths of a degree (-10..-850).
-        public bool Modern, Split, BodyIn, PortIn;
+        public bool Modern, Split, BodyIn, PortIn, Tubes;
+
+        public Spec Junction(Pattern mode)
+        {
+            var next=Fresh;
+            next.Tubes=true;
+            next.Axes=0;
+            next.Offset=Offset;
+            next.EdgeRate=0;
+            next.Choose(mode);
+            next.Sizes=Sizes;
+            next.Resize(2,Millimetres(2),false,true);
+            return next;
+        }
         public int PortMm, PortRate;
         public void Couple()
         {
@@ -109,7 +122,7 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Tubes ? 9 : Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
@@ -175,6 +188,15 @@ namespace ProceduralHubs.Multi
                 (Sizes.Length != 1+4*Layout.Slots || Sizes[0] != 'm')))
                 throw new ArgumentException("Invalid sizes");
             for (int i = 0; i < Layout.Slots; ++i) Millimetres(i);
+            if (Tubes)
+            {
+                if (!Modern || Axes!=0 || Body!=0 || Sloped || Split || BodyIn ||
+                    CornerMm!=0 || EdgeMm!=0 || EdgeRate!=0 || Fit!=FitMode.Compact ||
+                    (Mode!=Pattern.T && Mode!=Pattern.Y && Mode!=Pattern.Cross) || Angles!="regular")
+                    throw new ArgumentException("Tube junction needs a planar T, Y or Cross");
+                for (int i=3;i<Count+2;i++)
+                    if (Millimetres(i)!=Millimetres(2)) throw new ArgumentException("Use one tube diameter");
+            }
             if (Angles == "regular") return;
             if (Count == 0 || Angles == null || Angles.Length != Count*3)
                 throw new ArgumentException("Invalid angles");
@@ -292,7 +314,7 @@ namespace ProceduralHubs.Multi
         public readonly int MaximumMm;
         public readonly int MaxEdgeMm, MaxCornerMm, EdgeBudget;
         public readonly EndShape Top, Bottom;
-        public float TotalHeight => Top.Plane + Bottom.Plane;
+        public float TotalHeight => Spec.Tubes ? 2*HalfHeight : Top.Plane + Bottom.Plane;
         public float Wall(int i) => i == 0 ? Top.Plane : i == 1 ? Bottom.Plane : Radius;
 
         private static int Rate(int value,int max) =>
@@ -413,6 +435,34 @@ namespace ProceduralHubs.Multi
                         ((diameter+Math.Round(other,3))*Support(gap, Math.Abs(Math.Cos(half))) + spec.Clearance)/(2*gap);
                     if (need > radius) { radius = need; left = j; right = i; }
                 }
+            }
+            if (spec.Tubes)
+            {
+                // A section reaches its neighbour at r*cot(gap/2). Leave
+                // straight pipe beyond the most distant seam for the collar.
+                double r=spec.Millimetres(2)*.0005;
+                var cuts=new Corner[spec.Count];
+                for(int i=0;i<spec.Count;i++)
+                {
+                    double a=spec.Bearing(i+2), gap=360;
+                    for(int j=0;j<spec.Count;j++)
+                        if(i!=j) gap=Math.Min(gap,(spec.Bearing(j+2)-a+360)%360);
+                    if(gap<=0 || gap>180) throw new ArgumentException("Unsupported junction angle");
+                    double half=gap*Math.PI/360;
+                    double bisector=a*Math.PI/180+half;
+                    double length=r/Math.Sin(half);
+                    cuts[i]=new Corner(length*Math.Sin(bisector),length*Math.Cos(bisector));
+                    radius=Math.Max(radius,r*Math.Cos(half)/Math.Sin(half)+.55*r);
+                }
+                if(Math.Sqrt(radius*radius+r*r)>16) throw new ArgumentException("Tube span exceeds 32 m");
+                Spec=spec;
+                OutlinePoints=cuts;
+                Radius=(float)radius;
+                HalfHeight=(float)r;
+                OuterRadius=(float)Math.Sqrt(radius*radius+r*r);
+                for(int i=2;i<spec.Count+2;i++) Ports[i].Reach=Radius+.2f*Ports[i].Diameter;
+                Factor=(float)((spec.Count*radius*r+.15*area)/4);
+                return;
             }
             if (radius > 16) throw new ArgumentException("Auto Fit exceeds 32 m body");
             MinimumMm = (int)Math.Ceiling(radius*2000 - 1e-8);
