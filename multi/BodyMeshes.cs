@@ -3,21 +3,35 @@ using UnityEngine;
 
 namespace ProceduralHubs.Multi
 {
-    // One immutable, normalized render/proxy pair per live polygonal hub.
+    // One immutable, normalized render/proxy pair per live generated body.
     // The part owns this pair. No access to MeshFilter.mesh or Renderer.material.
     internal sealed class BodyMeshes : IDisposable
     {
         private readonly Corner[] outline;
         public Mesh Skin, Hull;
 
-        public BodyMeshes(Corner[] points)
+        private readonly int edge, corner;
+        private readonly float radius, height;
+
+        public BodyMeshes(Layout l) : this(l.OutlinePoints,l.Profile)
+        {
+            edge = l.Spec.EdgeMm;
+            corner = l.Spec.CornerMm;
+            radius = l.Radius;
+            height = l.HalfHeight;
+        }
+
+        public bool Matches(Layout l) => edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
+            (l.Profile == null || (radius == l.Radius && height == l.HalfHeight)) && Matches(l.OutlinePoints);
+
+        public BodyMeshes(Corner[] points, RoundedProfile profile = null)
         {
             outline = points;
             try
             {
-                Skin = new Mesh { name = "PH02 polygon" };
+                Skin = new Mesh { name = "PH02 body" };
                 Hull = new Mesh { name = "PH02 convex proxy" };
-                Fill(Skin, points, false);
+                Fill(Skin, points, false, profile);
                 Fill(Hull, points, true);
             }
             catch { Dispose(); throw; }
@@ -41,36 +55,56 @@ namespace ProceduralHubs.Multi
         private static readonly float[] Levels = { -1, -.93f, -.84f, -.81f, .81f, .84f, .93f, 1 };
         private static readonly int[] Colors = { 3, 1, 2, 0, 2, 1, 3 };
 
-        private static void Fill(Mesh mesh, Corner[] points, bool proxy)
+        private static void Fill(Mesh mesh, Corner[] points, bool proxy, RoundedProfile profile = null)
         {
-            int bands = proxy ? 1 : Colors.Length;
-            var vertices = new Vector3[points.Length*(6+4*bands)];
-            var indices = new int[points.Length*(6+6*bands)];
+            int bands = proxy ? 1 : profile?.Bands ?? Colors.Length;
+            int count = profile?.Count ?? points.Length;
+            var vertices = new Vector3[count*(6+4*bands)];
+            var indices = new int[count*(6+6*bands)];
             var uv = proxy ? null : new Vector2[vertices.Length];
+            var normals = profile == null ? null : new Vector3[vertices.Length];
             int v = 0, t = 0;
-            for (int i = 0; i < points.Length; ++i)
+            for (int i = 0; i < count; ++i)
             {
-                var a = points[i];
-                var b = points[(i+1)%points.Length];
+                int next = (i+1)%count;
+                var a = profile == null ? points[i] : default(Corner);
+                var b = profile == null ? points[next] : default(Corner);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     indices[t++] = v;
                     indices[t++] = v+1;
                     indices[t++] = v+2;
                     vertices[v++] = new Vector3(0,side,0);
-                    vertices[v++] = At(side > 0 ? a : b,side);
-                    vertices[v++] = At(side > 0 ? b : a,side);
+                    int row = side > 0 ? bands : 0;
+                    vertices[v++] = profile == null ? At(side > 0 ? a : b,side) : profile.Point(side>0?i:next,row);
+                    vertices[v++] = profile == null ? At(side > 0 ? b : a,side) : profile.Point(side>0?next:i,row);
+                    if (normals != null) for (int k=v-3;k<v;++k) normals[k] = new Vector3(0,side,0);
                     if (!proxy) for (int k = v-3; k < v; ++k) uv[k] = new Vector2(.125f,.5f);
                 }
                 for (int j = 0; j < bands; ++j)
                 {
-                    float low = proxy ? -1 : Levels[j], high = proxy ? 1 : Levels[j+1];
+
                     indices[t++] = v;
                     indices[t++] = v+1;
                     indices[t++] = v+2;
                     indices[t++] = v;
                     indices[t++] = v+2;
                     indices[t++] = v+3;
+                    if (profile != null)
+                    {
+                        normals[v] = profile.SurfaceNormal(i,j,i);
+                        vertices[v++] = profile.Point(i,j);
+                        normals[v] = profile.SurfaceNormal(next,j,i);
+                        vertices[v++] = profile.Point(next,j);
+                        normals[v] = profile.SurfaceNormal(next,j+1,i);
+                        vertices[v++] = profile.Point(next,j+1);
+                        normals[v] = profile.SurfaceNormal(i,j+1,i);
+                        vertices[v++] = profile.Point(i,j+1);
+                        var color = new Vector2((profile.Color(j)+.5f)/4,.5f);
+                        for (int k=v-4;k<v;++k) uv[k] = color;
+                        continue;
+                    }
+                    float low = proxy ? -1 : Levels[j], high = proxy ? 1 : Levels[j+1];
                     vertices[v++] = At(a,low);
                     vertices[v++] = At(b,low);
                     vertices[v++] = At(b,high);
@@ -82,7 +116,8 @@ namespace ProceduralHubs.Multi
             mesh.vertices = vertices;
             if (!proxy) mesh.uv = uv;
             mesh.triangles = indices;
-            if (!proxy) mesh.RecalculateNormals();
+            if (normals != null) mesh.normals = normals;
+            else if (!proxy) mesh.RecalculateNormals();
             mesh.RecalculateBounds();
         }
 

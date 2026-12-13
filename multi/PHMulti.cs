@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.6.2.0")]
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 6)]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.0.0")]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 7)]
 
 namespace ProceduralHubs.Multi
 {
@@ -10,6 +10,8 @@ namespace ProceduralHubs.Multi
     {
         [KSPField(isPersistant = true)] public int schema = 1;
         [KSPField(isPersistant = true)] public int body;
+        [KSPField(isPersistant = true)] public int edgeMm;
+        [KSPField(isPersistant = true)] public int cornerMm;
         [KSPField(isPersistant = true)] public int fit;
         [KSPField(isPersistant = true)] public int manualMm;
         [KSPField(isPersistant = true)] public int pattern;
@@ -36,6 +38,7 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 6) edgeMm = cornerMm = 0;
             if (schema < 5) fit = manualMm = 0;
             if (schema < 3) body = 0;
             if (schema < 4) pattern = patternValue = ringBranches = 0;
@@ -74,7 +77,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
+                saved = new Spec { EdgeMm = edgeMm, CornerMm = cornerMm, Fit = (FitMode)fit, ManualMm = manualMm, Body = body, Count = sides, Axes = axes, Offset = offset,
                     Mode = (Pattern)pattern, Value = patternValue, Branches = ringBranches,
                     Sizes = sizes, Angles = angles }.Restore(schema);
             }
@@ -107,7 +110,7 @@ namespace ProceduralHubs.Multi
         private void Install(Layout layout, bool refresh)
         {
             // Legacy cylinders need no additional Unity components or allocations.
-            if (owned == null && layout.Spec.Body == 0 && cylinderSkin == null)
+            if (owned == null && layout.OutlinePoints == null && cylinderSkin == null)
             {
                 Apply(layout);
                 if (refresh) RefreshDrag();
@@ -121,7 +124,7 @@ namespace ProceduralHubs.Multi
             if (cylinderSkin == null) cylinderSkin = oldSkin;
             if (cylinderHull == null) cylinderHull = oldHull;
             var next = layout.OutlinePoints == null ? null :
-                owned != null && owned.Matches(layout.OutlinePoints) ? owned : new BodyMeshes(layout.OutlinePoints);
+                owned != null && owned.Matches(layout) ? owned : new BodyMeshes(layout);
             try
             {
                 Mesh skin = next == null ? cylinderSkin : next.Skin;
@@ -186,6 +189,8 @@ namespace ProceduralHubs.Multi
             fit = (int)layout.Spec.Fit;
             manualMm = layout.Spec.ManualMm;
             body = layout.Spec.Body;
+            edgeMm = layout.Spec.EdgeMm;
+            cornerMm = layout.Spec.CornerMm;
             pattern = (int)layout.Spec.Mode;
             patternValue = layout.Spec.Value;
             ringBranches = layout.Spec.Branches;

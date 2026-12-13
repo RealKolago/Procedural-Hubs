@@ -60,8 +60,38 @@ namespace ProceduralHubs.Multi
             return new Vector3((float)p.X,0,(float)p.Z)*l.Radius;
         }
 
+        private void RoundedShell(Layout l)
+        {
+            var profile = l.Profile;
+            int last = profile.Bands;
+            var scale = new Vector3(l.Radius,l.HalfHeight,l.Radius);
+            for (int i=0; i<profile.Count; ++i)
+            {
+                int next=(i+1)%profile.Count;
+                var a=Vector3.Scale(profile.Point(i,0),scale);
+                var b=Vector3.Scale(profile.Point(next,0),scale);
+                faces.Add(Vector3.down*l.HalfHeight); faces.Add(b); faces.Add(a);
+                edges.Add(a); edges.Add(b);
+                // Skip the flat texture bands. Trace just the end contours and belt.
+                for (int j=0; j<last;)
+                {
+                    j = j==profile.Steps ? last-profile.Steps : j+1;
+                    var c=Vector3.Scale(profile.Point(next,j),scale);
+                    var d=Vector3.Scale(profile.Point(i,j),scale);
+                    faces.Add(a); faces.Add(b); faces.Add(c);
+                    faces.Add(c); faces.Add(d); faces.Add(a);
+                    if (j==last || j==profile.Steps || j==last-profile.Steps)
+                    { edges.Add(c); edges.Add(d); }
+                    if (j==last-profile.Steps && l.Spec.Body!=0) { edges.Add(a); edges.Add(d); }
+                    a=d; b=c;
+                }
+                faces.Add(Vector3.up*l.HalfHeight); faces.Add(a); faces.Add(b);
+            }
+        }
+
         private void Shell(Layout l)
         {
+            if (l.Profile != null) { RoundedShell(l); return; }
             int n = l.OutlinePoints == null ? 32 : l.OutlinePoints.Length;
             Vector3 h = Vector3.up*l.HalfHeight;
             for (int i = 0; i < n; ++i)
@@ -122,7 +152,8 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
+            bool shell = live.Spec.EdgeMm != draft.Spec.EdgeMm || live.Spec.CornerMm != draft.Spec.CornerMm ||
+                live.Radius != draft.Radius || live.HalfHeight != draft.HalfHeight ||
                 live.Spec.Body != draft.Spec.Body || delta != Vector3.zero ||
                 (draft.Spec.Body != 0 && (live.Spec.Angles != draft.Spec.Angles ||
                 live.Spec.Offset != draft.Spec.Offset || live.Spec.Mode != draft.Spec.Mode ||

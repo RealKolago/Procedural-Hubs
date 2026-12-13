@@ -15,7 +15,7 @@ namespace ProceduralHubs.Multi
         public string Sizes, Angles;
         public Pattern Mode;
         public FitMode Fit;
-        public int ManualMm;
+        public int ManualMm, EdgeMm, CornerMm;
         public double Clearance => Fit == FitMode.Standard ? .1 : Fit == FitMode.Spacious ? .25 : .04;
         public int Value, Branches;
 
@@ -76,7 +76,7 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
@@ -111,6 +111,8 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
+            if ((uint)EdgeMm > 250 || (uint)CornerMm > 250 || (Body == 0 && CornerMm != 0))
+                throw new ArgumentException("Invalid body radii");
             if ((uint)Fit > (uint)FitMode.Manual ||
                 (Fit == FitMode.Manual ? ManualMm < 1250 || ManualMm > 32000 : ManualMm != 0))
                 throw new ArgumentException("Invalid body diameter or fit mode");
@@ -232,6 +234,7 @@ namespace ProceduralHubs.Multi
         public readonly Port[] Ports = new Port[Slots];
         public readonly Spec Spec;
         public readonly Corner[] OutlinePoints;
+        public readonly RoundedProfile Profile;
         public readonly float Radius, HalfHeight, Factor, OuterRadius;
 
         public static string Id(int i) => i == 0 ? "top" : i == 1 ? "bottom" : "phSide" + (i - 2);
@@ -326,6 +329,11 @@ namespace ProceduralHubs.Multi
                 if (OuterRadius > 16) throw new ArgumentException("Corners exceed 32 m envelope");
             }
             HalfHeight = (float)height;
+            if (spec.EdgeMm != 0 || spec.CornerMm != 0)
+            {
+                if (OutlinePoints == null) OutlinePoints = RoundedProfile.Circle();
+                Profile = new RoundedProfile(this);
+            }
             for (int i = 0; i < Slots; ++i)
                 if (Ports[i].Enabled)
                     Ports[i].Reach = (i < 2 ? HalfHeight : Radius) + .20f * Ports[i].Diameter;
