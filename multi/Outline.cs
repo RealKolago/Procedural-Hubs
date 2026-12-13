@@ -16,7 +16,7 @@ namespace ProceduralHubs.Multi
         public static Corner[] Build(Spec s)
         {
             var normals = new List<double>(20);
-            for (int i = 0; i < s.Count; ++i) normals.Add(s.Bearing(i+2));
+            for (int i = 0; i < s.Count; ++i) if (s.Enabled(i+2)) normals.Add(s.Bearing(i+2));
             if (normals.Count == 0) normals.Add(s.Offset);
             normals.Sort();
             var points = new List<Corner>(40);

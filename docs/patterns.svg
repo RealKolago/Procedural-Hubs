@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="210" viewBox="0 0 1020 210">
+  <title>Top views of the original regular layout and five parameterized patterns</title>
+  <rect width="1020" height="210" fill="#102031"/>
+  <g font-family="sans-serif" text-anchor="middle" fill="#eef5fc">
+    <g transform="translate(85 105)">
+      <text y="-76" font-size="18" font-weight="bold">Regular</text>
+      <path transform="rotate(0)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(60)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(120)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(180)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(240)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(300)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <circle r="26" fill="#dbe6ed"/><circle r="17" fill="#435870"/>
+      <text y="88" font-size="15">6 sides</text>
+    </g>
+    <g transform="translate(255 105)">
+      <text y="-76" font-size="18" font-weight="bold">L</text>
+      <path transform="rotate(0)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(135)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <circle r="26" fill="#dbe6ed"/><circle r="17" fill="#435870"/>
+      <text y="88" font-size="15">135°</text>
+    </g>
+    <g transform="translate(425 105)">
+      <text y="-76" font-size="18" font-weight="bold">T</text>
+      <path transform="rotate(335)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <path transform="rotate(90)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(270)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <circle r="26" fill="#dbe6ed"/><circle r="17" fill="#435870"/>
+      <text y="88" font-size="15">65° branch</text>
+    </g>
+    <g transform="translate(595 105)">
+      <text y="-76" font-size="18" font-weight="bold">Y</text>
+      <path transform="rotate(0)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(135)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <path transform="rotate(225)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <circle r="26" fill="#dbe6ed"/><circle r="17" fill="#435870"/>
+      <text y="88" font-size="15">90° fork</text>
+    </g>
+    <g transform="translate(765 105)">
+      <text y="-76" font-size="18" font-weight="bold">Cross</text>
+      <path transform="rotate(0)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(60)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <path transform="rotate(180)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(240)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <circle r="26" fill="#dbe6ed"/><circle r="17" fill="#435870"/>
+      <text y="88" font-size="15">60° axes</text>
+    </g>
+    <g transform="translate(935 105)">
+      <text y="-76" font-size="18" font-weight="bold">Ring Segment</text>
+      <path transform="rotate(64.28571428571428)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(295.7142857142857)" d="M0 0V-60" stroke="#62d8ef" stroke-width="14"/>
+      <path transform="rotate(0)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <path transform="rotate(180)" d="M0 0V-60" stroke="#ffab50" stroke-width="14"/>
+      <circle r="26" fill="#dbe6ed"/><circle r="17" fill="#435870"/>
+      <text y="88" font-size="15">7 · both branches</text>
+    </g>
+  </g>
+</svg>

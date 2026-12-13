@@ -40,3 +40,12 @@ Use [focused checks](docs/architecture/performance.md#when-to-measure) between m
 - Evaluate additional structural patterns, cargo, control and life-support integrations after the structural baseline is stable.
 
 Before publishing a build, document supported versions, dependencies, known issues, installation and removal. Verify the archive in a clean game installation and review the [asset inventory requirements](docs/licensing/README.md#asset-record).
+
+## Release example collection
+
+Ship loadable craft progressively with the features they demonstrate. Start with Hub Basics, Orbital Laboratory and Orbital Tug. Follow with Fuel Depot, Seven, Von Braun, Double Ring, Solar Power Station, Bionic Station and Alien Habitat when their parts are available.
+
+- Keep the base collection on stock KSP plus Procedural Hubs, without DLC. Supply optional integrations separately and label requirements such as ReCoupler.
+- Include thumbnails and short English and German build notes, with installation instructions that preserve existing saves.
+- Verify loading and attachment integrity on a clean installation before packaging each craft. Check ring closure separately. Reuse representative large builds as milestone performance fixtures.
+- Distribute craft as data with no example-specific runtime plugin. The 0.5 experimental package contains no example craft yet.

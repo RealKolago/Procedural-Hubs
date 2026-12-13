@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.4.1.0")]
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 4)]
+[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 5)]
 
 namespace ProceduralHubs.Multi
 {
@@ -10,6 +10,9 @@ namespace ProceduralHubs.Multi
     {
         [KSPField(isPersistant = true)] public int schema = 1;
         [KSPField(isPersistant = true)] public int body;
+        [KSPField(isPersistant = true)] public int pattern;
+        [KSPField(isPersistant = true)] public int patternValue;
+        [KSPField(isPersistant = true)] public int ringBranches;
         [KSPField(isPersistant = true)] public int sides = 4;
         [KSPField(isPersistant = true)] public int offset;
         [KSPField(isPersistant = true)] public int axes = 3;
@@ -32,6 +35,7 @@ namespace ProceduralHubs.Multi
         {
             base.OnLoad(config);
             if (schema < 3) body = 0;
+            if (schema < 4) pattern = patternValue = ringBranches = 0;
             Restore();
         }
 
@@ -68,6 +72,7 @@ namespace ProceduralHubs.Multi
             try
             {
                 saved = new Spec { Body = body, Count = sides, Axes = axes, Offset = offset,
+                    Mode = (Pattern)pattern, Value = patternValue, Branches = ringBranches,
                     Sizes = sizes, Angles = angles }.Restore(schema);
             }
             catch (ArgumentException ex) { result = ex.Message; return; }
@@ -176,12 +181,16 @@ namespace ProceduralHubs.Multi
             current = layout;
             schema = layout.Spec.Schema;
             body = layout.Spec.Body;
+            pattern = (int)layout.Spec.Mode;
+            patternValue = layout.Spec.Value;
+            ringBranches = layout.Spec.Branches;
             sides = layout.Spec.Count;
             offset = layout.Spec.Offset;
             axes = layout.Spec.Axes;
             angles = layout.Spec.Angles;
             sizes = layout.Spec.Sizes;
-            summary = sides + " sides / " + offset + " deg / " +
+            summary = (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
+                layout.Spec.ModeName + " / " + layout.Spec.ActiveSides + " sides") + " / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
             result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.OuterRadius*2, layout.HalfHeight*2);
@@ -197,7 +206,8 @@ namespace ProceduralHubs.Multi
         {
             if (current == null || !current.Ports[slot].Enabled) return;
             selected = slot;
-            selection = (slot < 2 ? Layout.Id(slot) : "Side " + (slot-1)) + " / " +
+            selection = (slot < 2 ? Layout.Id(slot) : current.Spec.Mode == Pattern.Ring ?
+                Spec.RingLabel(slot) : "Side " + (slot-1)) + " / " +
                 current.Spec.Millimetres(slot) + " mm" +
                 (slot < 2 ? "" : " / " + current.Spec.Bearing(slot).ToString("0.##") + " deg");
         }
