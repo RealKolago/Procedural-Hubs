@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="370" viewBox="0 0 920 370" role="img" aria-labelledby="title desc">
+<title id="title">PH-02 rounding comparison</title>
+<desc id="desc">Enlarged orthographic corner details of a 2 metre square body. The outer envelope stays fixed as the side rim or plan corner is rounded.</desc>
+<rect width="920" height="370" fill="#132234" rx="14"/>
+<g font-family="sans-serif" fill="#f3f6fa">
+<text x="32" y="40" font-weight="bold" font-size="22">PH-02  /  Rounding</text>
+<text x="32" y="67" font-size="15" fill="#b9cedc">Corner details at equal scale  ·  2 m square body  ·  dashed line shows the collider</text>
+<g transform="translate(30 94)"><path d="M10 198 V10 H240 V198" fill="#d6e0e7" stroke="#52d8cf" stroke-width="4"/><path d="M10 10 H240 V198" stroke="#f59737" fill="none" stroke-width="2" stroke-dasharray="6 5"/><text x="8" y="239" font-size="17">Original  /  0 mm</text></g>
+<g transform="translate(330 94)"><path d="M10 198 V10 H190 A50 50 0 0 1 240 60 V198" fill="#d6e0e7" stroke="#52d8cf" stroke-width="4"/><path d="M10 10 H240 V198" stroke="#f59737" fill="none" stroke-width="2" stroke-dasharray="6 5"/><text x="8" y="239" font-size="17">Side view  /  Edge 100 mm</text></g>
+<g transform="translate(630 94)"><path d="M10 198 V10 H165 A75 75 0 0 1 240 85 V198" fill="#d6e0e7" stroke="#52d8cf" stroke-width="4"/><path d="M10 10 H240 V198" stroke="#f59737" fill="none" stroke-width="2" stroke-dasharray="6 5"/><text x="8" y="239" font-size="17">Top view  /  Corner 150 mm</text></g>
+</g></svg>

@@ -13,7 +13,8 @@ namespace ProceduralHubs.Multi
         private string lockKey, diameter, bearing, offset, manual, countText, preview, status, metrics;
         private bool clearFocus, typing, locked, geometry = true, ports = true, expert, details, show = true;
         private int selected, menu;
-        private bool invalidAngle, shipChanged;
+        private bool invalidAngle, shipChanged, rounding;
+        private string edgeLabel, cornerLabel;
         private Spec draft;
         private Layout target, limits;
         private Vector3 shift;
@@ -99,6 +100,8 @@ namespace ProceduralHubs.Multi
             countText = Controls[(int)draft.Mode] + "  " + value +
                 (draft.Mode == Pattern.Regular || draft.Mode == Pattern.Ring ? "" : " deg");
             limits = null;
+            edgeLabel = "Edge  " + draft.EdgeMm + " mm";
+            cornerLabel = "Corner  " + draft.CornerMm + " mm";
             int parsed;
             if (draft.Fit == FitMode.Manual && !Whole(manual,out parsed))
             { Invalid("Use whole millimetres"); return; }
@@ -205,11 +208,11 @@ namespace ProceduralHubs.Multi
             var matrix = GUI.matrix;
             try
             {
-                float scale = Mathf.Min(Mathf.Min(Screen.height/900f, Screen.width/430f), 1.8f);
+                float scale = Mathf.Min(Mathf.Min(Screen.height/1000f, Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 int rows = draft.Mode == Pattern.Ring ? 1 : (draft.Count+7)/6;
-                window.height = 238 + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
+                window.height = 270 + (rounding ? (draft.Body==0 ? 32 : 64) : 0) + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
                     (draft.Fit == FitMode.Manual ? 64 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
@@ -282,6 +285,13 @@ namespace ProceduralHubs.Multi
             if (Button(10,y,378,ports ? "-   Ports" : "+   Ports")) ports = !ports;
             y += 32;
             if (ports) DrawPorts(ref y);
+            if (Button(10,y,378,rounding ? "-   Rounding" : "+   Rounding")) rounding = !rounding;
+            y += 32;
+            if (rounding)
+            {
+                RadiusRow(ref y,true);
+                if (draft.Body != 0) RadiusRow(ref y,false);
+            }
             GUI.Label(new Rect(10,y,378,25),preview);
             y += 25;
             if (details) { GUI.Label(new Rect(10,y,378,26),metrics); y += 28; }
@@ -323,7 +333,7 @@ namespace ProceduralHubs.Multi
             {
                 if (!Button(10+128*(i%3),y+32*(i/3),122,options[i])) continue;
                 var s = draft;
-                if (id == 1) s.Body = i;
+                if (id == 1) { s.Body = i; if (i==0) s.CornerMm = 0; }
                 if (id == 2) s.Choose((Pattern)i);
                 if (id == 3)
                 {
@@ -334,6 +344,23 @@ namespace ProceduralHubs.Multi
                 Stage(s);
             }
             y += 32*((options.Length+2)/3);
+        }
+
+        private void RadiusRow(ref int y, bool edge)
+        {
+            GUI.Label(new Rect(10,y,128,26),edge ? edgeLabel : cornerLabel);
+            int old = edge ? draft.EdgeMm : draft.CornerMm;
+            int mm = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,150,20),old,0,250));
+            if (Button(135,y,26,"-")) mm = Mathf.Max(0,old-1);
+            if (Button(322,y,26,"+")) mm = Mathf.Min(250,old+1);
+            if (Button(354,y,34,"0")) mm = 0;
+            if (mm != old)
+            {
+                if (edge) draft.EdgeMm = mm;
+                else draft.CornerMm = mm;
+                Evaluate();
+            }
+            y += 32;
         }
 
         private void DrawManualSlider(int y)

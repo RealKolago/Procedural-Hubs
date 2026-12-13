@@ -22,7 +22,7 @@ namespace UnityEngine
     internal sealed class Mesh : Object
     {
         public string name;
-        public Vector3[] vertices;
+        public Vector3[] vertices, normals;
         public Vector2[] uv;
         public int[] triangles;
         public void RecalculateNormals() { }
@@ -94,8 +94,85 @@ internal static class BodyTests
         }
     }
 
+    private static void Rounded()
+    {
+        int cases = 0;
+        for (int body=0; body<=2; ++body)
+        foreach (int count in new[] { 0,1,2,3,4,6,9,16 })
+        foreach (int edge in new[] { 0,1,50,125 })
+        foreach (int corner in new[] { 0,1,75 })
+        {
+            if ((body==0 && corner!=0) || edge+corner==0) continue;
+            var s = Spec.Default;
+            s.Body = body;
+            s.Offset = 17;
+            s.SetCount(count);
+            var baseline = new Layout(s);
+            s.EdgeMm=edge; s.CornerMm=corner;
+            var l = s.Restore(6);
+            Check(l.Profile != null && l.Radius==baseline.Radius && l.HalfHeight==baseline.HalfHeight);
+            for (int i=0;i<Layout.Slots;++i)
+                if (s.Enabled(i)) Check(l.KeepsConnection(baseline,i) && l.Ports[i].Reach==baseline.Ports[i].Reach);
+            using (var meshes = new BodyMeshes(l))
+            {
+                Inspect(meshes.Skin,false);
+                Inspect(meshes.Hull,true);
+                Check(meshes.Matches(new Layout(s)) && !meshes.Matches(baseline));
+                Check(meshes.Skin.normals.Length==meshes.Skin.vertices.Length);
+                foreach (var n in meshes.Skin.normals)
+                    Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1) < .00001);
+                Check(meshes.Skin.triangles.Length/3 <= 36*128);
+            }
+            ++cases;
+        }
+        var invalid = Spec.Default;
+        invalid.EdgeMm = 250;
+        try { new Layout(invalid); throw new Exception("Excessive rim radius"); }
+        catch (ArgumentException) { }
+        invalid.EdgeMm = 1;
+        try { invalid.Restore(5); throw new Exception("Rounded in old schema"); }
+        catch (ArgumentException) { }
+        invalid.CornerMm = 5;
+        try { new Layout(invalid); throw new Exception("Cylinder corner radius"); }
+        catch (ArgumentException) { }
+        invalid = Spec.Default;
+        invalid.Body = 2;
+        invalid.SetCount(4);
+        invalid.Fit = FitMode.Compact;
+        invalid.CornerMm = 250;
+        invalid.EdgeMm = 175;
+        try { new Layout(invalid); throw new Exception("Short bevel accepted"); }
+        catch (ArgumentException ex) { Check(ex.Message.Contains("short polygon")); }
+        invalid.SetCount(16);
+        using (var wide = new BodyMeshes(invalid.Restore(6))) Inspect(wide.Skin,false);
+        var ring = Spec.Default;
+        ring.Body = 1;
+        ring.Choose(Pattern.Ring);
+        ring.Value = 7;
+        ring.EdgeMm = 30;
+        ring.CornerMm = 40;
+        for (int mask=0;mask<=3;++mask)
+        {
+            ring.Branches = mask;
+            var l = ring.Restore(6);
+            using (var meshes = new BodyMeshes(l))
+            {
+                Inspect(meshes.Skin,false);
+                var other = ring;
+                other.EdgeMm++;
+                Check(!meshes.Matches(new Layout(other)));
+                other = ring;
+                other.Fit = FitMode.Manual;
+                other.ManualMm = l.MinimumMm+1000;
+                Check(!meshes.Matches(new Layout(other)));
+            }
+        }
+        Console.WriteLine("PASS: " + cases + " rounded profiles, closed meshes, normals, reuse and schema");
+    }
+
     public static void Run()
     {
+        Rounded();
         var s = Spec.Default;
         for (int count = 0; count <= 16; ++count)
         foreach (int angle in new[] { 0, 17, 359 })
