@@ -233,8 +233,59 @@ internal static class BodyTests
         Console.WriteLine("PASS: " + cases + " radius stops, 24 ring extremes, auto height and attachment reach");
     }
 
+    private static void BodyChange()
+    {
+        int cases = 0;
+        foreach (var fit in new[] { FitMode.Compact, FitMode.Standard, FitMode.Spacious, FitMode.Legacy, FitMode.Manual })
+        foreach (int sides in new[] { 3, 4, 6, 16 })
+        foreach (int edge in new[] { 0, 100 })
+        {
+            var s = Spec.Default;
+            s.Fit = fit;
+            if (fit == FitMode.Manual) s.ManualMm = 7000;
+            s.SetCount(sides);
+            s.Body = 1;
+            s.EdgeMm = edge;
+            s.CornerMm = new Layout(s).MaxCornerMm;
+            var live = s.Restore(6);
+            var proposed = live.Spec;
+            proposed.Body = 2;
+            var next = new Layout(proposed,bodyChanged:true);
+            Check(next.Spec.CornerMm == next.MaxCornerMm && next.Spec.CornerMm <= s.CornerMm);
+            Check(next.Spec.EdgeMm == edge && next.Spec.ManualMm == s.ManualMm);
+            Check(next.HalfHeight == live.HalfHeight && next.Radius == live.Radius);
+            Check(live.Spec.Body == 1 && live.Spec.CornerMm == s.CornerMm);
+            Check(next.Spec.Restore(6).MaxEdgeMm == next.MaxEdgeMm);
+            using (var meshes = new BodyMeshes(next)) Inspect(meshes.Skin,false);
+            if (sides == 3)
+            {
+                Check(next.Spec.CornerMm < s.CornerMm);
+                try { proposed.Restore(6); throw new Exception("Invalid saved radius accepted"); }
+                catch (ArgumentException) { }
+                if (edge == 0 && fit == FitMode.Compact)
+                    Console.WriteLine("Compact triangle: Corner " + s.CornerMm + " -> " + next.Spec.CornerMm + " mm");
+            }
+            proposed.CornerMm = next.MaxCornerMm/2;
+            var smaller = new Layout(proposed,bodyChanged:true);
+            Check(smaller.Spec.CornerMm == proposed.CornerMm);
+            proposed.Body = 1;
+            Check(new Layout(proposed,bodyChanged:true).Spec.CornerMm == proposed.CornerMm);
+            ++cases;
+        }
+        var impossible = Spec.Default;
+        impossible.Body = 2;
+        impossible.SetCount(3);
+        impossible.Fit = FitMode.Compact;
+        impossible.EdgeMm = 400;
+        impossible.CornerMm = 100;
+        try { new Layout(impossible,bodyChanged:true); throw new Exception("Edge silently reduced"); }
+        catch (ArgumentException) { }
+        Console.WriteLine("PASS: " + cases + " polygon switches, strict restore and fixed Edge");
+    }
+
     public static void Run()
     {
+        BodyChange();
         AdaptiveRadii();
         Rounded();
         var s = Spec.Default;
