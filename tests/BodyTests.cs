@@ -58,7 +58,7 @@ internal static class BodyTests
             {
                 int f=v.Length-(seats-local/stride)*(4*BodyMeshes.Segments+2);
                 // Each embedded seat is a closed shell around its own centre.
-                relative=a-new Vector3((v[f].x+v[f+1].x)/2,0,(v[f].z+v[f+1].z)/2);
+                relative=a-new Vector3((v[f].x+v[f+1].x)/2,(v[f].y+v[f+1].y)/2,(v[f].z+v[f+1].z)/2);
             }
             Check(relative.x*(u.y*w.z-u.z*w.y)+relative.y*(u.z*w.x-u.x*w.z)+relative.z*(u.x*w.y-u.y*w.x) > 0);
             Check(edges.Add(Tuple.Create(a,b)) && edges.Add(Tuple.Create(b,c)) && edges.Add(Tuple.Create(c,a)));
@@ -762,8 +762,80 @@ internal static class BodyTests
         Console.WriteLine("PASS: 24 cylinder seat layouts, flat face, cache and flush planes");
     }
 
+    private static void Extensions()
+    {
+        int cases=0;
+        foreach(int count in new[]{0,1,3,6,9,16})
+        foreach(int body in new[]{0,1,2})
+        foreach(int axes in new[]{0,1,2,3})
+        {
+            if(count==0 && axes==0) continue;
+            var s=Spec.Fresh;
+            s.SetCount(count);
+            s.Axes=axes;
+            s.Body=body;
+            var old=s.Restore(8);
+            s.EnableStubs();
+            var l=s.Restore(12);
+            Check(l.Spec.Restore(12).Spec.Equals(l.Spec));
+            Check(l.SpanMm==l.CoreMm+(count>0 ? 300 : 0));
+            using(var mesh=new BodyMeshes(l))
+            {
+                Check(mesh.Matches(l) && !mesh.Matches(old));
+                Inspect(mesh.Skin,false,mesh.SeatCount);
+                var v=mesh.Skin.vertices;
+                int first=v.Length-mesh.SeatCount*(4*BodyMeshes.Segments+2);
+                for(int i=0;i<Layout.Slots;i++)
+                {
+                    if(!s.Enabled(i)) continue;
+                    var p=l.Ports[i];
+                    Check(Math.Abs(p.Reach-l.Wall(i)-.15)<1e-5);
+                    Check(Math.Abs(old.Ports[i].Reach-old.Wall(i))<1e-5);
+                    var centre=v[first];
+                    Check(Math.Abs(centre.x*l.Radius-p.X*p.Reach)<1e-5 &&
+                          Math.Abs(centre.y*l.HalfHeight-p.Y*p.Reach)<1e-5 &&
+                          Math.Abs(centre.z*l.Radius-p.Z*p.Reach)<1e-5);
+                    first+=4*BodyMeshes.Segments+2;
+                }
+                Check(first==v.Length);
+            }
+            cases++;
+        }
+        var defaults=Spec.Fresh;
+        defaults.EnableStubs();
+        var fresh=defaults.Restore(12);
+        Check(Math.Abs(fresh.Ports[0].Reach-.8375)<.00001);
+        Check(Math.Abs(fresh.Ports[2].Reach-1.0875)<.00001);
+        var one=Spec.Fresh;
+        one.EnableStubs(); one.SetCount(1);
+        var expanded=new Layout(new Layout(one).Dimension(0,4000));
+        var demo=new Layout(expanded.Dimension(1,2800));
+        Check(demo.Spec.SideTwice==1200 && demo.Ports[2].Reach==2f);
+        var longer=new Layout(demo.Dimension(2,1600));
+        Check(longer.CoreMm==2400 && longer.SpanMm==4000);
+        var odd=new Layout(longer.Dimension(0,4001));
+        Check(odd.SpanMm==4001 && odd.Spec.SideTwice==1601);
+        var linked=new Layout(odd.Dimension(3,400));
+        Check(linked.Spec.BottomStub==400);
+        var split=linked.Spec;
+        split.LinkStubs=false;
+        var ends=new Layout(new Layout(split).Dimension(4,250));
+        Check(ends.Spec.TopStub==400 && ends.SpanMm==4001);
+        Check(Math.Abs(ends.TotalHeight-ends.Top.Plane-ends.Bottom.Plane-.65)<1e-5);
+        var bad=ends.Spec;
+        bad.TopStub=99;
+        try { new Layout(bad); throw new Exception("Short axial extension accepted"); }
+        catch(ArgumentException) {}
+        try { ends.Dimension(2,199); throw new Exception("Short side extension accepted"); }
+        catch(ArgumentException) {}
+        var tube=ends.Spec.SelectBody(3);
+        Check(!tube.Stubs && tube.Schema==11 && tube.SelectBody(0).Stubs);
+        Console.WriteLine("PASS: "+cases+" extension layouts, 2R, odd mm, linked ends and keep-out");
+    }
+
     public static void Run()
     {
+        Extensions();
         SideSeats();
         IndependentArms();
         DualEdges();

@@ -15,6 +15,18 @@ namespace ProceduralHubs.Multi
         public string Sizes, Angles;
         public Pattern Mode;
         public FitMode Fit;
+        // Twice the projection in mm keeps odd overall diameters exact.
+        public int SideTwice, TopStub, BottomStub;
+        public bool LinkStubs;
+        public bool Stubs => SideTwice!=0;
+        public const int Reserve=100;
+        public void EnableStubs()
+        {
+            Modern=true;
+            SideTwice=300;
+            TopStub=BottomStub=150;
+            LinkStubs=true;
+        }
         public int ManualMm, EdgeMm, CornerMm;
         // Flat = 0, Auto = -1, otherwise manual millimetres.
         public int TopMm, BottomMm;
@@ -43,6 +55,8 @@ namespace ProceduralHubs.Multi
             var next=this;
             if (index==3)
             {
+                next.TopStub=next.BottomStub=next.SideTwice=0;
+                next.LinkStubs=false;
                 next.Independent=next.Tubes=next.Modern=next.Relative=next.Linked=true;
                 next.Body=next.ManualMm=next.EdgeMm=next.CornerMm=0;
                 next.EdgeRate=next.CornerRate=next.TopMm=next.BottomMm=0;
@@ -54,7 +68,7 @@ namespace ProceduralHubs.Multi
             }
             else
             {
-                if (Tubes) next.EdgeRate=Full/4;
+                if (Tubes) { next.EdgeRate=Full/4; next.EnableStubs(); }
                 next.Tubes=next.Independent=false;
                 next.UpperArm=next.LowerArm=next.SideArm=0;
                 next.Section=next.TubeRate=0;
@@ -151,7 +165,7 @@ namespace ProceduralHubs.Multi
             Count = 4, Axes = 3, Sizes = new string('1', Layout.Slots), Angles = "regular"
         };
 
-        public int Schema => Independent ? 11 : Tubes ? (Section!=0 || Axes!=0 || (Mode!=Pattern.T && Mode!=Pattern.Y && Mode!=Pattern.Cross) || Angles!="regular" ? 10 : 9) : Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
+        public int Schema => Stubs ? 12 : Independent ? 11 : Tubes ? (Section!=0 || Axes!=0 || (Mode!=Pattern.T && Mode!=Pattern.Y && Mode!=Pattern.Cross) || Angles!="regular" ? 10 : 9) : Modern ? 8 : Relative || Sloped || Linked ? 7 : EdgeMm != 0 || CornerMm != 0 ? 6 : Fit != FitMode.Legacy ? 5 : Mode != Pattern.Regular ? 4 : Body != 0 ? 3 : Sizes.Length == Layout.Slots && !Angles.Contains("---") ? 1 : 2;
 
         public Layout Restore(int schema)
         {
@@ -186,6 +200,10 @@ namespace ProceduralHubs.Multi
 
         public void Validate()
         {
+            if (Stubs ? (!Modern || Tubes || SideTwice<2*Reserve || SideTwice>32000 ||
+                TopStub<Reserve || TopStub>16000 || BottomStub<Reserve || BottomStub>16000 ||
+                (LinkStubs && TopStub!=BottomStub)) : TopStub!=0 || BottomStub!=0 || LinkStubs)
+                throw new ArgumentException("Keep 100 mm clear at each port");
             if (!Modern && (Split || BodyIn || PortIn) ||
                 !Split && (BodyIn != PortIn || PortMm != 0 || PortRate != 0) ||
                 (uint)PortMm > 16000 || (uint)PortRate > Full || (!Relative && PortRate != 0))
@@ -374,7 +392,54 @@ namespace ProceduralHubs.Multi
         }
         public float TotalHeight => Spec.Tubes ?
             (Spec.Enabled(0) ? UpperWall : HalfHeight)+(Spec.Enabled(1) ? LowerWall : HalfHeight) :
-            Top.Plane + Bottom.Plane;
+            Top.Plane + Bottom.Plane + (Ports[0].Enabled ? Spec.TopStub*.001f : 0) +
+            (Ports[1].Enabled ? Spec.BottomStub*.001f : 0);
+        public int CoreMm => (int)Math.Round(Radius*2000);
+        public int SpanMm => CoreMm+(Spec.ActiveSides>0 ? Spec.SideTwice : 0);
+        public float DisplayDiameter => Spec.Stubs ? SpanMm*.001f : OuterRadius*2;
+
+        // Editing either the core or the projection holds the node circle fixed.
+        public Spec Dimension(int row,int mm)
+        {
+            var s=Spec;
+            if(!s.Stubs || (uint)mm>32000) throw new ArgumentException("Check dimension in mm");
+            if(row==3 || row==4)
+            {
+                if(row==3 || s.LinkStubs) s.TopStub=mm;
+                if(row==4 || s.LinkStubs) s.BottomStub=mm;
+                return s;
+            }
+            if(row==0)
+            {
+                s.SideTwice=mm-CoreMm;
+                if(s.SideTwice<2*Spec.Reserve) throw new ArgumentException("Overall min " + (CoreMm+200) + " mm");
+                return s;
+            }
+            int core=row==1 ? mm : SpanMm-mm;
+            if(s.ActiveSides>0)
+            {
+                s.SideTwice=SpanMm-core;
+                if(s.SideTwice<2*Spec.Reserve) throw new ArgumentException("Allow 100 mm on each side");
+            }
+            s.Fit=FitMode.Manual;
+            s.ManualMm=core;
+            // Inward slope edges add to the apothem. Solve for the pre-blend width.
+            if(s.BodyIn && s.Sloped)
+            {
+                int lo=MinimumMm,hi=Math.Min(core,MaximumMm);
+                while(lo<=hi)
+                {
+                    s.ManualMm=(lo+hi)/2;
+                    int width;
+                    try { width=new Layout(s).CoreMm; }
+                    catch(ArgumentException) { hi=s.ManualMm-1; continue; }
+                    if(width==core) return s;
+                    if(width<core) lo=s.ManualMm+1; else hi=s.ManualMm-1;
+                }
+                throw new ArgumentException("Core unavailable with this rounding");
+            }
+            return s;
+        }
         public float Wall(int i) => Spec.Tubes ? (i==0 ? UpperWall : i==1 ? LowerWall : Radius) : i == 0 ? Top.Plane : i == 1 ? Bottom.Plane : Radius;
 
         private static int Rate(int value,int max) =>
@@ -478,7 +543,7 @@ namespace ProceduralHubs.Multi
                 if (!spec.Independent || i>=2) radius = Math.Max(radius, (i < 2 ? .55 : .75) * diameter);
                 if (i < 2)
                 {
-                    axialNeck = Math.Max(axialNeck,mm*.0004);
+                    axialNeck = Math.Max(axialNeck,mm*(spec.Stubs ? .0005 : .0004));
                     continue;
                 }
                 sideNeck = Math.Max(sideNeck,mm*.0004);
@@ -548,6 +613,7 @@ namespace ProceduralHubs.Multi
                 Factor=(float)(((spec.Independent ? material : arms*radius*r)+.15*area)/4);
                 return;
             }
+            if(spec.Stubs) radius=Math.Ceiling(radius*2000-1e-8)/2000;
             if (radius > 16) throw new ArgumentException("Auto Fit exceeds 32 m body");
             MinimumMm = (int)Math.Ceiling(radius*2000 - 1e-8);
             if (spec.Fit == FitMode.Manual)
@@ -628,7 +694,12 @@ namespace ProceduralHubs.Multi
             }
             for (int i = 0; i < Slots; ++i)
                 if (Ports[i].Enabled)
-                    Ports[i].Reach = Wall(i);
+                {
+                    float extra=i==0 ? spec.TopStub*.001f : i==1 ? spec.BottomStub*.001f : spec.SideTwice*.0005f;
+                    Ports[i].Reach = Wall(i)+extra;
+                    area+=Ports[i].Diameter*extra;
+                }
+            if(spec.Stubs && SpanMm>32000) throw new ArgumentException("Overall diameter exceeds 32 m");
             Factor = (float)((radius * radius + 2 * radius * height + radius*.0005*((Top.RiseMm+Top.Neck*1000)*(1+Top.Scale)+(Bottom.RiseMm+Bottom.Neck*1000)*(1+Bottom.Scale)) + .15 * area) / 4);
         }
 

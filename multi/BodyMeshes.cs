@@ -16,7 +16,9 @@ namespace ProceduralHubs.Multi
         internal static bool NeedsSeat(Layout l,int slot)
         {
             var p=l.Ports[slot];
-            if (l.Spec.Tubes || slot<2 || !p.Enabled) return false;
+            if (l.Spec.Tubes || !p.Enabled) return false;
+            if (l.Spec.Stubs) return true;
+            if (slot<2) return false;
             if (l.Spec.Body==0) return true;
             double r=p.Diameter*.5;
             var profile=l.Profile;
@@ -37,10 +39,10 @@ namespace ProceduralHubs.Multi
         private bool SameSides(Layout l)
         {
             if (source==null || tubes) return true;
-            for(int i=2;i<Layout.Slots;i++)
+            for(int i=0;i<Layout.Slots;i++)
             {
                 var a=source.Ports[i]; var b=l.Ports[i];
-                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter)))
+                if(a.Enabled!=b.Enabled || (a.Enabled && (a.X!=b.X || a.Z!=b.Z || a.Diameter!=b.Diameter || a.Reach!=b.Reach)))
                     return false;
             }
             return radius==l.Radius && height==l.HalfHeight;
@@ -89,7 +91,7 @@ namespace ProceduralHubs.Multi
                     return;
                 }
                 if(layout!=null)
-                    for(int i=2;i<Layout.Slots;i++) if(NeedsSeat(layout,i)) SeatCount++;
+                    for(int i=0;i<Layout.Slots;i++) if(NeedsSeat(layout,i)) SeatCount++;
                 if(points==null) points=RoundedProfile.Circle();
                 Fill(Skin, points, false, profile,layout,SeatCount);
                 if(Hull==null) return;
@@ -223,7 +225,7 @@ namespace ProceduralHubs.Multi
                         vertices[i].z*=.95f;
                     }
             if(seats>0)
-                for(int i=2;i<Layout.Slots;i++)
+                for(int i=0;i<Layout.Slots;i++)
                     if(NeedsSeat(layout,i)) Seat(layout,layout.Ports[i],vertices,normals,uv,indices,ref v,ref t);
             mesh.vertices = vertices;
             if (!proxy) mesh.uv = uv;
@@ -237,6 +239,7 @@ namespace ProceduralHubs.Multi
         // inside the inscribed polygon, allowing for facets and rim rounding.
         internal static float Back(Layout l,Port p)
         {
+            if(p.Y!=0) return (p.Y>0 ? l.Top.Plane : l.Bottom.Plane)-.001f;
             double r=p.Diameter*.5, radius=l.Radius;
             double belt=l.Profile==null ? l.HalfHeight :
                 l.HalfHeight*Math.Min(l.Profile.Level(l.Profile.High),-l.Profile.Level(l.Profile.Low));
@@ -248,6 +251,7 @@ namespace ProceduralHubs.Multi
         {
             double a=2*Math.PI*i/Segments;
             float x=(float)(p.Diameter*.5*Math.Cos(a)),y=(float)(p.Diameter*.5*Math.Sin(a));
+            if(p.Y!=0) return new Vector3(x,p.Y*reach,-p.Y*y);
             return new Vector3(p.X*reach+p.Z*x,y,p.Z*reach-p.X*x);
         }
 
@@ -255,14 +259,14 @@ namespace ProceduralHubs.Multi
         {
             int f=start,b=f+1;
             float rear=Back(l,p);
-            var axis=new Vector3(p.X,0,p.Z);
-            v[f]=axis;
-            v[b]=new Vector3(p.X*rear/l.Radius,0,p.Z*rear/l.Radius);
-            if(normals!=null) { normals[f]=axis; normals[b]=new Vector3(-p.X,0,-p.Z); }
+            var axis=new Vector3(p.X,p.Y,p.Z);
+            v[f]=new Vector3(p.X*p.Reach/l.Radius,p.Y*p.Reach/l.HalfHeight,p.Z*p.Reach/l.Radius);
+            v[b]=new Vector3(p.X*rear/l.Radius,p.Y*rear/l.HalfHeight,p.Z*rear/l.Radius);
+            if(normals!=null) { normals[f]=axis; normals[b]=new Vector3(-p.X,-p.Y,-p.Z); }
             for(int i=0;i<Segments;i++)
             {
                 int a=f+2+i*4,c=f+2+(i+1)%Segments*4;
-                var tip=Rim(p,i,l.Radius);
+                var tip=Rim(p,i,p.Reach);
                 var basePoint=Rim(p,i,rear);
                 v[a]=v[a+2]=new Vector3(tip.x/l.Radius,tip.y/l.HalfHeight,tip.z/l.Radius);
                 v[a+1]=v[a+3]=new Vector3(basePoint.x/l.Radius,basePoint.y/l.HalfHeight,basePoint.z/l.Radius);
@@ -272,7 +276,9 @@ namespace ProceduralHubs.Multi
                     double angle=2*Math.PI*i/Segments;
                     double x=l.Radius*Math.Cos(angle),y=l.HalfHeight*Math.Sin(angle);
                     double d=Math.Sqrt(x*x+y*y);
-                    normals[a+2]=normals[a+3]=new Vector3((float)(p.Z*x/d),(float)(y/d),(float)(-p.X*x/d));
+                    normals[a+2]=normals[a+3]=p.Y!=0 ?
+                        new Vector3((float)Math.Cos(angle),0,(float)(-p.Y*Math.Sin(angle))) :
+                        new Vector3((float)(p.Z*x/d),(float)(y/d),(float)(-p.X*x/d));
                 }
                 t[k++]=f; t[k++]=a; t[k++]=c;
                 t[k++]=b; t[k++]=c+1; t[k++]=a+1;

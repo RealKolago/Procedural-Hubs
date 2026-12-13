@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.5.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.6.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
 
 namespace ProceduralHubs.Multi
@@ -30,6 +30,10 @@ namespace ProceduralHubs.Multi
         [KSPField(isPersistant = true)] public int cornerMm;
         [KSPField(isPersistant = true)] public int fit;
         [KSPField(isPersistant = true)] public int manualMm;
+        [KSPField(isPersistant = true)] public int sideTwice;
+        [KSPField(isPersistant = true)] public int topStub;
+        [KSPField(isPersistant = true)] public int bottomStub;
+        [KSPField(isPersistant = true)] public bool linkStubs;
         [KSPField(isPersistant = true)] public int pattern;
         [KSPField(isPersistant = true)] public int patternValue;
         [KSPField(isPersistant = true)] public int ringBranches;
@@ -53,6 +57,7 @@ namespace ProceduralHubs.Multi
         public override void OnLoad(ConfigNode config)
         {
             base.OnLoad(config);
+            if (schema < 12) { sideTwice=topStub=bottomStub=0; linkStubs=false; }
             if (schema < 11) upperArmMm=lowerArmMm=sideArmMm=0;
             if (schema < 10) tubeSection = tubeCornerRate = 0;
             if (schema < 8)
@@ -104,7 +109,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { Tubes = schema>=9 && schema<=11, Independent = schema==11,
+                saved = new Spec { SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes = schema>=9 && schema<=11, Independent = schema==11,
                     UpperArm=upperArmMm, LowerArm=lowerArmMm, SideArm=sideArmMm, Modern = schema >= 8,
                     Section = tubeSection, TubeRate = tubeCornerRate, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
@@ -135,7 +140,7 @@ namespace ProceduralHubs.Multi
 
         private void Install(Layout layout, bool refresh)
         {
-            bool stock = layout.OutlinePoints == null && layout.Spec.ActiveSides == 0;
+            bool stock = !layout.Spec.Stubs && layout.OutlinePoints == null && layout.Spec.ActiveSides == 0;
             if (owned == null && stock && cylinderSkin == null)
             {
                 Apply(layout);
@@ -218,6 +223,10 @@ namespace ProceduralHubs.Multi
             portEdgeRate = layout.Spec.PortRate;
             fit = (int)layout.Spec.Fit;
             manualMm = layout.Spec.ManualMm;
+            sideTwice=layout.Spec.SideTwice;
+            topStub=layout.Spec.TopStub;
+            bottomStub=layout.Spec.BottomStub;
+            linkStubs=layout.Spec.LinkStubs;
             body = layout.Spec.Body;
             topRise = layout.Spec.TopMm;
             bottomRise = layout.Spec.BottomMm;
@@ -239,7 +248,7 @@ namespace ProceduralHubs.Multi
                 layout.Spec.ModeName + " / " + layout.Spec.ActiveSides + " sides") + " / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
-            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.OuterRadius*2, layout.TotalHeight);
+            result = string.Format("Auto Fit: {0:F2} x {1:F2} m", layout.DisplayDiameter, layout.TotalHeight);
             if (!layout.Ports[selected].Enabled)
                 selected = Array.FindIndex(layout.Ports, p => p.Enabled);
             Select(selected);
