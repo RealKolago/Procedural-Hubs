@@ -857,6 +857,49 @@ internal static class BodyTests
         Console.WriteLine("PASS: dimensions, 5 to 6 sides at 3478 mm, 100 mm floor, save formats");
     }
 
+    private static void EditHeightTests()
+    {
+        var e=new NumberEdit();
+        e.Begin("2195");
+        e.Arrow(-1,false); e.Delete(true); e.Insert("8"); e.Delete(false);
+        Check(e.Text=="218" && e.Cursor==3);
+        e.Move(0,false); e.Delete(true); e.Arrow(1,false); e.Arrow(1,true);
+        e.Insert("00"); Check(e.Text=="2008" && e.Cursor==3);
+        e.Move(0,false); e.Move(e.Text.Length,true); e.Delete(false);
+        Check(e.Text=="" && e.Cursor==0);
+        e.Insert("641,5"); e.Insert("invalid"); e.Insert("123456");
+        Check(e.Text=="641,5");
+        e.Move(1,false); e.Move(4,true); e.Arrow(-1,false);
+        Check(e.Cursor==1 && e.Anchor==1);
+        e.Move(5,true); e.Arrow(1,false); e.Delete(false);
+        Check(e.Cursor==5 && e.Text=="641,5");
+
+        foreach(int body in new[]{0,1,2})
+        {
+            var s=Spec.Fresh;
+            s.EnableStubs(); s.SetCount(6); s.Body=body;
+            s.JointRate=Spec.Full; s.Fit=FitMode.Manual;
+            s.ManualMm=2563; s.SideTwice=915;
+            var compact=new Layout(s);
+            Check(compact.SideConstraint=="Core" && Math.Abs(compact.SideLimit-.0093425)<.00001);
+            var wider=new Layout(compact.Dimension(1,3000));
+            Check(wider.SpanMm==3478 && Math.Abs(wider.SideLimit-.1175)<.00001);
+            var tall=wider.Dimension(5,2500).Restore(13);
+            Check(tall.HalfHeight==1.25f && tall.CoreMm==3000 && tall.SpanMm==3478);
+            Check(tall.Ports[2].Blend==wider.Ports[2].Blend && tall.Ports[2].Reach==wider.Ports[2].Reach);
+            Check(tall.Ports[0].Reach>wider.Ports[0].Reach && tall.Ports[1].Reach>wider.Ports[1].Reach);
+            using(var pair=new BodyMeshes(tall)) Check(pair.Skin.vertices.Length>0);
+            try { tall.Dimension(5,tall.MinimumHeightMm-1); throw new Exception("Short core"); }
+            catch(ArgumentException) {}
+            var shorter=tall.Spec;
+            shorter.CoreHeightMm=1;
+            Check(new Layout(shorter).Spec.CoreHeightMm==tall.MinimumHeightMm);
+            shorter.CoreHeightMm=0;
+            Check(new Layout(shorter).HalfHeight==wider.HalfHeight);
+        }
+        Console.WriteLine("PASS: number buffer, caret, deletion, selection, height, side limits and axial reach");
+    }
+
     private static void JointTests()
     {
         int cases=0;
@@ -910,6 +953,7 @@ internal static class BodyTests
     {
         EditorDimensions();
         JointTests();
+        EditHeightTests();
         Extensions();
         SideSeats();
         IndependentArms();
