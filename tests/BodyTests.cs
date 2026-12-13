@@ -489,9 +489,142 @@ internal static class BodyTests
         Console.WriteLine("PASS: "+cases+" dual edge and degree profiles");
     }
 
+    private static void TubeSurface(Layout l,Mesh skin)
+    {
+        for(int i=0;i<skin.vertices.Length;i++)
+        {
+            var v=skin.vertices[i];
+            var n=skin.normals[i];
+            Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
+            double best=0;
+            foreach(var p in l.Ports)
+                if(p.Enabled) best=Math.Max(best,v.x*p.X+v.y*p.Y+v.z*p.Z);
+            if(Math.Abs(best-l.Radius)<.00001) continue; // flat terminal caps
+            double d=v.x*v.x+v.y*v.y+v.z*v.z-best*best;
+            Check(Math.Abs(d-l.HalfHeight*l.HalfHeight)<.00005);
+        }
+    }
+
+    private static void GeneralTubes()
+    {
+        int count=0;
+        foreach(Pattern mode in Enum.GetValues(typeof(Pattern)))
+        for(int axes=0;axes<4;axes++)
+        for(int k=0;k<(mode==Pattern.Regular ? 17 : mode==Pattern.Ring ? 4 : 1);k++)
+        {
+            if(mode==Pattern.Regular && k==0 && axes==0) continue;
+            var s=Spec.Fresh;
+            s.Choose(mode);
+            s.Axes=axes;
+            s.Offset=17;
+            if(mode==Pattern.Regular) s.SetCount(k);
+            if(mode==Pattern.Ring) s.Branches=k;
+            var t=s.SelectBody(3);
+            foreach(int rate in new[]{0,250000,Spec.Full})
+            {
+                var square=t;
+                square.Section=rate==0 ? 1 : 2;
+                square.TubeRate=rate;
+                var q=square.Restore(10);
+                using(var pair=new BodyMeshes(q))
+                {
+                    Inspect(pair.Skin,false);
+                    foreach(var n in pair.Skin.normals)
+                        Check(Math.Abs(n.x*n.x+n.y*n.y+n.z*n.z-1)<.00001);
+                    Check(!pair.Matches(new Layout(t)));
+                    if(rate==Spec.Full) TubeSurface(q,pair.Skin);
+                    if(k==4 && mode==Pattern.Regular && axes==3)
+                    {
+                        // A square port has more reach at a corner than a round port.
+                        double far=0;
+                        foreach(var v in pair.Skin.vertices)
+                            if(Math.Abs(v.y-q.Radius)<.00001)
+                                far=Math.Max(far,Math.Sqrt(v.x*v.x+v.z*v.z));
+                        double c=(double)rate/Spec.Full;
+                        Check(Math.Abs(far/q.HalfHeight-(Math.Sqrt(2)*(1-c)+c))<.00001);
+                    }
+                }
+            }
+            Check(t.Mode==mode && t.Count==s.Count && t.Axes==axes && t.Branches==s.Branches);
+            t.Resize(2,1250,true);
+            var l=t.Restore(t.Schema);
+            using(var pair=new BodyMeshes(l))
+            {
+                Inspect(pair.Skin,false);
+                Inspect(pair.Hull,true);
+                TubeSurface(l,pair.Skin);
+                Check(pair.Matches(t.Restore(t.Schema)));
+                var solid=new Layout(t.SelectBody(0));
+                for(int i=0;i<Layout.Slots;i++)
+                    if(s.Enabled(i))
+                    {
+                        Check(solid.KeepsConnection(l,i));
+                        Check(Math.Abs(l.Ports[i].Reach-l.Radius-.25)<.00001);
+                    }
+            }
+            count++;
+        }
+        foreach(int mm in new[]{99,132})
+        {
+            var old=Spec.Default;
+            old.EdgeMm=mm;
+            var saved=new Layout(old);
+            var input=saved.WithRelative(true);
+            Check(input.Relative && new Layout(input).Spec.EdgeMm==mm && !saved.Spec.Relative);
+        }
+        Console.WriteLine("PASS: "+count+" hub tube layouts, axial combinations and percent conversion");
+    }
+
+    private static void TubeJunctions()
+    {
+        int tubes=0;
+        foreach(var mode in new[]{Pattern.T,Pattern.Y,Pattern.Cross})
+        foreach(int size in Layout.Diameters)
+        foreach(int rotation in new[]{0,17,359})
+        foreach(int angle in new[]{60,90,120})
+        {
+            var s=Spec.Fresh; s.Choose(mode); s.Axes=0; s=s.SelectBody(3);
+            s.Resize(2,size,false,true);
+            s.Offset=rotation;
+            s.Value=angle;
+            var l=s.Restore(9);
+            Check(l.Spec.Axes==0 && l.Profile==null);
+            var solid=Spec.Fresh;
+            solid.Choose(mode);
+            solid.Value=angle;
+            solid.Offset=rotation;
+            var old=new Layout(solid);
+            Check(!old.KeepsConnection(l,0) && !old.KeepsConnection(l,1));
+            using(var pair=new BodyMeshes(l))
+            {
+                Check(pair.Matches(l) && !pair.Matches(old));
+                TubeSurface(l,pair.Skin);
+                Inspect(pair.Skin,false);
+                Inspect(pair.Hull,true);
+                for(int i=0;i<s.Count;i++)
+                {
+                    Check(old.KeepsConnection(l,i+2));
+                    var p=l.Ports[i+2];
+                    Check(Math.Abs(p.Diameter-size*.001)<.00001);
+                }
+            }
+            ++tubes;
+        }
+        var bad=Spec.Fresh; bad.Choose(Pattern.Cross); bad.Axes=0; bad=bad.SelectBody(3);
+        bad.Resize(2,2500,false);
+        try { new Layout(bad); throw new Exception("Mixed tube sizes"); } catch(ArgumentException) {}
+        bad.Resize(2,1250,false);
+        bad.Value=1;
+        try { new Layout(bad); throw new Exception("Oversized joint"); } catch(ArgumentException) {}
+        Console.WriteLine("PASS: "+tubes+" constant diameter T/Y/Cross junctions");
+    }
+
     public static void Run()
     {
         DualEdges();
+        TubeJunctions();
+        GeneralTubes();
+
         Transitions();
         BodyChange();
         AdaptiveRadii();

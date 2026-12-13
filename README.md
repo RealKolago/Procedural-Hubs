@@ -12,6 +12,8 @@ The base mod will require only KSP. Procedural Parts is an optional compatibilit
 
 PH-02 v0.8.0 adds [linked or independent edge directions, degree presets and tooltip checks](docs/multi.md#dual-edges-and-slope-angles-080). The in-game test card is pending.
 
+PH-02 v0.8.2 adds [tube bodies and percentage defaults](docs/multi.md#tube-bodies-and-percentage-defaults-082). Choose a closed round, square or rounded square section in the Body menu.
+
 ## Explore the designs
 
 Download [viewer.html](docs/design/viewer.html) using GitHub’s **Download raw file** button and open it locally in a browser. It works offline. Drag the model, switch construction styles or use **Top** to inspect the port angles.

@@ -11,11 +11,16 @@ namespace ProceduralHubs.Multi
         public Mesh Skin, Hull;
 
         private readonly int edge, corner;
+        private readonly bool tubes;
+        private readonly int section, tubeRate;
         private readonly float radius, height;
         private readonly Layout.EndShape top, bottom;
 
         public BodyMeshes(Layout l) : this(l.OutlinePoints,l.Profile,l)
         {
+            tubes = l.Spec.Tubes;
+            section = l.Spec.Section;
+            tubeRate = l.Spec.TubeRate;
             edge = l.Spec.EdgeMm;
             corner = l.Spec.CornerMm;
             radius = l.Radius;
@@ -24,7 +29,8 @@ namespace ProceduralHubs.Multi
             bottom = l.Bottom;
         }
 
-        public bool Matches(Layout l) => top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
+        public bool Matches(Layout l) => tubes==l.Spec.Tubes &&
+            (!tubes || (section==l.Spec.Section && tubeRate==l.Spec.TubeRate && radius==l.Radius && height==l.HalfHeight)) && top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
             edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&
             (l.Profile == null || (radius == l.Radius && height == l.HalfHeight)) && Matches(l.OutlinePoints);
 
@@ -35,6 +41,11 @@ namespace ProceduralHubs.Multi
             {
                 Skin = new Mesh { name = "PH02 body" };
                 Hull = new Mesh { name = "PH02 convex proxy" };
+                if (layout!=null && layout.Spec.Tubes)
+                {
+                    TubeMesh.Build(layout,Skin,Hull);
+                    return;
+                }
                 Fill(Skin, points, false, profile);
                 if (layout != null && layout.Spec.Sloped) TaperHull(Hull,layout);
                 else Fill(Hull, points, true);

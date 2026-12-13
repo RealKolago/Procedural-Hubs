@@ -46,7 +46,7 @@ def build(ksp, diagnostics=False, multi=False):
             compile_cs(managed, dll, sorted((ROOT / "multi").glob("*.cs")), "library",
                        ("UnityEngine.IMGUIModule", "UnityEngine.InputLegacyModule", "UnityEngine.TextRenderingModule"))
             checks = folder / "MultiTests.exe"
-            compile_cs(managed, checks, [ROOT / "multi/Layout.cs", ROOT / "multi/NodeRemoval.cs",
+            compile_cs(managed, checks, [ROOT / "multi/Layout.cs", ROOT / "multi/TubeMesh.cs", ROOT / "multi/NodeRemoval.cs",
                                          ROOT / "multi/Outline.cs", ROOT / "multi/BodyMeshes.cs", ROOT / "multi/RoundedProfile.cs",
                                          ROOT / "tests/BodyTests.cs", ROOT / "tests/MultiTests.cs", ROOT / "tests/NodeRemovalTests.cs"],
                        "exe", references=("mscorlib", "System", "System.Core"))

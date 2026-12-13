@@ -16,21 +16,21 @@ namespace ProceduralHubs.Multi
         private bool invalidAngle, shipChanged, rounding;
         private string edgeLabel, cornerLabel;
         private int edgeMax, cornerMax, portMax;
-        private string portLabel, tip, topDegrees, bottomDegrees;
+        private string tubeLabel, portLabel, tip, topDegrees, bottomDegrees;
         private static readonly string[] Rates = { "0%", "10%", "25%", "50%", "75%", "100%" };
         private static readonly int[] Values = { 0, 100000, 250000, 500000, 750000, Spec.Full };
         private static readonly string[] Degrees = { "15 deg", "30 deg", "45 deg", "60 deg" };
         private bool transitions, mixedSides;
         private string topText, bottomText;
-        private string topAuto, bottomAuto, relativeLabel;
-        private Spec draft;
+        private string topAuto, bottomAuto;
+        private Spec draft, initial;
         private Layout target, limits;
         private Vector3 shift;
         private Color tint;
         private Ghost ghost;
         private bool allowed;
         private static readonly string[] Fits = { "Compact", "Standard", "Spacious", "Manual" };
-        private static readonly string[] Bodies = { "Cylinder", "Polygon", "Beveled Polygon" };
+        private static readonly string[] Bodies = { "Cylinder", "Polygon", "Beveled Polygon", "Tubes" };
         private static readonly string[] Patterns = { "Regular", "L", "T", "Y", "Cross", "Ring Segment" };
         private static readonly string[] Controls = { "Sides", "Opening", "Branch", "Fork", "Axes", "Segments" };
         private string Label(int i) => draft.Mode == Pattern.Ring && i >= 2 && i <= 5 ?
@@ -55,17 +55,21 @@ namespace ProceduralHubs.Multi
         private void OnEnable() => GameEvents.onEditorShipModified.Add(ShipModified);
         private void ShipModified(ShipConstruct ship) { shipChanged = true; }
 
-        private void Sync()
+        private void Sync(bool keepUnits=false)
         {
             displayed = owner.Current;
             selected = owner.Selected;
-            Stage(displayed.Spec);
+            // Show relative values on opening even for old millimetre craft.
+            // Keep the explicit choice after Apply within this editor session.
+            initial = displayed.Spec.Tubes || keepUnits ? displayed.Spec : displayed.WithRelative(true);
+            Stage(initial);
         }
 
         private void Stage(Spec next, bool bodyChanged = false)
         {
             menu = 0;
             draft = next;
+            if (draft.Tubes) { draft.Resize(2,draft.Millimetres(2),true); expert=false; rounding=false; transitions=false; }
             if (!draft.Enabled(selected))
             {
                 selected = 0;
@@ -110,6 +114,7 @@ namespace ProceduralHubs.Multi
             countText = Controls[(int)draft.Mode] + "  " + value +
                 (draft.Mode == Pattern.Regular || draft.Mode == Pattern.Ring ? "" : " deg");
             limits = null;
+            tubeLabel = Percent("Corner",draft.TubeRate);
             string edgeName = draft.Split ? "Body" : "Both";
             edgeLabel = edgeName + " " + draft.EdgeMm + " mm";
             portLabel = "Port " + draft.PortMm + " mm";
@@ -144,9 +149,6 @@ namespace ProceduralHubs.Multi
                     edgeLabel = Percent(edgeName,draft.EdgeRate);
                     portLabel = Percent("Port",draft.PortRate);
                     cornerLabel = Percent("Corner",draft.CornerRate);
-                    relativeLabel = "Units: %    Body " + draft.EdgeMm +
-                        (draft.Split ? "  Port " + draft.PortMm : "") +
-                        (draft.Body == 0 ? "" : "  Corner " + draft.CornerMm) + " mm";
                 }
                 else if (target.Spec.CornerMm != previousCorner)
                 {
@@ -192,12 +194,14 @@ namespace ProceduralHubs.Multi
             var error = owner.CheckEdit(target,out shift,out conflict);
             bool grows = target.OuterRadius > displayed.OuterRadius+.00001f ||
                 target.Top.Plane > displayed.Top.Plane+.00001f || target.Bottom.Plane > displayed.Bottom.Plane+.00001f || target.Radius > displayed.Radius+.00001f;
-            bool changed = !draft.Equals(displayed.Spec);
+            bool changed = !draft.Equals(initial) && !draft.Equals(displayed.Spec);
             allowed = changed && error == null;
             tint = error != null ? new Color(1,.33f,.25f) : !changed ? Color.white :
                 grows ? new Color(1,.69f,.16f) : new Color(.3f,1,.46f);
-            preview = string.Format("Body {0:F3} -> {1:F3} m   |   Height {2:F3} m",
-                displayed.OuterRadius*2,target.OuterRadius*2,target.TotalHeight);
+            preview = string.Format(draft.Tubes ? "Tube {1:F3} m   |   Arm {2:F3} m" : "Body {0:F3} -> {1:F3} m   |   Height {2:F3} m",
+                draft.Tubes ? displayed.Ports[2].Diameter : displayed.OuterRadius*2,
+                draft.Tubes ? target.HalfHeight*2 : target.OuterRadius*2,
+                draft.Tubes ? target.Radius : target.TotalHeight);
             status = error ?? (changed ? grows ? "Body grows" : "Ready" : "Current") +
                 (draft.Mode == Pattern.Ring ? "  /  " + draft.Interior.ToString("0.##") + " deg" : "") +
                 (draft.Angles == "regular" ? "" : "  /  Custom");
@@ -271,6 +275,7 @@ namespace ProceduralHubs.Multi
                     (rounding ? 96 + (draft.Relative ? 64 : 32)*((draft.Split ? 2 : 1)+(draft.Body==0 ? 0 : 1)) : 0) + (geometry ? 192 + (draft.Mode == Pattern.Ring ? 32 : 0) +
                     (draft.Fit == FitMode.Manual ? 64 : 0) + (menu == 0 ? 0 : 64) : 0) +
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
+                if (draft.Tubes) window.height += (geometry && draft.Section==2 ? 64 : 0) - 64 - (ports ? 32 : 0);
                 float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/430f), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
@@ -350,61 +355,64 @@ namespace ProceduralHubs.Multi
             if (Button(10,y,378,ports ? "-   Ports" : "+   Ports")) ports = !ports;
             y += 32;
             if (ports) DrawPorts(ref y);
-            if (Button(10,y,378,rounding ? "-   Rounding" : "+   Rounding")) rounding = !rounding;
-            y += 32;
-            if (rounding)
+            if (!draft.Tubes)
             {
-                if (Button(10,y,378,draft.Relative ? relativeLabel : "Units: millimetres","Switch between relative rounding and fixed mm.") && target != null)
-                {
-                    draft = target.WithRelative(!draft.Relative);
-                    Evaluate();
-                }
+                if (Button(10,y,378,rounding ? "-   Rounding" : "+   Rounding")) rounding = !rounding;
                 y += 32;
-                if (Button(10,y,378,draft.Split ? "Link edges (copy Body)" : "Linked: Body + Port",
-                    "Share strength and direction. Linking copies Body."))
+                if (rounding)
                 {
-                    draft.Modern = true;
-                    if (draft.Split) draft.Couple();
-                    else
+                    if (Button(10,y,378,draft.Relative ? "Units: percent (%)" : "Units: millimetres (mm)","Switch between relative rounding and fixed mm.") && target != null)
                     {
-                        draft.Split = true;
-                        draft.PortMm = draft.EdgeMm;
-                        draft.PortRate = draft.EdgeRate;
+                        draft = target.WithRelative(!draft.Relative);
+                        Evaluate();
                     }
-                    Evaluate();
+                    y += 32;
+                    if (Button(10,y,378,draft.Split ? "Link edges (copy Body)" : "Linked: Body + Port",
+                        "Share strength and direction. Linking copies Body."))
+                    {
+                        draft.Modern = true;
+                        if (draft.Split) draft.Couple();
+                        else
+                        {
+                            draft.Split = true;
+                            draft.PortMm = draft.EdgeMm;
+                            draft.PortRate = draft.EdgeRate;
+                        }
+                        Evaluate();
+                    }
+                    y += 32;
+                    if (Button(10,y,draft.Split ? 185 : 378,draft.BodyIn ? (draft.Split ? "Body: Inward" : "Both: Inward") :
+                        draft.Split ? "Body: Outward" : "Both: Outward",
+                        "Reverse the wall blend. Inward adds width."))
+                    {
+                        draft.Modern = true;
+                        draft.BodyIn = !draft.BodyIn;
+                        if (!draft.Split) draft.PortIn = draft.BodyIn;
+                        Evaluate();
+                    }
+                    if (draft.Split && Button(202,y,186,draft.PortIn ? "Port: Inward" : "Port: Outward",
+                        "Reverse the axial blend. Inward adds height."))
+                    { draft.Modern=true; draft.PortIn=!draft.PortIn; Evaluate(); }
+                    y += 32;
+                    RadiusRow(ref y,0);
+                    if (draft.Split) RadiusRow(ref y,1);
+                    if (draft.Body != 0) RadiusRow(ref y,2);
                 }
+                if (Button(10,y,378,transitions ? "-   Transitions" : "+   Transitions")) transitions = !transitions;
                 y += 32;
-                if (Button(10,y,draft.Split ? 185 : 378,draft.BodyIn ? (draft.Split ? "Body: Inward" : "Both: Inward") :
-                    draft.Split ? "Body: Outward" : "Both: Outward",
-                    "Reverse the wall blend. Inward adds width."))
+                if (transitions)
                 {
-                    draft.Modern = true;
-                    draft.BodyIn = !draft.BodyIn;
-                    if (!draft.Split) draft.PortIn = draft.BodyIn;
-                    Evaluate();
+                    if (Button(10,y,378,draft.Linked ? "Linked: Top + Bottom" : "Link ends (copy Top)","Share the mode and value. Linking copies Top."))
+                    {
+                        draft.Modern = true;
+                        draft.Linked = !draft.Linked;
+                        if (draft.Linked) SetEnd(true,draft.TopMm);
+                        else Evaluate();
+                    }
+                    y += 32;
+                    EndRow(ref y,true);
+                    if (!draft.Linked) EndRow(ref y,false);
                 }
-                if (draft.Split && Button(202,y,186,draft.PortIn ? "Port: Inward" : "Port: Outward",
-                    "Reverse the axial blend. Inward adds height."))
-                { draft.Modern=true; draft.PortIn=!draft.PortIn; Evaluate(); }
-                y += 32;
-                RadiusRow(ref y,0);
-                if (draft.Split) RadiusRow(ref y,1);
-                if (draft.Body != 0) RadiusRow(ref y,2);
-            }
-            if (Button(10,y,378,transitions ? "-   Transitions" : "+   Transitions")) transitions = !transitions;
-            y += 32;
-            if (transitions)
-            {
-                if (Button(10,y,378,draft.Linked ? "Linked: Top + Bottom" : "Link ends (copy Top)","Share the mode and value. Linking copies Top."))
-                {
-                    draft.Modern = true;
-                    draft.Linked = !draft.Linked;
-                    if (draft.Linked) SetEnd(true,draft.TopMm);
-                    else Evaluate();
-                }
-                y += 32;
-                EndRow(ref y,true);
-                if (!draft.Linked) EndRow(ref y,false);
             }
             GUI.Label(new Rect(10,y,378,25),preview);
             y += 25;
@@ -429,7 +437,7 @@ namespace ProceduralHubs.Multi
                 if (owner != null && owner.Current == candidate)
                 {
                     owner.Select(selected);
-                    Sync();
+                    Sync(true);
                 }
                 else if (owner != null) { status = owner.result; tint = Color.red; }
             }
@@ -461,9 +469,10 @@ namespace ProceduralHubs.Multi
             if (menu != id) return;
             for (int i = 0; i < options.Length; ++i)
             {
-                if (!Button(10+128*(i%3),y+32*(i/3),122,options[i])) continue;
+                if (!Button(10+128*(i%3),y+32*(i/3),122,options[i],
+                    id==1 && i==3 ? "Equal pipes meet at the centre. All ports share one diameter." : null)) continue;
                 var s = draft;
-                if (id == 1) { s.Body = i; if (i==0) s.CornerMm = s.CornerRate = 0; }
+                if (id == 1) s=s.SelectBody(i);
                 if (id == 2) s.Choose((Pattern)i);
                 if (id == 3)
                 {
@@ -545,9 +554,10 @@ namespace ProceduralHubs.Multi
 
         private void RadiusRow(ref int y, int kind)
         {
-            GUI.Label(new Rect(10,y,119,26),kind==0 ? edgeLabel : kind==1 ? portLabel : cornerLabel);
+            GUI.Label(new Rect(10,y,119,26),kind==0 ? edgeLabel : kind==1 ? portLabel : kind==3 ? tubeLabel : cornerLabel);
             bool pct=draft.Relative;
-            int old=pct ? (kind==0 ? draft.EdgeRate : kind==1 ? draft.PortRate : draft.CornerRate)
+            if (kind==3) pct=true;
+            int old=kind==3 ? draft.TubeRate : pct ? (kind==0 ? draft.EdgeRate : kind==1 ? draft.PortRate : draft.CornerRate)
                         : (kind==0 ? draft.EdgeMm : kind==1 ? draft.PortMm : draft.CornerMm);
             int max=pct ? Spec.Full : kind==0 ? edgeMax : kind==1 ? portMax : cornerMax;
             int start=Mathf.Min(old,max), step=pct ? 1000 : 1;
@@ -570,7 +580,8 @@ namespace ProceduralHubs.Multi
             if (kind!=2) draft.Modern=true;
             if (pct)
             {
-                if (kind==0) draft.EdgeRate=next;
+                if (kind==3) draft.TubeRate=next;
+                else if (kind==0) draft.EdgeRate=next;
                 else if (kind==1) draft.PortRate=next;
                 else draft.CornerRate=next;
             }
@@ -605,29 +616,48 @@ namespace ProceduralHubs.Multi
 
         private void DrawLayout(ref int y)
         {
-            Choice(ref y,1,"Body",Bodies,draft.Body);
+            Choice(ref y,1,"Body",Bodies,draft.Tubes ? 3 : draft.Body);
             Choice(ref y,2,"Layout",Patterns,(int)draft.Mode);
-            Choice(ref y,3,"Auto Fit",Fits,(int)draft.Fit-1);
-            if (draft.Fit == FitMode.Manual)
+            if (draft.Tubes)
             {
-                GUI.Label(new Rect(10,y,116,26),"Wall dia. (mm)");
-                string input = Field(y,"PH02-mm",manual);
-                if (input != manual)
+                int section=draft.Section;
+                if (Button(10,y,93,section==0 ? "[Round]" : "Round","Use the common outside diameter.")) section=0;
+                if (Button(108,y,100,section==1 ? "[Square]" : "Square","Width across the flat sides.")) section=1;
+                if (Button(213,y,175,section==2 ? "[Rounded Square]" : "Rounded Square",
+                    "Corner radius as a percentage of half the width.")) section=2;
+                if (section!=draft.Section)
                 {
-                    manual = input;
-                    int mm;
-                    if (Whole(input,out mm)) { draft.ManualMm = mm; Evaluate(); }
-                    else Invalid("Use whole millimetres");
-                }
-                if (Button(222,y,166,"Use minimum") && limits != null)
-                {
-                    draft.ManualMm = limits.MinimumMm;
-                    manual = draft.ManualMm.ToString();
+                    draft.Section=section;
+                    draft.TubeRate=section==2 ? Spec.Full/4 : 0;
                     Evaluate();
                 }
-                y += 32;
-                DrawManualSlider(y);
-                y += 32;
+                y+=32;
+                if (draft.Section==2) RadiusRow(ref y,3);
+            }
+            else
+            {
+                Choice(ref y,3,"Auto Fit",Fits,(int)draft.Fit-1);
+                if (draft.Fit == FitMode.Manual)
+                {
+                    GUI.Label(new Rect(10,y,116,26),"Wall dia. (mm)");
+                    string input = Field(y,"PH02-mm",manual);
+                    if (input != manual)
+                    {
+                        manual = input;
+                        int mm;
+                        if (Whole(input,out mm)) { draft.ManualMm = mm; Evaluate(); }
+                        else Invalid("Use whole millimetres");
+                    }
+                    if (Button(222,y,166,"Use minimum") && limits != null)
+                    {
+                        draft.ManualMm = limits.MinimumMm;
+                        manual = draft.ManualMm.ToString();
+                        Evaluate();
+                    }
+                    y += 32;
+                    DrawManualSlider(y);
+                    y += 32;
+                }
             }
             bool ring = draft.Mode == Pattern.Ring;
             bool regular = draft.Mode == Pattern.Regular;
@@ -675,27 +705,35 @@ namespace ProceduralHubs.Multi
 
         private void ResizePort(int mm, bool all = false, bool typed = false)
         {
-            bool grew = draft.Resize(selected,mm,all,!expert && selected>=2);
+            bool grew = draft.Resize(selected,mm,all || draft.Tubes,!expert && selected>=2);
             if (!typed) diameter = (mm/1000m).ToString("0.###",CultureInfo.InvariantCulture);
             Evaluate(grew);
         }
 
         private void DrawPorts(ref int y)
         {
-            int shown = !expert ? 3 : draft.Mode == Pattern.Ring ? 6 : draft.Count+2;
-            for (int i = 0; i < shown; ++i)
+            if (draft.Tubes)
             {
-                bool group = !expert && i==2;
-                GUI.enabled = group ? draft.ActiveSides>0 : draft.Enabled(i);
-                bool active = group ? selected>=2 : selected==i;
-                var rect = new Rect(10+(expert ? 64 : 128)*(i%6),y+30*(i/6),expert ? 58 : 122,27);
-                if (group && rect.Contains(Event.current.mousePosition))
-                    tip="Set the diameter of all enabled side ports.";
-                if (GUI.Toggle(rect,active,group ? "Side" : Label(i),GUI.skin.button) && !active)
-                { GUI.FocusControl(null); selected = i; Stage(draft); }
+                GUI.Label(new Rect(10,y,378,27),draft.Section==0 ? "Tube diameter (all ports)" : "Width across flats (all ports)");
+                y+=30;
             }
-            GUI.enabled = draft.Enabled(selected);
-            y += 30*((shown+5)/6);
+            else
+            {
+                int shown = !expert ? 3 : draft.Mode == Pattern.Ring ? 6 : draft.Count+2;
+                for (int i = 0; i < shown; ++i)
+                {
+                    bool group = !expert && i==2;
+                    GUI.enabled = group ? draft.ActiveSides>0 : draft.Enabled(i);
+                    bool active = group ? selected>=2 : selected==i;
+                    var rect = new Rect(10+(expert ? 64 : 128)*(i%6),y+30*(i/6),expert ? 58 : 122,27);
+                    if (group && rect.Contains(Event.current.mousePosition))
+                        tip="Set the diameter of all enabled side ports.";
+                    if (GUI.Toggle(rect,active,group ? "Side" : Label(i),GUI.skin.button) && !active)
+                    { GUI.FocusControl(null); selected = i; Stage(draft); }
+                }
+                GUI.enabled = draft.Enabled(selected);
+                y += 30*((shown+5)/6);
+            }
             for (int i = 0; i < presets.Length; ++i)
                 if (Button(10+64*i,y,58,presets[i])) ResizePort(Layout.Diameters[i]);
             y += 32;
@@ -708,11 +746,12 @@ namespace ProceduralHubs.Multi
                 if (Spec.TryDiameter(input,out mm)) ResizePort(mm,typed:true);
                 else Invalid("Use 0.625 to 5 m in 0.001 m steps");
             }
-            if (Button(222,y,80,"Set all","Copy this diameter to every port including Top and Bottom.") && Spec.TryDiameter(diameter,out mm))
+            if (!draft.Tubes && Button(222,y,80,"Set all","Copy this diameter to every port including Top and Bottom.") && Spec.TryDiameter(diameter,out mm))
                 ResizePort(mm,all:true);
             if (Button(307,y,81,"1.25 m")) ResizePort(1250);
             y += 32;
             GUI.enabled = true;
+            if (draft.Tubes) return;
             if (Button(10,y,378,expert ? "-   Expert ports" : "+   Expert ports",
                 "Select individual side ports and adjust bearings."))
             { expert = !expert; ReadPort(); Evaluate(); }
