@@ -93,7 +93,7 @@ namespace ProceduralHubs.Multi
             ReleaseGhost();
         }
 
-        private void Evaluate()
+        private void Evaluate(bool portGrew = false)
         {
             int value = draft.Mode == Pattern.Regular ? draft.Count : draft.Value;
             countText = Controls[(int)draft.Mode] + "  " + value +
@@ -108,7 +108,12 @@ namespace ProceduralHubs.Multi
             { Invalid("Use 0.625 to 5 m in 0.001 m steps"); return; }
             try
             {
-                target = new Layout(draft);
+                target = new Layout(draft, portGrew);
+                if (target.Spec.ManualMm != draft.ManualMm)
+                {
+                    draft = target.Spec;
+                    manual = draft.ManualMm.ToString();
+                }
                 if (draft.Fit == FitMode.Manual) limits = target;
             }
             catch (System.ArgumentException ex)
@@ -421,6 +426,13 @@ namespace ProceduralHubs.Multi
             y += 32;
         }
 
+        private void ResizePort(int mm, bool all = false, bool typed = false)
+        {
+            bool grew = draft.Resize(selected,mm,all);
+            if (!typed) diameter = (mm/1000m).ToString("0.###",CultureInfo.InvariantCulture);
+            Evaluate(grew);
+        }
+
         private void DrawPorts(ref int y)
         {
             int shown = draft.Mode == Pattern.Ring ? 6 : draft.Count+2;
@@ -434,7 +446,7 @@ namespace ProceduralHubs.Multi
             GUI.enabled = draft.Enabled(selected);
             y += 30*((shown+5)/6);
             for (int i = 0; i < presets.Length; ++i)
-                if (Button(10+64*i,y,58,presets[i])) { draft.Resize(selected,Layout.Diameters[i],false); Stage(draft); }
+                if (Button(10+64*i,y,58,presets[i])) ResizePort(Layout.Diameters[i]);
             y += 32;
             GUI.Label(new Rect(10,y,114,26),"Diameter (m)");
             string input = Field(y,"PH02-diameter",diameter);
@@ -442,12 +454,12 @@ namespace ProceduralHubs.Multi
             if (input != diameter)
             {
                 diameter = input;
-                if (Spec.TryDiameter(input,out mm)) { draft.Resize(selected,mm,false); Evaluate(); }
+                if (Spec.TryDiameter(input,out mm)) ResizePort(mm,typed:true);
                 else Invalid("Use 0.625 to 5 m in 0.001 m steps");
             }
             if (Button(222,y,80,"Set all") && Spec.TryDiameter(diameter,out mm))
-            { draft.Resize(selected,mm,true); Stage(draft); }
-            if (Button(307,y,81,"1.25 m")) { draft.Resize(selected,1250,false); Stage(draft); }
+                ResizePort(mm,all:true);
+            if (Button(307,y,81,"1.25 m")) ResizePort(1250);
             y += 32;
             GUI.enabled = true;
             if (Button(10,y,378,expert ? "-   Expert angles" : "+   Expert angles")) expert = !expert;

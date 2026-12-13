@@ -225,11 +225,46 @@ internal static class MultiTests
         Console.WriteLine("PASS: Auto Fit 2.0, " + cases + " mixed pairs, reference sizes and manual limits");
     }
 
+    static void CheckManualGrowth()
+    {
+        for (int body = 0; body < 3; ++body)
+        {
+            var s = Spec.Default;
+            s.Body = body;
+            s.SetCount(6);
+            s.Fit = FitMode.Manual;
+            s.ManualMm = 2563;
+            var original = new Layout(s);
+            bool grew = s.Resize(2,1875,false);
+            Check(grew);
+            Reject(s);
+            var larger = new Layout(s,grew);
+            Check(larger.MinimumMm > 2563 && larger.Spec.ManualMm == larger.MinimumMm);
+            Check(original.Spec.ManualMm == 2563 && s.ManualMm == 2563);
+            s = larger.Spec;
+            grew = s.Resize(2,625,false);
+            Check(!grew && new Layout(s,grew).Spec.ManualMm == larger.MinimumMm);
+            s.ManualMm = 7000;
+            grew = s.Resize(2,1250,false);
+            Check(grew && new Layout(s,grew).Spec.ManualMm == 7000);
+            s.ManualMm = 2563;
+            grew = s.Resize(0,3750,false);
+            Check(grew && new Layout(s,grew).Spec.ManualMm == 4125);
+            grew = s.Resize(0,3750,true);
+            var all = new Layout(s,grew);
+            Check(grew && all.Spec.ManualMm == all.MinimumMm && all.MinimumMm > 4125);
+            Check(!s.Resize(0,3750,true));
+            Check(!s.Resize(17,5000,false));
+        }
+        Console.WriteLine("PASS: manual growth, strict wall edits, shrink, spare room, axial and Set all");
+    }
+
     public static void Main()
     {
         NodeRemovalTests.Run();
         BodyTests.Run();
         CheckFit();
+        CheckManualGrowth();
         CheckAnglePlans();
         CheckTemplates();
         int cases = 0;

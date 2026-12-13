@@ -163,22 +163,25 @@ namespace ProceduralHubs.Multi
             return true;
         }
 
-        public void Resize(int slot, int mm, bool all)
+        public bool Resize(int slot, int mm, bool all)
         {
             if (mm < 625 || mm > 5000 || slot < 0 || slot >= Layout.Slots)
                 throw new ArgumentOutOfRangeException();
             var codes = new char[Layout.Slots];
             var values = new System.Text.StringBuilder("m", 1+4*Layout.Slots);
-            bool standard = true;
+            bool standard = true, grew = false;
             for (int i = 0; i < Layout.Slots; ++i)
             {
-                int value = all || i == slot ? mm : Millimetres(i);
+                int previous = Millimetres(i);
+                int value = all || i == slot ? mm : previous;
+                if (value > previous && Enabled(i)) grew = true;
                 int preset = Array.IndexOf(Layout.Diameters, value);
                 if (preset < 0) standard = false;
                 codes[i] = (char)('0'+preset);
                 values.Append(value.ToString("D4", CultureInfo.InvariantCulture));
             }
             Sizes = standard ? new string(codes) : values.ToString();
+            return grew;
         }
     }
 
@@ -256,10 +259,9 @@ namespace ProceduralHubs.Multi
             return MinimumMm + (int)Math.Round((MaximumMm-MinimumMm)*t*t);
         }
 
-        public Layout(Spec spec)
+        public Layout(Spec spec, bool portGrew = false)
         {
             spec.Validate();
-            Spec = spec;
             int left = -1, right = -1;
             double radius = .625, height = .3125, area = 0;
             for (int i = 0; i < Slots; ++i)
@@ -299,6 +301,9 @@ namespace ProceduralHubs.Multi
             MinimumMm = (int)Math.Ceiling(radius*2000 - 1e-8);
             if (spec.Fit == FitMode.Manual)
             {
+                // Only a deliberate port increase may raise the draft wall diameter.
+                // Direct wall edits and restored craft still use strict validation.
+                if (portGrew && spec.ManualMm < MinimumMm) spec.ManualMm = MinimumMm;
                 if (spec.ManualMm < MinimumMm)
                 {
                     string reason = left < 0 ? "Body" : "Sides " + (left-1) + "/" + (right-1);
@@ -306,6 +311,7 @@ namespace ProceduralHubs.Multi
                 }
                 radius = spec.ManualMm / 2000.0;
             }
+            Spec = spec;
             Radius = (float)radius;
             OuterRadius = Radius;
             MaximumMm = 32000;
