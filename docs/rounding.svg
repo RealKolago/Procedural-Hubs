@@ -1,11 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="370" viewBox="0 0 920 370" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="640" viewBox="0 0 920 640" role="img" aria-labelledby="title desc">
 <title id="title">PH-02 rounding comparison</title>
 <desc id="desc">Enlarged orthographic corner details of a 2 metre square body. The outer envelope stays fixed as the side rim or plan corner is rounded.</desc>
-<rect width="920" height="370" fill="#132234" rx="14"/>
+<rect width="920" height="640" fill="#132234" rx="14"/>
 <g font-family="sans-serif" fill="#f3f6fa">
 <text x="32" y="40" font-weight="bold" font-size="22">PH-02  /  Rounding</text>
 <text x="32" y="67" font-size="15" fill="#b9cedc">Corner details at equal scale  ·  2 m square body  ·  dashed line shows the collider</text>
 <g transform="translate(30 94)"><path d="M10 198 V10 H240 V198" fill="#d6e0e7" stroke="#52d8cf" stroke-width="4"/><path d="M10 10 H240 V198" stroke="#f59737" fill="none" stroke-width="2" stroke-dasharray="6 5"/><text x="8" y="239" font-size="17">Original  /  0 mm</text></g>
 <g transform="translate(330 94)"><path d="M10 198 V10 H190 A50 50 0 0 1 240 60 V198" fill="#d6e0e7" stroke="#52d8cf" stroke-width="4"/><path d="M10 10 H240 V198" stroke="#f59737" fill="none" stroke-width="2" stroke-dasharray="6 5"/><text x="8" y="239" font-size="17">Side view  /  Edge 100 mm</text></g>
 <g transform="translate(630 94)"><path d="M10 198 V10 H165 A75 75 0 0 1 240 85 V198" fill="#d6e0e7" stroke="#52d8cf" stroke-width="4"/><path d="M10 10 H240 V198" stroke="#f59737" fill="none" stroke-width="2" stroke-dasharray="6 5"/><text x="8" y="239" font-size="17">Top view  /  Corner 150 mm</text></g>
+<text x="32" y="382" font-size="18" fill="#b9cedc">Compact cylinder  /  1.25 m ports  /  side view at equal scale</text>
+<g transform="translate(238 497)"><rect x="-112.5" y="-82.5" width="225" height="165.0" rx="0" fill="#d6e0e7" stroke="#52d8cf" stroke-width="2"/><circle r="75" fill="#52627a"/><circle r="60" fill="#fff"/><path d="M-145 0H145" stroke="#f59737" stroke-dasharray="6 4" stroke-width="2"/><text text-anchor="middle" y="120" font-size="17">Edge 0 mm   /   1.375 m</text></g>
+<g transform="translate(678 497)"><rect x="-112.5" y="-90" width="225" height="180" rx="30" fill="#d6e0e7" stroke="#52d8cf" stroke-width="2"/><circle r="75" fill="#52627a"/><circle r="60" fill="#fff"/><path d="M-145 0H145" stroke="#f59737" stroke-dasharray="6 4" stroke-width="2"/><text text-anchor="middle" y="120" font-size="17">Edge 250 mm   /   1.500 m</text></g>
 </g></svg>

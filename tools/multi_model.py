@@ -77,7 +77,7 @@ def multi_model():
     ints(76543, 5)
     string("Multi")
     transform("PH02Root")
-    radius = .375 + 1.29/sqrt(2)
+    radius = .75 * 1.25  # Compact, four 1.25 m side ports
     height = .6875
     ints(0)
     transform("PH02Core", scale=(radius, height, radius))

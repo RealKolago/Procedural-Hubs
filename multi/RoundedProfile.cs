@@ -41,18 +41,41 @@ namespace ProceduralHubs.Multi
             return new Corner(x/d,z/d);
         }
 
+        // On each straight face both ends consume (edge + corner) * tan(turn/2).
+        // Keep 0.2 percent of the face to avoid zero-area triangles at the stop.
+        private static double Trim(Corner a, Corner b, Corner c)
+        {
+            var u = Normal(a,b);
+            var v = Normal(b,c);
+            return Math.Abs(u.Z*v.X-u.X*v.Z)/(1+u.X*v.X+u.Z*v.Z);
+        }
+
+        public static int CombinedLimit(Corner[] points, double radius)
+        {
+            double limit = radius;
+            if (points != null)
+            {
+                int n = points.Length;
+                double left = Trim(points[n-1],points[0],points[1]);
+                for (int i=0; i<n; ++i)
+                {
+                    var a = points[i];
+                    var b = points[(i+1)%n];
+                    double right = Trim(a,b,points[(i+2)%n]);
+                    if (left+right > 0)
+                        limit = Math.Min(limit,radius*Length(b.X-a.X,b.Z-a.Z)/(left+right));
+                    left = right;
+                }
+            }
+            return (int)Math.Floor(limit*998 + 1e-7);
+        }
+
         public RoundedProfile(Layout layout)
         {
             var s = layout.Spec;
             var points = layout.OutlinePoints;
             double radius = layout.Radius, height = layout.HalfHeight;
             double edge = s.EdgeMm*.001, corner = s.CornerMm*.001;
-            double room = Math.Min(radius,height);
-            for (int i=0; i<Layout.Slots; ++i)
-                if (layout.Ports[i].Enabled)
-                    room = Math.Min(room,(i<2 ? radius : height)-.4*layout.Ports[i].Diameter);
-            if (edge > room+.0000001)
-                throw new ArgumentException("Edge max " + Math.Max(0,(int)Math.Floor(room*1000+.0001)) + " mm");
             smooth = s.Body == 0 || corner > 0;
             var samples = new List<Sample>(points.Length);
             for (int i=0; i<points.Length; ++i)
@@ -70,10 +93,7 @@ namespace ProceduralHubs.Multi
                 double dot = Math.Min(1,u.X*v.X+u.Z*v.Z);
                 double dx = (u.X+v.X)/(1+dot), dz = (u.Z+v.Z)/(1+dot);
                 double angle = Math.Acos(dot);
-                double trim = (edge+corner)*Math.Tan(angle/2);
-                if (trim >= .499*radius*Math.Min(Length(b.X-a.X,b.Z-a.Z),Length(c.X-b.X,c.Z-b.Z)))
-                    throw new ArgumentException("Reduce radii for short polygon edges");
-                int steps = corner == 0 ? 0 : Math.Max(2,(int)Math.Ceiling(angle*3));
+                int steps = corner == 0 ? 0 : Math.Max(2,(int)Math.Ceiling(angle*(s.CornerMm > 250 ? 5 : 3)));
                 for (int k=0; k<=steps; ++k)
                 {
                     double t = steps == 0 ? 0 : angle*k/steps;
@@ -84,7 +104,7 @@ namespace ProceduralHubs.Multi
                 }
             }
             path = samples.ToArray();
-            Steps = edge == 0 ? 0 : s.EdgeMm <= 25 ? 3 : 5;
+            Steps = edge == 0 ? 0 : s.EdgeMm <= 25 ? 3 : s.EdgeMm <= 250 ? 5 : 8;
             rows = new Row[8+2*Steps];
             for (int j=0; j<4; ++j)
             {

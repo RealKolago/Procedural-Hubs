@@ -52,7 +52,7 @@ def build(ksp, diagnostics=False, multi=False):
                        "exe", references=("mscorlib", "System", "System.Core"))
             subprocess.run([str(checks)], check=True)
             archive = folder / "PH-02.zip"
-            prefix = "GameData/ProceduralHubsMulti/"
+            prefix = "GameData/ProceduralHubs/"
             with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
                 package.write(dll, prefix + "Plugins/ProceduralHubsMulti.dll")
                 package.write(ROOT / "parts/Multi.cfg", prefix + "Parts/Multi.cfg")

@@ -13,17 +13,17 @@ py -3 tools/build.py "PATH_TO_KSP" --multi
 py -3 tests/test_multi.py -v
 ```
 
-With KSP closed extract `out/PH-02.zip` at the game root. It adds only `GameData/ProceduralHubsMulti`. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
+With KSP closed, move the previous `GameData/ProceduralHubsMulti` folder outside GameData before extracting `out/PH-02.zip` at the game root. The new archive uses only `GameData/ProceduralHubs`. Do not load both copies. Preserve unrelated files if PH-01 is installed. The PHMultiHub part, PHMulti module and ProceduralHubsMulti.dll retain their identifiers. Find **PH-02 Multi-Node Hub (experimental)** under Structural. Save test craft separately. Removing the folder disables parts used by those craft.
 
 ## Auto Fit 2.0 and draft editing (0.6)
 
 ![Barrel outlines at equal scale with four, six and eight 1.25 m ports](auto-fit.svg)
 
-Choose **Configure hub** and change Auto Fit. Legacy remains the initial mode for existing and new hubs. Compact uses 40 mm of projected clearance between radial profiles. Standard and Spacious use 100 and 250 mm. These are design margins. They do not include attached modules. Manual specifies the diameter between opposite wall planes in whole millimetres. Use minimum rounds the Compact lower bound up to the next millimetre. Polygon corners can extend beyond this diameter.
+Choose **Configure hub** and change Auto Fit. New parts and Reset use Compact. Older Legacy craft show As saved and retain their sizing until a visible fit mode is selected. Legacy is no longer offered in the menu. Compact uses 40 mm of projected clearance between radial profiles. Standard and Spacious use 100 and 250 mm. These are design margins. They do not include attached modules. Manual specifies the diameter between opposite wall planes in whole millimetres. Use minimum rounds the Compact lower bound up to the next millimetre. Polygon corners can extend beyond this diameter.
 
 For a pair separated by twice the half-angle h, set s = sin(h), c = |cos(h)|. The largest projection of the normalized collar toward its neighbour is max(0.40c + 0.30s, 0.48c − 0.09s, 0.50c − 0.12s). These extrema come from the neck, shoulder and flange of the original lathe profile. Multiply by the sum of the diameters, add the chosen margin and divide by 2s to obtain a sufficient radius on the pair's separating axis. This is a conservative bound for unequal sizes. The existing absolute, side and axial lower bounds, automatic height and 32 m body envelope still apply.
 
-All edits are staged. Reset stages the original four-side Legacy hub. Cancel, closing the window and switching hubs discard the draft. Apply is the single commit point and rechecks parent, children and symmetry. Details shows port totals and the provisional mass and cost factor. Invalid dimensions block Apply. Unrounded non-legacy fit modes use schema 5. Save test craft separately since older versions cannot open those saves.
+All edits are staged. Reset stages a four-side Compact hub. Cancel, closing the window and switching hubs discard the draft. Apply is the single commit point and rechecks parent, children and symmetry. Details shows port totals and the provisional mass and cost factor. Invalid dimensions block Apply. Unrounded non-legacy fit modes use schema 5. Save test craft separately since older versions cannot open those saves.
 
 Show Preview draws a simplified translucent envelope in the editor camera. Green indicates an allowed edit, amber indicates growth and red marks a conflicting attached port. Removing a port can highlight its original position. An invalid shape without drawable geometry shows an error instead. The cyan cross follows the draft port. The overlay uses the projected parent shift. Attached payloads remain in their committed positions until Apply.
 
@@ -49,7 +49,13 @@ Focused check: start with six regular 1.25 m sides on a cylinder, both axial por
 
 ![Cross sections of a square hub before and after rounding](rounding.svg)
 
-Open **Configure hub > Rounding**. Edge rounds both horizontal rims. Corner rounds the vertical ridges of Polygon and Beveled Polygon. Switching to Cylinder clears Corner in the draft. Each control covers 0 to 250 mm with one-millimetre buttons and a zero reset. Short faces and port neck clearance may limit the usable range. An invalid radius blocks Apply. Reduce the radius or enlarge the body. Port centers, attachment planes and the nominal envelope stay fixed.
+Open **Configure hub > Rounding**. Edge rounds both horizontal rims. Corner rounds the vertical ridges of Polygon and Beveled Polygon. Switching to Cylinder clears Corner in the draft. Both sliders use geometry-dependent stops, one-millimetre buttons and a zero reset. A later change of body shape or port layout can invalidate an existing radius. Reduce it before applying.
+
+### Adaptive limits (0.7.1)
+
+The combined Edge and Corner budget is bounded by the apothem and the available length on each face after accounting for the turns at both ends. Retain 0.2 percent to avoid degenerate edges. Edge also leaves room for axial port necks. No fixed 250 mm ceiling applies. A regular square with four 1.25 m sides in Compact has a 935 mm Corner stop at zero Edge. Bevel faces can constrain the radius sooner.
+
+The height follows the larger of the original half-height and the largest active side neck radius plus Edge, with a 1 mm minimum half-belt. The top and bottom move symmetrically in preview and on Apply. Radial positions remain fixed in local coordinates. Reducing Edge removes unneeded height. This uses the existing height-dependent mass and cost approximation.
 
 Nonzero radii use schema 6. Save a separate test craft. Zeroing both radii restores the original body path and the previous schema for that configuration. No transitions, port blends or new resource calculations are included.
 
@@ -57,10 +63,10 @@ Focused KSP 1.12.5 checks:
 
 1. Load a copy of an existing PH-02 craft. Both radii should start at zero. Try Cylinder with four regular 1.25 m side ports. Preview Edge 50 mm, cancel, repeat and apply. Check both ends, seams and collar alignment.
 2. Switch to Polygon, set Edge 100 mm and Corner 150 mm. Rotate and compare the ghost with Apply. Repeat on Beveled Polygon. Check that connected parts stay in place.
-3. At 1.25 m side diameter try Edge 250 mm. Expect a blocked edit. Return to 50 mm. Test undo, redo and both zero buttons.
+3. Use a new four-side Compact cylinder with 1.25 m ports. Set Edge to 250 mm. Expect height to grow from 1.375 to 1.500 m. Check axial attachments and Cancel, then Apply. Reset Edge, select Polygon and try Corner above 250 mm and at the right stop. Test undo and redo.
 4. Save a rounded craft separately, reload and copy. Change just the copy. Detach it with the ghost active, then launch and revert the original. Inspect the console and log for exceptions.
 
-The render mesh samples circular corner arcs and three or five segments per rounded rim. The preview shares these local contours and skips texture bands. The convex collider retains the unrounded envelope, so picking and contacts near rounded edges can extend slightly outside the visible skin. Mass, cost and displayed size still use the original approximation. No native mesh is created during preview. Generated mesh pairs are reused only while their normalized geometry matches.
+The render mesh samples circular corner arcs and three, five or eight segments per rounded rim. The preview shares these local contours and skips texture bands. The convex collider retains the unrounded envelope, so picking and contacts near rounded edges can extend slightly outside the visible skin. Mass, cost and displayed size still use the original approximation. No native mesh is created during preview. Generated mesh pairs are reused only while their normalized geometry matches.
 
 ## Body selection (0.4)
 
