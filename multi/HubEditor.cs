@@ -289,6 +289,7 @@ namespace ProceduralHubs.Multi
         {
             GameEvents.onEditorShipModified.Remove(ShipModified);
             Lock(false);
+            ReleaseChart();
             ReleaseGhost();
         }
 

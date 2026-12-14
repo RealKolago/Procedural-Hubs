@@ -2,6 +2,12 @@
 
 Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
+## Station chart fix 0.9.0.1
+
+The 0.9.0 VAB report showed detached spokes and segments outside a moved editor window. The chart now draws a single local texture. Each editor owns one 256 x 256 mask, a color buffer and a texture, refreshed after a plan or role change. Disabling the editor drops both buffers and destroys the texture. No change to physical parts or saved plans.
+
+Offline checks cover four role highlights, clear borders and connected spokes with 3, 7, 12 and 64 segments. In KSP 1.12.5, open the default 12/6 plan, move the window across the VAB and check the diagram at two UI scales. Switch roles and tabs, cancel and reopen. Confirm the chart stays inside its panel with no stray lines. In-game retest and memory profiling pending.
+
 ## Station editor 0.9.0
 
 ![Before and after, schematic plan views](station.svg)
