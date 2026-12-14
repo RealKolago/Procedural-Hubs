@@ -1,5 +1,7 @@
 # Procedural Hubs
 
+**0.9.0 experimental** adds a [station editor and reusable plans](docs/multi.md#station-editor-090) to PH-02. Standalone hubs remain independent.
+
 Build a station junction around the modules you already have. Procedural Hubs is a planned standalone mod for Kerbal Space Program 1.12.5. The goal is to let builders choose the position, diameter and finish of each connection in the editor.
 
 **Status — experimental Windows build.** The [PH-01 prototype](docs/prototype.md) compares a fixed side node with one created by the plugin. It compiles against KSP 1.12.5. A rotated side attachment survived editor reload, flight start and revert. See [test evidence and diagnostics](docs/measurements.md). Use a disposable sandbox.

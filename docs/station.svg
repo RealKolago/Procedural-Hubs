@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180">
+<rect width="720" height="180" rx="8" fill="#192735"/>
+<g fill="none" stroke="#61dacc" stroke-width="31">
+<path d="M75 110 L180 72 L285 110 M180 72 V134"/>
+<path d="M410 112 A200 200 0 0 1 670 112 M540 64 V134"/>
+</g>
+<g fill="#ffffff" font-family="sans-serif" font-size="16" text-anchor="middle">
+<text x="180" y="28">Standalone - straight arms</text>
+<text x="540" y="28">Station - curved shell</text>
+<text x="360" y="166">Top view - schematic</text>
+</g></svg>

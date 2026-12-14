@@ -146,7 +146,7 @@ namespace ProceduralHubs.Multi
             var n = new Vector3(p.X,p.Y,p.Z);
             var u = p.Y == 0 ? Vector3.up : Vector3.forward;
             var v = Vector3.Cross(n,u);
-            var front = n*p.Reach;
+            var front = PHMulti.Point(p);
             Vector3 a = u*(.5f*p.Diameter);
             for (int i = 1; i <= 16; ++i)
             {
@@ -187,7 +187,7 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (draft == null) return;
-            bool shell = live.Spec.Blended!=draft.Spec.Blended || live.Spec.JointRate!=draft.Spec.JointRate || live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
+            bool shell = live.Spec.Station!=draft.Spec.Station || live.Spec.Blended!=draft.Spec.Blended || live.Spec.JointRate!=draft.Spec.JointRate || live.Spec.SideTwice!=draft.Spec.SideTwice || live.Spec.TopStub!=draft.Spec.TopStub ||
                 live.Spec.BottomStub!=draft.Spec.BottomStub || live.UpperWall!=draft.UpperWall || live.LowerWall!=draft.LowerWall ||
                 (draft.Spec.Tubes && live.Spec.Sizes!=draft.Spec.Sizes) ||
                 live.Spec.Section!=draft.Spec.Section || live.Spec.TubeRate!=draft.Spec.TubeRate ||

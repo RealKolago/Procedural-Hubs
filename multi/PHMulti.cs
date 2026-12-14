@@ -1,14 +1,15 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.8.9.3")]
-[assembly: KSPAssembly("ProceduralHubsMulti", 0, 8)]
+[assembly: System.Reflection.AssemblyFileVersion("0.9.0.0")]
+[assembly: KSPAssembly("ProceduralHubsMulti", 0, 9)]
 
 namespace ProceduralHubs.Multi
 {
     public sealed class PHMulti : PartModule, IPartMassModifier, IPartCostModifier
     {
         [KSPField(isPersistant = true)] public int schema;
+        [KSPField(isPersistant = true)] public string stationPlan = "none";
         [KSPField(isPersistant = true)] public bool tubeBody;
         [KSPField(isPersistant = true)] public int jointRate;
         [KSPField(isPersistant = true)] public bool blended;
@@ -96,7 +97,7 @@ namespace ProceduralHubs.Multi
             Layout saved;
             try
             {
-                saved = new Spec { SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes=tubeBody, JointRate=jointRate, Blended=blended, CoreHeightMm=coreHeightMm,
+                saved = new Spec { Station=string.IsNullOrEmpty(stationPlan) || stationPlan=="none" ? null : stationPlan, SideTwice=sideTwice, TopStub=topStub, BottomStub=bottomStub, LinkStubs=linkStubs, Tubes=tubeBody, JointRate=jointRate, Blended=blended, CoreHeightMm=coreHeightMm,
                     UpperArm=upperArmMm, LowerArm=lowerArmMm, SideArm=sideArmMm, Modern = true,
                     Section = tubeSection, TubeRate = tubeCornerRate, Split = splitEdges, BodyIn = bodyIn, PortIn = portIn, PortMm = portEdgeMm, PortRate = portEdgeRate,
                     TopMm = topRise, BottomMm = bottomRise, Linked = linkEnds,
@@ -167,7 +168,7 @@ namespace ProceduralHubs.Multi
         }
 
         private static Vector3 Normal(Port p) => new Vector3(p.X, p.Y, p.Z);
-        private static Vector3 Point(Port p) => Normal(p) * p.Reach;
+        internal static Vector3 Point(Port p) => Normal(p) * p.Reach + Vector3.forward*p.OffsetZ;
 
         private void Apply(Layout layout)
         {
@@ -198,6 +199,7 @@ namespace ProceduralHubs.Multi
             }
             current = layout;
             schema=Spec.CurrentSchema;
+            stationPlan=layout.Spec.Station ?? "none";
             tubeBody=layout.Spec.Tubes;
             jointRate=layout.Spec.JointRate;
             blended=layout.Spec.Blended;
@@ -235,7 +237,7 @@ namespace ProceduralHubs.Multi
             axes = layout.Spec.Axes;
             angles = layout.Spec.Angles;
             sizes = layout.Spec.Sizes;
-            summary = (layout.Spec.Tubes ? "Tube " : "") + (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
+            summary = (layout.Curved ? "Curved " : layout.Spec.Tubes ? "Tube " : "") + (layout.Spec.Mode == Pattern.Ring ? "Ring " + patternValue + " segments" :
                 layout.Spec.ModeName + " / " + layout.Spec.ActiveSides + " sides") + " / " + offset + " deg / " +
                 ((axes & 1) != 0 ? "Top " : "") + ((axes & 2) != 0 ? "Bottom" : "") +
                 (angles == "regular" ? "" : " Custom");
