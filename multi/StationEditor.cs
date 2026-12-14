@@ -13,8 +13,14 @@ namespace ProceduralHubs.Multi
         private bool station, shelf, invalidPlan;
         private string radialGap, radialParts, planMessage, measure, hardware, sector, spokeText, sharedText, rimText, summaryText;
         private readonly string[] planText=new string[12];
-        private readonly Vector2[] chart=new Vector2[64];
-        private readonly float[] bearings=new float[64];
+        private Texture2D chartTexture;
+        private byte[] chartMask;
+        private Color32[] chartPixels;
+        private bool chartDirty;
+        private static readonly Color32[] chartColors={
+            new Color32(0,0,0,0), new Color32(65,226,213,255), new Color32(240,249,255,255),
+            new Color32(97,219,209,255), new Color32(255,215,73,255)
+        };
         private static readonly string[] roles={"Ring + inner","Spoke","Station hub","Plain ring"};
         private static readonly string[] titles={"Ring dia.","Segments","Width","Height","Inner stub","Spokes",
             "Hub overall","Hub core","Port dia.","Rim dia.","Pieces","Other parts"};
@@ -76,12 +82,7 @@ namespace ProceduralHubs.Multi
             sharedText="Radial: "+StationPlan.Model(plan.Port)+"  /  "+plan.Port+" mm";
             rimText="Rim: "+StationPlan.Model(plan.Rim)+"  /  "+plan.Rim+" mm";
             summaryText=string.Format("{0} PH parts + {1} stock ports",1+plan.Spokes*plan.Pieces+plan.Segments,plan.ExternalCount);
-            for(int i=0;i<plan.Segments;i++)
-            {
-                double a=(i*2-1)*plan.HalfAngle;
-                chart[i]=new Vector2(454+99*(float)Math.Sin(a),288-99*(float)Math.Cos(a));
-                bearings[i]=(float)(a*180/Math.PI);
-            }
+            chartDirty=true;
             invalidPlan=true;
             try
             {
@@ -175,31 +176,33 @@ namespace ProceduralHubs.Multi
         private void Chart()
         {
             if(Event.current.type!=EventType.Repaint) return;
-            var old=GUI.matrix;
-            var color=GUI.color;
-            var center=new Vector2(454,288);
-            float chord=198*(float)Math.Sin(plan.HalfAngle);
-            float width=Mathf.Clamp(198f*plan.Width/plan.Diameter,4,50);
-            for(int i=0;i<plan.Segments;i++)
+            const int n=StationChart.Size;
+            if(chartTexture==null)
             {
-                var point=chart[i];
-                GUIUtility.RotateAroundPivot(bearings[i]+180f/plan.Segments,point);
-                bool inner=(i*plan.Spokes)%plan.Segments==0;
-                GUI.color=(role==0 && inner) || (role==3 && !inner) ? Color.yellow : Color.cyan;
-                GUI.DrawTexture(new Rect(point.x,point.y-width/2,Math.Max(1,chord-1),width),Texture2D.whiteTexture);
-                GUI.matrix=old;
+                chartTexture=new Texture2D(n,n,TextureFormat.RGBA32,false);
+                chartTexture.wrapMode=TextureWrapMode.Clamp;
+                chartMask=new byte[n*n];
+                chartPixels=new Color32[n*n];
+                chartDirty=true;
             }
-            for(int i=0;i<plan.Spokes;i++)
+            if(chartDirty)
             {
-                GUIUtility.RotateAroundPivot(i*360f/plan.Spokes,center);
-                GUI.color=role==1 ? Color.yellow : Color.white;
-                GUI.DrawTexture(new Rect(452,189,4,99),Texture2D.whiteTexture);
-                GUI.matrix=old;
+                StationChart.Render(plan,role,chartMask);
+                for(int i=0;i<chartPixels.Length;i++) chartPixels[i]=chartColors[chartMask[i]];
+                chartTexture.SetPixels32(chartPixels);
+                chartTexture.Apply(false,false);
+                chartDirty=false;
             }
-            GUI.color=role==2 ? Color.yellow : Color.cyan;
-            float hub=Mathf.Clamp(198f*plan.Overall/plan.Diameter,8,90);
-            GUI.DrawTexture(new Rect(454-hub/2,288-hub/2,hub,hub),Texture2D.whiteTexture);
-            GUI.color=color;
+            // Let the window handle its own translation, clipping and UI scale once.
+            GUI.DrawTexture(new Rect(342,176,224,224),chartTexture);
+        }
+
+        private void ReleaseChart()
+        {
+            if(chartTexture!=null) Destroy(chartTexture);
+            chartTexture=null;
+            chartMask=null;
+            chartPixels=null;
         }
 
         private void DrawStation(ref int y)

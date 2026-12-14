@@ -262,6 +262,32 @@ internal static class MultiTests
     private static void StationCases()
     {
         var p=StationPlan.Default;
+        const int n=StationChart.Size;
+        var pixels=new byte[n*n];
+        for(int role=0;role<4;role++)
+        {
+            StationChart.Render(p,role,pixels);
+            Check(pixels[128*n+128]==(role==2 ? StationChart.Selected : StationChart.Hub));
+            Check(pixels[188*n+128]==(role==1 ? StationChart.Selected : StationChart.Spoke));
+            Check(pixels[235*n+128]==(role==0 ? StationChart.Selected : StationChart.Ring));
+            Check(pixels[221*n+182]==(role==3 ? StationChart.Selected : StationChart.Ring));
+        }
+        foreach(int count in new[]{3,7,12,64})
+        {
+            var sample=p;
+            sample.Segments=count;
+            sample.Spokes=count==64 ? 16 : count;
+            StationChart.Render(sample,StationPlan.Spoke,pixels);
+            for(int i=0;i<n;i++)
+                Check(pixels[i]==0 && pixels[n*(n-1)+i]==0 && pixels[i*n]==0 && pixels[i*n+n-1]==0);
+            for(int i=0;i<sample.Spokes;i++)
+            {
+                double a=i*2*Math.PI/sample.Spokes;
+                for(int r=12;r<99;r++)
+                    Check(pixels[(int)(128+r*Math.Cos(a))*n+(int)(128+r*Math.Sin(a))]==StationChart.Selected);
+            }
+        }
+        Console.WriteLine("PASS: station chart bounds, four highlights and connected spokes");
         Check(p.Length==20875 && p.ExternalCount==0);
         p.Dock=7;
         Check(p.ExternalCount==48 && Math.Abs(p.Length-19743.4672)<1e-6);
