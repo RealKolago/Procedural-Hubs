@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ProceduralHubs.Multi
 {
     // One temporary window on the editor, never a GUI callback on each part.
-    public sealed class HubEditor : MonoBehaviour
+    public sealed partial class HubEditor : MonoBehaviour
     {
         private PHMulti owner;
         private Layout displayed;
@@ -75,6 +75,7 @@ namespace ProceduralHubs.Multi
             ui.ReleaseGhost();
             ui.expert = false;
             ui.Sync();
+            ui.BeginWorkspace();
         }
 
         private void OnEnable() => GameEvents.onEditorShipModified.Add(ShipModified);
@@ -86,7 +87,7 @@ namespace ProceduralHubs.Multi
             selected = owner.Selected;
             // Show relative values on opening when reopening the editor.
             // Keep the explicit choice after Apply within this editor session.
-            initial = displayed.Spec.Tubes || keepUnits ? displayed.Spec : displayed.WithRelative(true);
+            initial = displayed.Spec.Tubes || keepUnits || !string.IsNullOrEmpty(displayed.Spec.Station) ? displayed.Spec : displayed.WithRelative(true);
             Stage(initial);
         }
 
@@ -276,7 +277,7 @@ namespace ProceduralHubs.Multi
 
         private void Lock(bool value)
         {
-            bool keyboard=value && activeField!=null;
+            bool keyboard=value && (activeField!=null || shelf);
             if (locked == value && keyboard==keyboardLocked) return;
             keyboardLocked=keyboard;
             if (value) InputLockManager.SetControlLock(ControlTypes.EDITOR_LOCK | (keyboard ? ControlTypes.KEYBOARDINPUT : 0), lockKey);
@@ -309,8 +310,8 @@ namespace ProceduralHubs.Multi
                 Close();
                 return;
             }
-            if (displayed != owner.Current) Sync();
-            else if (shipChanged) Evaluate();
+            if (displayed != owner.Current) { Sync(); BeginWorkspace(); }
+            else if (shipChanged && (!station || !invalidPlan)) Evaluate();
             shipChanged = false;
             var matrix = GUI.matrix;
             try
@@ -325,7 +326,9 @@ namespace ProceduralHubs.Multi
                     (ports ? 128 + rows*30 + (expert && selected >= 2 ? 32 : 0) : 0) + (details ? 28 : 0);
                 if (draft.Tubes) window.height += (geometry ? 64 : 0) - 64 + (ports ? 32 : 0);
                 if (!draft.Tubes) window.height+=32+(dimensions ? 288 : 0);
-                float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/430f), 1.8f);
+                window.width=station || shelf ? 608 : 398;
+                window.height=shelf ? 525 : station ? 755 : window.height+34;
+                float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/(window.width+32)), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
@@ -335,7 +338,7 @@ namespace ProceduralHubs.Multi
                 clearFocus |= !inside && ev.rawType == EventType.MouseDown;
                 if(activeField!=null && ev.type==EventType.KeyDown) Key(ev);
                 if (clearFocus && !inside) Lock(false);
-                window = GUI.Window(GetInstanceID(), window, draw, "PH-02   /   Multi-Node Hub");
+                window = GUI.Window(GetInstanceID(), window, draw, "PH+S   /   Procedural Hubs and Stations");
                 if (enabled) Lock(inside || activeField!=null);
             }
             finally { GUI.matrix = matrix; }
@@ -345,7 +348,7 @@ namespace ProceduralHubs.Multi
         {
             if (camera == null || target == null || !draft.Enabled(selected)) return;
             Port p = target.Ports[selected];
-            var point = owner.part.transform.TransformPoint(new Vector3(p.X, p.Y, p.Z)*p.Reach);
+            var point = owner.part.transform.TransformPoint(PHMulti.Point(p));
             var pixel = camera.WorldToScreenPoint(point+shift);
             if (pixel.z <= 0) return;
             float x = pixel.x/scale, y = (Screen.height-pixel.y)/scale;
@@ -454,17 +457,30 @@ namespace ProceduralHubs.Multi
                 }
             }
             clearFocus=false;
-            if (Button(354,3,35,"X")) { Close(); return; }
+            if (Button(window.width-44,3,35,"X")) { Close(); return; }
             int y = 33;
+            if(Pick(10,y,131,"Station editor",station && !shelf,
+                "Plan linked ring segments, spokes and a hub."))
+            { shelf=false; SwitchWorkspace(true); return; }
+            if(Pick(145,y,160,"Standalone part editor",!station && !shelf,
+                "Edit an independent part without changing the station plan."))
+            { shelf=false; SwitchWorkspace(false); return; }
+            if(Pick(309,y,79,"Presets",shelf))
+            { ToggleShelf(); return; }
+            if(shelf) { DrawShelf(); GUI.DragWindow(new Rect(0,0,550,30)); return; }
+            y+=34;
             bool nextShow = GUI.Toggle(new Rect(10,y,160,26),show,"Show Preview");
             if (nextShow != show)
             {
                 show = nextShow;
                 if (!show) ReleaseGhost();
-                else if (target != null) Evaluate();
+                else if (target != null && (!station || !invalidPlan)) Evaluate();
             }
             if (Button(204,y,184,details ? "-   Details" : "+   Details")) details = !details;
             y += 32;
+            if(station) DrawStation(ref y);
+            else
+            {
             if (Button(10,y,378,geometry ? "-   Layout" : "+   Layout")) geometry = !geometry;
             y += 32;
             if (geometry) DrawLayout(ref y);
@@ -544,16 +560,18 @@ namespace ProceduralHubs.Multi
                     if (!draft.Linked) EndRow(ref y,false);
                 }
             }
-            GUI.Label(new Rect(10,y,378,25),preview);
+            }
+            GUI.Label(new Rect(10,y,window.width-20,25),preview);
             y += 25;
             if (details) { GUI.Label(new Rect(10,y,378,26),metrics); y += 28; }
             var old = GUI.contentColor;
             GUI.contentColor = tint;
-            GUI.Label(new Rect(10,y,378,26),status);
+            GUI.Label(new Rect(10,y,window.width-20,26),status);
             GUI.contentColor = old;
             y += 28;
             if (Button(10,y,112,"Reset","Preview default settings before applying."))
             {
+                if(station) { plan=StationPlan.Default; Replan(); return; }
                 var reset = Spec.Fresh;
                 reset.EnableStubs();
                 Stage(reset);
@@ -569,6 +587,7 @@ namespace ProceduralHubs.Multi
                 {
                     owner.Select(selected);
                     Sync(true);
+                    if(station) Replan();
                 }
                 else if (owner != null) { status = owner.result; tint = Color.red; }
             }

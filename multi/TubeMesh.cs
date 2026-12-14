@@ -71,7 +71,8 @@ namespace ProceduralHubs.Multi
             // Each arm contains the origin. Orient both halves away from it.
             var u=b-a;
             var v=c-a;
-            bool flip=a.x*(u.y*v.z-u.z*v.y)+a.y*(u.z*v.x-u.x*v.z)+a.z*(u.x*v.y-u.y*v.x)<0;
+            var direction=layout.Curved ? na : a;
+            bool flip=direction.x*(u.y*v.z-u.z*v.y)+direction.y*(u.z*v.x-u.x*v.z)+direction.z*(u.x*v.y-u.y*v.x)<0;
             vertices.Add(a); vertices.Add(flip ? c : b); vertices.Add(flip ? b : c);
             if(normals==null) return;
             normals.Add(na); normals.Add(flip ? nc : nb); normals.Add(flip ? nb : nc);
@@ -262,8 +263,64 @@ namespace ProceduralHubs.Multi
             }
         }
 
+        private void Panel(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n)
+        {
+            Triangle(a,b,c,n,n,n);
+            Triangle(a,c,d,n,n,n);
+            if(edges==null) return;
+            edges.Add(a); edges.Add(b); edges.Add(b); edges.Add(c);
+            edges.Add(c); edges.Add(d); edges.Add(d); edges.Add(a);
+        }
+
+        // Sweep rectangular sections from -halfAngle to +halfAngle.
+        // Trim both ends along the seam tangent, keeping the node planes parallel.
+        private Vector3 ArcPoint(double t,int side,int vertical)
+        {
+            var p=layout.Plan;
+            double a=p.HalfAngle*t, radius=p.Diameter*.0005;
+            double radial=radius+side*p.Width*.0005;
+            double trim=p.Setback*.001*t;
+            return new Vector3((float)(radial*Math.Sin(a)-trim*Math.Cos(a)),
+                vertical*layout.HalfHeight,(float)(radius-radial*Math.Cos(a)-trim*Math.Sin(a)));
+        }
+
+        private void Arc(bool proxy)
+        {
+            int steps=proxy ? 8 : 24;
+            var up=new Vector3(0,1,0);
+            for(int i=0;i<steps;i++)
+            {
+                double u=2.0*i/steps-1,v=2.0*(i+1)/steps-1;
+                var outer=Polar(Math.PI-(u+v)*.5*layout.Plan.HalfAngle,1,0);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Panel(ArcPoint(u,s,-1),ArcPoint(v,s,-1),ArcPoint(v,s,1),ArcPoint(u,s,1),Scale(outer,s));
+                    Panel(ArcPoint(u,-1,s),ArcPoint(v,-1,s),ArcPoint(v,1,s),ArcPoint(u,1,s),Scale(up,s));
+                }
+            }
+            for(int s=-1;s<=1;s+=2)
+                Panel(ArcPoint(s,-1,-1),ArcPoint(s,1,-1),ArcPoint(s,1,1),ArcPoint(s,-1,1),
+                    Axis(layout.Ports[s>0 ? 2 : 3]));
+            if(!layout.Ports[4].Enabled) return;
+            int n=proxy ? 8 : 24;
+            var tip=new Vector3(0,0,layout.Ports[4].Reach);
+            var axis=new Vector3(0,0,1);
+            // Start inside the shell, so the entire stub meets the curved wall.
+            for(int i=0;i<n;i++)
+            {
+                double a=i*2*Math.PI/n,b=(i+1)%n*2*Math.PI/n;
+                var x=new Vector3((float)Math.Cos(a),(float)Math.Sin(a),0);
+                var y=new Vector3((float)Math.Cos(b),(float)Math.Sin(b),0);
+                var q=Scale(x,layout.Ports[4].Diameter*.5);
+                var w=Scale(y,layout.Ports[4].Diameter*.5);
+                Panel(q,w,Add(w,tip),Add(q,tip),x);
+                Triangle(tip,Add(q,tip),Add(w,tip),axis,axis,axis);
+            }
+        }
+
         private void Surface()
         {
+            if(layout.Curved) { Arc(false); return; }
             if(layout.Spec.ActiveSides==0)
             {
                 for(int e=0;e<2;e++) Back(0,2*Math.PI,e,e==0 ? 1 : -1,layout.Ports[e].Enabled,-1,-1);
@@ -288,6 +345,7 @@ namespace ProceduralHubs.Multi
         // interior apex keep the input at 216 triangles even with 18 arms.
         private void Proxy()
         {
+            if(layout.Curved) { Arc(true); return; }
             for(int i=0;i<layout.Ports.Length;i++)
             {
                 if(!layout.Ports[i].Enabled) continue;

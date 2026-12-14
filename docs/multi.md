@@ -2,6 +2,23 @@
 
 Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
+## Station editor 0.9.0
+
+![Before and after, schematic plan views](station.svg)
+
+Build with `python tools/build.py "<KSP root>" --multi` on Windows with stock 1.12.5. Extract the archive at the game root. Use a disposable sandbox and fresh parts. The station editor stores a plan snapshot on each configured PH-02. Applying a change only updates that part. Reload a common preset when building the next part. The last valid plan is also remembered in memory across editor windows, including after Cancel. Cancel leaves the craft unchanged.
+
+1. Open Configure hub on a fresh PH-02. Switch between Standalone part editor and Station editor. Check that the independent draft survives. Turn on Show Preview.
+2. Select Ring + inner in Geometry. Start with a 50 m centreline circle, 12 segments, 6 spokes and a 3.75 m hub. Check the 30 degree sector and 20.875 m direct spoke. Use a branch at every second segment and Plain ring elsewhere. The diagram is schematic.
+3. In Docking toggle Ring - ring alone. The shared radial diameter should still allow 625 through 5000 mm. Enable either radial pair to limit it to 625, 1250 or 2500 mm. Choose a supported diameter if a previous custom value blocks Apply. Use Auto fit hub for larger fittings.
+4. With all three pairs enabled at 1250 mm, expect 19.7434672 m per spoke before display rounding and 48 separate ports. Two pieces and 1000 mm of other parts per spoke give 9.3717336 m each. Extra parts and joins between pieces are manual. The parts counter excludes these extras.
+5. Save a named station in Presets. Load Hub, Spoke, Inner and Plain separately onto fresh parts. Apply each, reload the craft and check attachment planes, preview cleanup and occupied-node protection. Check the eight standalone slots independently. Preserve PluginData when upgrading.
+6. Manually add matching unshielded Clamp-O-Trons at each planned interface. Test a partial arc, clearance at the inner node, flight, quickload and revert. Check long sectors particularly carefully as the single convex collider bridges the inside of the arc.
+
+Distances use nominal stack spacings from stock 1.12.5 configs (Jr. 147.4114, standard 282.8832 and Sr. 290 mm). Each radial pair subtracts two spacings. Each rim face moves back by one spacing along its tangent. The plan assumes matching ports. Physical docking, closure and compatibility have to be checked in game. Integrated docking, automatic assembly, interior variants, resource use and balance are future work.
+
+The editor caches chart positions and labels on plan changes. A single value snapshot is shared. Preset disk I/O runs on explicit shelf actions. The existing part and ghost owners release replaced meshes and clean up on cancellation or destruction. Windows compilation and offline geometry tests passed, including 24 size and interface combinations. In-game UI, preset disk round trips, editor and flight results, managed and native memory, CPU, GPU and physics costs remain unmeasured.
+
 ![Schematic top views at 1.25 m port diameter](multi.svg)
 
 ## Install and try

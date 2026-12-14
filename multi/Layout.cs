@@ -42,6 +42,7 @@ namespace ProceduralHubs.Multi
     // Slot 0/1 is top/bottom. Slot 2+i always means phSide{i}, never a list index in KSP.
     internal struct Spec
     {
+        public string Station;
         public int Count, Offset, Axes, Body;
         public string Sizes, Angles;
         public Pattern Mode;
@@ -286,7 +287,7 @@ namespace ProceduralHubs.Multi
                 throw new ArgumentException("Invalid tube length");
             if ((uint)Section>2 || (!Tubes && Section!=0) || (uint)TubeRate>Full ||
                 (Section!=2 && TubeRate!=0)) throw new ArgumentException("Invalid tube section");
-            if (Tubes)
+            if (Tubes && string.IsNullOrEmpty(Station))
             {
                 if (!Modern || Body!=0 || Sloped || Split || BodyIn ||
                     CornerMm!=0 || EdgeMm!=0 || EdgeRate!=0 || Fit!=FitMode.Compact)
@@ -391,6 +392,7 @@ namespace ProceduralHubs.Multi
     internal struct Port
     {
         public bool Enabled;
+        public float OffsetZ;
         public float X, Y, Z, Diameter, Reach, Blend, ExtraBlend;
         public int StackSize;
     }
@@ -401,6 +403,8 @@ namespace ProceduralHubs.Multi
         public static readonly int[] Diameters = { 625, 1250, 1875, 2500, 3750, 5000 };
         private static readonly int[] StackSizes = { 0, 1, 2, 2, 3, 4 };
         public readonly Port[] Ports = new Port[Slots];
+        public readonly StationPlan Plan;
+        public readonly bool Curved;
         public readonly Spec Spec;
         public readonly Corner[] OutlinePoints;
         public readonly RoundedProfile Profile;
@@ -567,6 +571,15 @@ namespace ProceduralHubs.Multi
         public Layout(Spec spec, bool portGrew = false, bool bodyChanged = false)
         {
             spec.Validate();
+            int role=-1;
+            if(!string.IsNullOrEmpty(spec.Station))
+            {
+                Plan=StationPlan.Decode(spec.Station,out role);
+                var canonical=Plan.Part(role);
+                if(role==StationPlan.Hub) spec.EdgeMm=canonical.EdgeMm;
+                if(!spec.Equals(canonical)) throw new ArgumentException("Inconsistent station part");
+                Curved=role==StationPlan.Ring || role==StationPlan.Plain;
+            }
             int left = -1, right = -1;
             double radius = .625, height = .3125, area = 0;
             double axialNeck = 0, sideNeck = .001;
@@ -608,6 +621,34 @@ namespace ProceduralHubs.Multi
                     if(spec.Stubs) need=Math.Max(need,((diameter+Math.Round(other,3))*.25+.005)/(.99*gap));
                     if (need > radius) { radius = need; left = j; right = i; }
                 }
+            }
+            if(Curved || role==StationPlan.Spoke)
+            {
+                Spec=spec;
+                OutlinePoints=new Corner[0];
+                if(Curved)
+                {
+                    // Local +Z points toward the station centre. Rim normals
+                    // are tangents, not vectors from this part's origin.
+                    double a=Plan.HalfAngle, R=Plan.Diameter*.0005;
+                    Radius=OuterRadius=(float)((R+Plan.Width*.0005)*Math.Sin(a));
+                    HalfHeight=Plan.Height*.0005f;
+                    for(int i=2;i<=3;i++)
+                    {
+                        Ports[i].Reach=(float)(R*Math.Tan(a)-Plan.Setback*.001);
+                        Ports[i].OffsetZ=(float)(R*(1-1/Math.Cos(a)));
+                    }
+                    if(Ports[4].Enabled) Ports[4].Reach=(Plan.Width*.5f+Plan.Stub)*.001f;
+                    Factor=(float)(R*a*(Plan.Width+Plan.Height)*.001);
+                }
+                else
+                {
+                    Radius=OuterRadius=(float)(Plan.Length*.0005);
+                    HalfHeight=Plan.Port*.0005f;
+                    Ports[2].Reach=Ports[3].Reach=Radius;
+                    Factor=Radius*HalfHeight*.5f;
+                }
+                return;
             }
             if (spec.Tubes)
             {

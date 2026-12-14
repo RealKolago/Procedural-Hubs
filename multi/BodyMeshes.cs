@@ -71,7 +71,7 @@ namespace ProceduralHubs.Multi
             bottom = l.Bottom;
         }
 
-        public bool Matches(Layout l) => tubes==l.Spec.Tubes && SameSides(l) &&
+        public bool Matches(Layout l) => source?.Spec.Station==l.Spec.Station && tubes==l.Spec.Tubes && SameSides(l) &&
             (!tubes || (upper==l.UpperWall && lower==l.LowerWall && upperWidth==l.Ports[0].Diameter &&
             lowerWidth==l.Ports[1].Diameter && section==l.Spec.Section && tubeRate==l.Spec.TubeRate && radius==l.Radius && height==l.HalfHeight)) && top.Equals(l.Top) && bottom.Equals(l.Bottom) &&
             edge == l.Spec.EdgeMm && corner == l.Spec.CornerMm &&

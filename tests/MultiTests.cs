@@ -259,8 +259,66 @@ internal static class MultiTests
         Console.WriteLine("PASS: manual growth, strict wall edits, shrink, spare room, axial and Set all");
     }
 
+    private static void StationCases()
+    {
+        var p=StationPlan.Default;
+        Check(p.Length==20875 && p.ExternalCount==0);
+        p.Dock=7;
+        Check(p.ExternalCount==48 && Math.Abs(p.Length-19743.4672)<1e-6);
+        for(int role=0;role<4;role++)
+        {
+            var l=p.Part(role).Restore(Spec.CurrentSchema);
+            Check(l.Spec.Restore(Spec.CurrentSchema).Spec.Equals(l.Spec));
+            var body=new BodyMeshes(l);
+            Check(body.Skin.vertices.Length>0);
+            if(l.Curved)
+            {
+                Check(body.Hull.triangles.Length<=720);
+                var a=l.Ports[2];
+                double t=p.HalfAngle;
+                Check(Math.Abs((a.Reach+p.Setback/1000)*a.X-25*Math.Sin(t))<1e-5);
+                Check(Math.Abs((a.Reach+p.Setback/1000)*a.Z+a.OffsetZ-25*(1-Math.Cos(t)))<1e-5);
+                Check(l.Ports[4].Enabled==(role==0));
+            }
+            if(role==1) Check(Math.Abs(l.Ports[2].Reach*2000-p.Length)<.002);
+            if(role==2) Check(l.SpanMm==3750);
+            body.Dispose();
+        }
+        p.Port=1875;
+        try { p.Check(); throw new Exception("Unsupported dock"); } catch(ArgumentException) {}
+        p.Dock=StationPlan.Seam;
+        p.Check();
+        p.Segments=p.Spokes=7;
+        p.Pieces=2;
+        Check(p.Length==10437.5);
+        var odd=new Layout(p.Part(0));
+        Check(odd.Ports[2].X>0 && odd.Ports[3].X<0);
+        p.Spokes=3;
+        try { p.Check(); throw new Exception("Bad symmetry"); } catch(ArgumentException) {}
+        foreach(int size in new[]{625,1250,2500})
+        for(int mask=0;mask<8;mask++)
+        {
+            p=StationPlan.Default;
+            p.Port=p.Rim=size;
+            p.Dock=mask;
+            p.Core=p.MinimumCore();
+            p.Overall=Math.Max(p.Overall,p.Core+200);
+            p.Pieces=3;
+            p.Extra=233;
+            double stacks=2*((mask&1)+((mask>>1)&1))*StationPlan.Stack(size);
+            Check(Math.Abs(p.Length*3+stacks+233-p.Gap)<1e-6);
+            for(int r=0;r<=3;r++)
+            {
+                var part=p.Part(r).Restore(Spec.CurrentSchema);
+                Check(part.Spec.Restore(Spec.CurrentSchema).Spec.Equals(part.Spec));
+            }
+        }
+        Console.WriteLine("Station geometry, round trips and 24 stock spacing cases passed");
+    }
+
     public static void Main()
     {
+        StationCases();
         NodeRemovalTests.Run();
         BodyTests.Run();
         CheckFit();
