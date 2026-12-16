@@ -17,7 +17,7 @@ The order reflects technical dependencies. Milestones have no committed release 
 
 ## Planned modules
 
-The [v13 truss and adapter studies](docs/design/trusses-and-adapters-v13.md) inform milestone 3. Validate adapter length budgets, crossing joints and attachment clearance before integrating spoke geometry. The trial dimensions leave the milestone acceptance checks unchanged.
+The [v13 truss and adapter studies](docs/design/trusses-and-adapters-v13.md) inform milestone 3. Follow the [axial node decision](docs/design/inner-frame-nodes.md) for plain ends, three adapter lengths and internal mounts. Check inward placement at mixed ends and occupied directions on double nodes. Validate adapter length budgets, crossing joints and attachment clearance before integrating spoke geometry. The trial dimensions leave the milestone acceptance checks unchanged.
 
 Both [module designs](docs/design/README.md#planned-modules) build on the structural baseline. Their release order is open.
 

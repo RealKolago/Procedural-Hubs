@@ -36,7 +36,7 @@ PH-02 v0.8.3 adds [independent tube arms](docs/multi.md#independent-tube-arms-08
 
 ## Explore the designs
 
-The [PH+S v13 truss and adapter studies](docs/design/trusses-and-adapters-v13.md) describe spoke sizing, mounting bays and end connections for the planned structural work.
+The [PH+S v13 truss and adapter studies](docs/design/trusses-and-adapters-v13.md) describe spoke sizing, mounting bays and end connections for the planned structural work. The [axial node study](docs/design/inner-frame-nodes.md) updates plain ends and shows Spider and Panel inserts inside the truss.
 
 Download [viewer.html](docs/design/viewer.html) using GitHub’s **Download raw file** button and open it locally in a browser. It works offline. Drag the model, switch construction styles or use **Top** to inspect the port angles.
 

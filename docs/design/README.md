@@ -60,7 +60,9 @@ The viewer generates a mesh in memory from the layout angles and an implicit sur
 
 See [Trusses, spokes and adapters · v13](trusses-and-adapters-v13.md) for rail and frame diameters, open bays, corner connections, circular rings and the trial length presets.
 
-The [truss settings specification](truss-settings.md) and [example configuration](TrussSettings.cfg) define the defaults for future truss parts.
+[Axial nodes on truss frames](inner-frame-nodes.md) records the accepted Spider and Panel inserts, inward Open Frame mounts and Expert directions. [Download the interactive study](PH-S-Truss-Inner-Frame-Nodes-v2-EN.html) to compare both faces and the ring section.
+
+The [truss settings specification](truss-settings.md) and [example configuration](TrussSettings.cfg) record the v13 trial defaults. The axial node decision supersedes the older plain-end and length rules.
 
 These designs extend the [roadmap](../../ROADMAP.md#planned-modules). The twelve viewer layouts stay unchanged.
 

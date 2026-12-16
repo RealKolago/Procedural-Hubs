@@ -2,6 +2,8 @@
 
 [Reference configuration](TrussSettings.cfg) · [Truss and adapter geometry](trusses-and-adapters-v13.md) · [Standalone architecture](../architecture/ADR-0001-standalone-architecture.md)
 
+**Scope.** This schema preserves the v13 experiment. For new designs follow [Axial nodes on truss frames](inner-frame-nodes.md). Use rectangular plain ends and only Short, Medium and Long adapter lengths. The historical Expert bounds do not enable a length slider. Expert node direction is an independent choice.
+
 **Design decision.** Use a versioned set of defaults for new PH+S trusses. The example records the v13 trial values. The current build neither packages nor reads it. Installing the example alone has no effect.
 
 The planned installation path is `GameData/ProceduralHubs/Settings/TrussSettings.cfg`. Keep one `PH_TRUSS_SETTINGS` root. Its `schemaVersion` is independent of the study revision and the PH-02 craft schema.
@@ -17,7 +19,7 @@ The planned installation path is `GameData/ProceduralHubs/Settings/TrussSettings
 
 `defaultLength = Medium` selects the 40% preset independently of the structural class. Keep class identities Light/N, Medium/V and Heavy/X stable. Pattern describes straight bays. Adapter diagonals follow the local rail diameters at their endpoints.
 
-### Values derived by the generator
+### Values derived by the generator for v13
 
 - Use the longitudinal diameter for both end frames of an adapter-free truss and for each polygonal end's round tubing. Only circular rings use the rectangular section. Derive the effective 65% axial factor from 130% × 50%.
 - Take the diameter at each end of a tapered strut from that end's rail. Equal diameters give a cylinder. Keep corner incidence, direct struts, mirror axes and profile rotation in the [lattice rules](trusses-and-adapters-v13.md#open-lattice).
@@ -45,7 +47,7 @@ A class name or settings version alone cannot reproduce a build after a config e
 
 Keep corner rounding, Bionic variation and custom length selections with the player. Possible later defaults for class, style, frame, rounding, variation and adapter type remain outside schema 1.
 
-## Acceptance checks for the future loader
+## Acceptance checks for the v13 reference
 
 - Load the example under English and German locales. Confirm all nine member dimensions against the [class table](trusses-and-adapters-v13.md#member-diameters), including the exact Light diagonal. Check the circular ring example and an unchanged polygonal frame.
 - Test missing settings, duplicate classes, reversed length ordering, invalid numbers and an unknown schema. Each case must select the complete fallback without partially applying the candidate.

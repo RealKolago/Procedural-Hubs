@@ -2,6 +2,8 @@
 
 [Design studies](README.md) · [Structural milestone](../../ROADMAP.md) · [Station plans](../multi.md#station-editor-090)
 
+**Current decision.** [Axial nodes on truss frames](inner-frame-nodes.md) supersedes the plain-end tube rule, the Spider adapter and continuous Expert lengths below. The v13 values remain here for reproducing the studies.
+
 **Design snapshot · 16 December 2026.** These studies describe how a straight station member meets another truss or a circular fitting. The station editor can supply a spoke length. The geometry below remains a design target for KSP.
 
 | Source study | Use it for |
@@ -32,7 +34,7 @@ Multiply the local outside diameter by each percentage. N, V and X describe the 
 | Medium · V | 6.5% | 4.0625% | 3.25% | 162.5 / 101.5625 / 81.25 |
 | Heavy · X | 8% | 5.6% | 4.8% | 200 / 140 / 120 |
 
-On a truss **without adapters**, both the first and last transverse frames use the rail diameter. Interior frames stay thinner. At an adapter, use the end sections below. A–K applies its plain-end test to the whole truss. Detail the shared frame of a mixed-end assembly once when integrating the two studies.
+In v13, on a truss **without adapters**, both the first and last transverse frames use the rail diameter. Interior frames stay thinner. At an adapter, use the end sections below. A–K applies its plain-end test to the whole truss. Detail the shared frame of a mixed-end assembly once when integrating the two studies.
 
 ### Profile and openings
 
@@ -67,7 +69,7 @@ The study uses **0.625, 1.25, 1.875, 2.5, 3.75 and 5 m**. Select the same size o
 | Polygon to circle, including equal diameters | Lattice or closed transition ending in a circular ring |
 | Different polygon counts | Outside the two studies |
 
-**End sections.** Polygonal frames use round tubing of local rail diameter d. Only the circular, washer-shaped ring has a rectangular section. Its radial depth is 1.30d and its short axial side is 0.65d, parallel to the truss axis. Use the equivalent rail diameter at the circular end. A 2.5 m Medium ring therefore measures 211.25 mm radially by 105.625 mm axially.
+**V13 end sections.** Polygonal frames use round tubing of local rail diameter d. Only the circular, washer-shaped ring has a rectangular section. Its radial depth is 1.30d and its short axial side is 0.65d, parallel to the truss axis. Use the equivalent rail diameter at the circular end. A 2.5 m Medium ring therefore measures 211.25 mm radially by 105.625 mm axially.
 
 ### Open lattice
 
@@ -90,6 +92,8 @@ Each strut changes diameter linearly along its own length from the local rail di
 Keep the profiles aligned. Blend corresponding points on the two outlines with weight `3t² − 2t³` at normalized axial position t from 0 to 1. The transverse change has zero slope at both rims. Omit internal adapter struts and retain the adjoining truss pattern. The shell encloses the sides and leaves the end opening available.
 
 ## Trial lengths and bay count
+
+The current design offers only the three presets. The Expert range in this snapshot describes the earlier length experiment.
 
 Measure each adapter between its frame centre planes. Let M be the larger outside diameter of that pair. Medium is the study default. The length setting is independent of the structural class.
 
