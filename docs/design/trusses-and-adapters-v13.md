@@ -11,6 +11,8 @@
 
 Both filenames refer to independent design revisions. This page records the decisions without requiring the original HTML files. Where A–K still shows a radial spider or a fixed 15% allowance, use the dedicated adapter study for new designs. Keep the older rule only when reproducing A–K.
 
+See [Truss settings](truss-settings.md) for configurable proportions, derived dimensions and save behavior. The [schema 1 example](TrussSettings.cfg) records the values below.
+
 ## Straight trusses and spokes
 
 Choose the outside diameter D, the cross section, the construction style and the structural class separately. Each corner carries a longitudinal rail. Classic uses straight members. Bionic varies the rib paths and branching with a seed and variation control. Both use the same nominal envelope.
