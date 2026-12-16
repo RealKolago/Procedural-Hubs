@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PH+S · Inner frame nodes 01</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PH+S · Inner frame nodes 02</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#08121c;color:#edf6fb;font:15px/1.45 'Segoe UI',sans-serif}main{max-width:1390px;padding:24px 3%;margin:auto}header,.row,.bar,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{color:#73ddcd;letter-spacing:2px;font-size:12px;font-weight:650;border-bottom:1px solid #2a4357;padding-bottom:12px}h1{font-size:clamp(28px,3vw,40px);margin:14px 0 0;letter-spacing:-1px}h2{font-size:19px;margin:0}p{margin:3px 0 12px;color:#b1c7d7}nav,.bar{justify-content:flex-start}nav{margin:16px 0}article,aside{border-radius:11px;padding:16px 19px;background:#102231;border:1px solid #294357}button,select{background:#162e40;color:#e3eff7;border:1px solid #3b586e;border-radius:6px;padding:7px 11px;font:inherit;cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#65ddcd;color:#84f7df;background:#113f41}button:disabled,select:disabled{opacity:.42;cursor:default}b,output{color:#71e1cf}small,label,footer{color:#b0c7d8;font-size:14px}label{display:flex;align-items:center;gap:7px}.tag{color:#ffb868}svg{display:block;width:100%;font-family:inherit}#overview{overflow:auto}#overview svg{min-width:730px}#overview g[role]{cursor:pointer}#overview g[role]:hover rect:first-child,#overview g[role]:focus rect:first-child{stroke:#65ddcd}#fields{border-top:1px solid #2f4a5e;padding-top:12px;gap:14px}#fields .bar{gap:6px}.cards{display:grid;grid-template-columns:1.04fr 1fr;gap:14px;margin:14px 0}.cards article{padding-bottom:10px}.cards svg{margin:6px 0}#note{margin:10px 0 0}.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.strip button{text-align:left;padding:13px;font-size:15px}.strip small{display:block;margin-top:3px}.strip strong{display:block}footer{margin-top:16px;padding-top:13px;border-top:1px solid #31495c}#fit{margin-bottom:5px}#cuttext{min-height:44px}#cases{margin-top:20px}summary{cursor:pointer;color:#9beadd}details p{margin-top:10px}#summary{font-variant-numeric:tabular-nums}@media(max-width:850px){.cards,.strip{grid-template-columns:1fr}main{padding:14px}article{padding:12px}button,select{font-size:14px}}@media print{body{print-color-adjust:exact}article,.cards{break-inside:avoid}nav{display:none}}
 </style>
-<main><header><span>PH+S　 /　 PROCEDURAL HUBS AND STATIONS</span><span>TRUSS　 /　 NODE STUDY 01</span></header>
+<main><header><span>PH+S　 /　 PROCEDURAL HUBS AND STATIONS</span><span>TRUSS　 /　 NODE STUDY 02</span></header>
 <h1>Axial nodes inside the truss</h1><p>The perimeter stays in place. Choose a Spider or a Panel to support an axial attachment at a frame station.</p>
 <nav><button data-p="0">01　Plain ends</button><button data-p="1">02　Two adapters</button><button data-p="2">03　Mixed ends</button><button data-p="3">04　Expert · double node</button><button id="reset">Reset</button></nav>
 <article><div class="row"><h2>Longitudinal section · schematic</h2><div class="bar"><label>Mode <select id="mode"><option>Open Frame</option><option>Expert</option></select></label><label>Aft <select id="aft"><option>Plain</option><option>Short · 20%</option><option>Medium · 40%</option><option>Long · 60%</option></select></label><label>Forward <select id="fore"><option>Plain</option><option>Short · 20%</option><option>Medium · 40%</option><option>Long · 60%</option></select></label></div></div>
@@ -16,10 +16,10 @@
 <aside><div class="row"><b id="summary"></b><span>2.5 m truss　 /　 Medium · V　 /　 4 × 1.25 m bays</span></div>
 <details open><summary>Study assumptions and dimensions</summary>
 <p>Forward points right. The two standard nodes face the usable bay volume. At an adapted end the insert stays at the inboard adapter frame. The outer adapter fitting is independent. Only short, medium and long transitions are shown. The two adapter outlines represent 1.25 m circular outlets.</p>
-<p>The Spider uses radial spokes and a through ring. A solid Panel carries a half-depth ring on each active face. The two halves of a double node add up to one full ring depth, excluding panel thickness. A ring on the back of a Spider does not create an extra node.</p>
+<p>The Spider uses Shared V Tips. Each pair of adjacent corners meets at the angular midpoint of its edge on the ring. Each corner connects to both neighbouring tips. A solid Panel carries a half-depth ring on each active face. The two halves of a double node add up to one full ring depth, excluding panel thickness. A ring on the back of a Spider does not create an extra node.</p>
 <p id="dims"></p><p>Expert settings are independent at each station. Switching back to Open Frame restores its two inward nodes. The first switch to Expert copies the standard layout. Preset buttons start a new layout. Ring size and truss profile are shared study controls.</p>
 <p>Only perimeter clearance is calculated. External stack nodes, side bracing, local joints, attachment offsets, payload interference and strength are outside this study.</p></details></aside>
-<footer>PH+S · Internal fittings only · No Spider end adapter <span>Geometry review　 /　 EN 01</span></footer></main>
+<footer>PH+S · Internal fittings only · No Spider end adapter <span>Geometry review　 /　 EN 02</span></footer></main>
 <script>
 const $=id=>document.getElementById(id),pi=Math.PI,ink='#e7f2fc',mut='#a5bfd3',teal='#67ead0',gold='#ffb462',silver='#bdcfde',blue='#527fa6',bg='#102231',line='#385268',warn='#ff9986';
 const fmt=x=>Number(x.toFixed(5)).toString(),txt=(x,y,s,c=ink,z=15,a='middle')=>'<text x="'+x+'" y="'+y+'" font-size="'+z+'" text-anchor="'+a+'" fill="'+c+'">'+s+'</text>',rect=(x,y,w,h,c,stroke='none',r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+stroke+'"/>',ln=(x,y,X,Y,c,w=1,dash='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>',circ=(x,y,r,c,s='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+w+'"/>',poly=(pts,c)=>'<polygon points="'+pts.join(' ')+'" fill="'+c+'"/>',svg=(w,h,s)=>'<svg viewBox="0 0 '+w+' '+h+'">'+s+'</svg>';
@@ -75,8 +75,13 @@ function faces(g,k,d){
  let x=143+284*j,active=k&&d&(j+1),ring=k===1||active;
  s+=txt(x,21,j?'Forward face':'Aft face',ink,16)+'<g transform="translate('+x+' 141) scale('+(j?-1:1)+' 1)">';
  if(k===2)s+=poly(corners,blue);
- if(k===1)ang.forEach((a,i)=>{let b=pt(a,end?radius-.65*g.d*scale/Math.cos(Math.max(span[i],span[(i+n-1)%n])):radius),p=pt(a,r-W/2);
- s+=ln(...b,...p,'#91b5cd',6)});
+ if(k===1){
+ let anchors=end?corners.map((p,i)=>off(p,ang[i]+span[i]-pi/n,.65*g.d*scale/Math.cos(pi/n))):corners;
+ ang.forEach((a,i)=>{
+ let tip=pt(a+span[i],r-W/2);
+ s+='<g data-tip="'+i+'">'+ln(...anchors[i],...tip,'#91b5cd',4)+ln(...anchors[(i+1)%n],...tip,'#91b5cd',4)+'</g>'
+ })
+ }
  if(ring)s+=circ(0,0,r-W/2,'none',gold,W);
  if(end)s+='<path d="M'+corners.join('L')+'ZM'+inside.join('L')+'Z" fill-rule="evenodd" fill="'+silver+'"/>';
  else corners.forEach((p,i)=>{s+=ln(...p,...corners[(i+1)%n],silver,tube*scale)+circ(...p,tube*scale/2,silver)});
@@ -107,7 +112,7 @@ function section(g,k,d){
  s+=ln(m,15,m,249,'#7bd5ff',1.5,'5 4')+txt(m,272,['Open centre','Through ring','Solid panel'][k],mut);
  $('cut').innerHTML=svg(570,285,s);
  $('depth').textContent=k?fmt((A+F)*t/2)+' mm · '+((A+F)*50)+'%':'No ring';
- $('cuttext').textContent=!k?'The frame remains in place. No attachment is available here.':k===1?'The ring passes through the Spider. Its full depth is visible even with only one active node.':d===3?'Two active faces. Each carries half the ring depth. The panel remains solid between them.':'Only the '+(d===1?'aft':'forward')+' face carries a half-depth ring. The opposite face stays flat.'
+ $('cuttext').textContent=!k?'The frame remains in place. No attachment is available here.':k===1?'Shared V Tips · '+g.n+' tips and '+(2*g.n)+' struts. The through ring retains its full depth with one or two active nodes.':d===3?'Two active faces. Each carries half the ring depth. The panel remains solid between them.':'Only the '+(d===1?'aft':'forward')+' face carries a half-depth ring. The opposite face stays flat.'
 }
 function draw(){
  let a=nodes(),{k,d}=a[focus],g=cfg(),count=a.reduce((s,v)=>s+(v.k?(v.d===3?2:1):0),0);
@@ -120,7 +125,7 @@ function draw(){
  $('summary').textContent=a.filter(v=>v.k).length+' inserts · '+count+' active internal nodes · '+fmt(5+.5*(ad(0)+ad(4)))+' m between outer frame planes';
  $('dims').textContent='Medium rails Ø 162.5 mm. Plain end section 211.25 × 105.625 mm. Inner adapter frame Ø 162.5 mm. Intermediate frames Ø 101.5625 mm. Ring OD '+g.B+' mm, width '+fmt(g.w)+' mm, full depth '+fmt(g.t)+' mm. The panel thickness and spoke widths are schematic.';
  overview();faces(g,k,d);section(g,k,d);
- $('compare').innerHTML=[[1,d,'Spider · through'],[2,d===3?(focus===4?1:2):d,'Panel · one face'],[2,3,'Panel · both faces']].map(([kind,dir,name],i)=>{
+ $('compare').innerHTML=[[1,d,'Spider · Shared V Tips'],[2,d===3?(focus===4?1:2):d,'Panel · one face'],[2,3,'Panel · both faces']].map(([kind,dir,name],i)=>{
  let centre=144,v=kind===2?5:0,l=kind===1||dir&1?49:0,r=kind===1||dir&2?49:0,art=rect(centre-v,4,v*2,76,blue);
  for(let y of [15,59])art+=rect(centre-v-l,y,l,10,gold)+rect(centre+v,y,r,10,gold);
  if(dir&1)art+=arrow(centre-54,42,-1,62);if(dir&2)art+=arrow(centre+54,42,1,62);

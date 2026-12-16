@@ -2,7 +2,7 @@
 
 **Accepted design · 16 December 2026.** This decision updates the [v13 truss studies](trusses-and-adapters-v13.md) for plain ends, adapter choices and internal axial attachments. Implementation and KSP testing remain planned.
 
-Download [PH-S-Truss-Inner-Frame-Nodes-v1-EN.html](PH-S-Truss-Inner-Frame-Nodes-v1-EN.html) and open it offline. Select a frame in the longitudinal section to compare its two faces and the enlarged ring section. Forward points right. The arrows identify active internal attachments. External stack connections are outside this diagram.
+Download [PH-S-Truss-Inner-Frame-Nodes-v2-EN.html](PH-S-Truss-Inner-Frame-Nodes-v2-EN.html) and open it offline. Select a frame in the longitudinal section to compare its two faces and the enlarged ring section. Forward points right. The arrows identify active internal attachments. External stack connections are outside this diagram.
 
 ## Where the nodes sit
 
@@ -24,13 +24,27 @@ Preserve the complete perimeter, its longitudinal rails and the side openings. C
 | Insert | Centre | Ring visible from | Active directions | Total ring depth |
 | --- | --- | --- | --- | --- |
 | Bare | Open | Neither face | None | 0 |
-| Spider | Radial spokes and open ring | Both faces | Forward, aft or both | 100% |
+| Spider | Shared V Tips and open ring | Both faces | Forward, aft or both | 100% |
 | Panel, single | Solid plate | Active face only | Forward or aft | 50% |
 | Panel, double | Solid plate | Both faces | Forward and aft | 50% per face, 100% total |
 
 - **Open Frame** lets the builder switch either end independently between Spider and Panel. The directions stay inward. Intermediate frames start bare. The study shows one of each insert for comparison.
 - **Expert** lets the builder select any eligible station, including an intermediate frame, and choose Bare, Spider or Panel. A fitted station permits forward, aft or both. A double node comprises two separately attachable directions at one station. Seeing a Spider ring from both sides does not activate a second node.
 - The study covers square, hexagonal and octagonal profiles. Retain the v13 triangle restriction and the existing Saddle floor mount.
+
+### Spider geometry · Shared V Tips
+
+Use this pattern at every Spider station. For each perimeter edge, place one tip on the ring centreline at the angular midpoint between the two adjacent corners. Follow the actual angle of each edge, including the wrap from the last corner to the first. Keep the 2.25:1 alternating sides on hexagons and octagons.
+
+Connect both corners of that edge to its tip. Each corner serves the two neighbouring tips. Omit direct radial struts, secondary braces and solid webs. The tapered or straight adapter lattice remains independent of this transverse insert.
+
+| Profile | Shared tips | Spider struts |
+| --- | ---: | ---: |
+| Square | 4 | 8 |
+| Hexagon | 6 | 12 |
+| Octagon | 8 | 16 |
+
+Changing the direction or enabling both nodes leaves this single set of struts in place. In the study, compare the two faces to check that each tip receives exactly two struts and the bore stays open.
 
 ## Dimensions
 
