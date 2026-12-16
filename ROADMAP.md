@@ -17,6 +17,8 @@ The order reflects technical dependencies. Milestones have no committed release 
 
 ## Planned modules
 
+The [v13 truss and adapter studies](docs/design/trusses-and-adapters-v13.md) inform milestone 3. Validate adapter length budgets, crossing joints and attachment clearance before integrating spoke geometry. The trial dimensions leave the milestone acceptance checks unchanged.
+
 Both [module designs](docs/design/README.md#planned-modules) build on the structural baseline. Their release order is open.
 
 | Module | What players build | Acceptance checks |

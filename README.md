@@ -36,6 +36,8 @@ PH-02 v0.8.3 adds [independent tube arms](docs/multi.md#independent-tube-arms-08
 
 ## Explore the designs
 
+The [PH+S v13 truss and adapter studies](docs/design/trusses-and-adapters-v13.md) describe spoke sizing, mounting bays and end connections for the planned structural work.
+
 Download [viewer.html](docs/design/viewer.html) using GitHub’s **Download raw file** button and open it locally in a browser. It works offline. Drag the model, switch construction styles or use **Top** to inspect the port angles.
 
 - **02 · EVA spacer** fits between two station modules and adds one side exit. The yellow rails wrap around the neck behind the rim.
