@@ -60,6 +60,8 @@ The viewer generates a mesh in memory from the layout angles and an implicit sur
 
 See [Trusses, spokes and adapters · v13](trusses-and-adapters-v13.md) for rail and frame diameters, open bays, corner connections, circular rings and the trial length presets.
 
+The [truss settings specification](truss-settings.md) and [example configuration](TrussSettings.cfg) define the defaults for future truss parts.
+
 These designs extend the [roadmap](../../ROADMAP.md#planned-modules). The twelve viewer layouts stay unchanged.
 
 ### Curved Junction
