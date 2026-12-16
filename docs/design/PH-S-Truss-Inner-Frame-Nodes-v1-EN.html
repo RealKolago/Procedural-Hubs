@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PH+S · Inner frame nodes 01</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08121c;color:#edf6fb;font:15px/1.45 'Segoe UI',sans-serif}main{max-width:1390px;padding:24px 3%;margin:auto}header,.row,.bar,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{color:#73ddcd;letter-spacing:2px;font-size:12px;font-weight:650;border-bottom:1px solid #2a4357;padding-bottom:12px}h1{font-size:clamp(28px,3vw,40px);margin:14px 0 0;letter-spacing:-1px}h2{font-size:19px;margin:0}p{margin:3px 0 12px;color:#b1c7d7}nav,.bar{justify-content:flex-start}nav{margin:16px 0}article,aside{border-radius:11px;padding:16px 19px;background:#102231;border:1px solid #294357}button,select{background:#162e40;color:#e3eff7;border:1px solid #3b586e;border-radius:6px;padding:7px 11px;font:inherit;cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#65ddcd;color:#84f7df;background:#113f41}button:disabled,select:disabled{opacity:.42;cursor:default}b,output{color:#71e1cf}small,label,footer{color:#b0c7d8;font-size:14px}label{display:flex;align-items:center;gap:7px}.tag{color:#ffb868}svg{display:block;width:100%;font-family:inherit}#overview{overflow:auto}#overview svg{min-width:730px}#overview g[role]{cursor:pointer}#overview g[role]:hover rect:first-child,#overview g[role]:focus rect:first-child{stroke:#65ddcd}#fields{border-top:1px solid #2f4a5e;padding-top:12px;gap:14px}#fields .bar{gap:6px}.cards{display:grid;grid-template-columns:1.04fr 1fr;gap:14px;margin:14px 0}.cards article{padding-bottom:10px}.cards svg{margin:6px 0}#note{margin:10px 0 0}.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.strip button{text-align:left;padding:13px;font-size:15px}.strip small{display:block;margin-top:3px}.strip strong{display:block}footer{margin-top:16px;padding-top:13px;border-top:1px solid #31495c}#fit{margin-bottom:5px}#cuttext{min-height:44px}#cases{margin-top:20px}summary{cursor:pointer;color:#9beadd}details p{margin-top:10px}#summary{font-variant-numeric:tabular-nums}@media(max-width:850px){.cards,.strip{grid-template-columns:1fr}main{padding:14px}article{padding:12px}button,select{font-size:14px}}@media print{body{print-color-adjust:exact}article,.cards{break-inside:avoid}nav{display:none}}
+</style>
+<main><header><span>PH+S　 /　 PROCEDURAL HUBS AND STATIONS</span><span>TRUSS　 /　 NODE STUDY 01</span></header>
+<h1>Axial nodes inside the truss</h1><p>The perimeter stays in place. Choose a Spider or a Panel to support an axial attachment at a frame station.</p>
+<nav><button data-p="0">01　Plain ends</button><button data-p="1">02　Two adapters</button><button data-p="2">03　Mixed ends</button><button data-p="3">04　Expert · double node</button><button id="reset">Reset</button></nav>
+<article><div class="row"><h2>Longitudinal section · schematic</h2><div class="bar"><label>Mode <select id="mode"><option>Open Frame</option><option>Expert</option></select></label><label>Aft <select id="aft"><option>Plain</option><option>Short · 20%</option><option>Medium · 40%</option><option>Long · 60%</option></select></label><label>Forward <select id="fore"><option>Plain</option><option>Short · 20%</option><option>Medium · 40%</option><option>Long · 60%</option></select></label></div></div>
+<div id="overview"></div>
+<div class="row" id="fields"><div class="bar"><label>Station <select id="station"></select></label><span id="host" class="tag"></span></div><div class="bar" id="inserts"><button data-k="0">Bare</button><button data-k="1">Spider</button><button data-k="2">Panel</button></div><div class="bar" id="dirs"><button data-d="1">← Aft</button><button data-d="2">Forward →</button><button data-d="3">← Both →</button></div></div>
+<p id="note"></p></article>
+<div class="cards"><article><div class="row"><h2 id="faces">Frame faces</h2><div class="bar"><label>Profile <select id="shape"><option>Square</option><option selected>Hexagon</option><option>Octagon</option></select></label><label>Ring Ø <select id="size"><option>0.625 m</option><option selected>1.25 m</option></select></label></div></div><div id="front"></div><p id="fit"></p><small>Silver = retained frame　·　Blue = solid panel　·　Gold = node ring</small></article>
+<article><div class="row"><h2>Ring section</h2><b id="depth"></b></div><div id="cut"></div><p id="cuttext"></p><small>Axial depth is enlarged. Dashed blue line = station plane. Green arrows mark active attachment directions.</small></article></div>
+<h2 id="cases">Compare at the selected station</h2>
+<div class="strip" id="compare"></div>
+<aside><div class="row"><b id="summary"></b><span>2.5 m truss　 /　 Medium · V　 /　 4 × 1.25 m bays</span></div>
+<details open><summary>Study assumptions and dimensions</summary>
+<p>Forward points right. The two standard nodes face the usable bay volume. At an adapted end the insert stays at the inboard adapter frame. The outer adapter fitting is independent. Only short, medium and long transitions are shown. The two adapter outlines represent 1.25 m circular outlets.</p>
+<p>The Spider uses radial spokes and a through ring. A solid Panel carries a half-depth ring on each active face. The two halves of a double node add up to one full ring depth, excluding panel thickness. A ring on the back of a Spider does not create an extra node.</p>
+<p id="dims"></p><p>Expert settings are independent at each station. Switching back to Open Frame restores its two inward nodes. The first switch to Expert copies the standard layout. Preset buttons start a new layout. Ring size and truss profile are shared study controls.</p>
+<p>Only perimeter clearance is calculated. External stack nodes, side bracing, local joints, attachment offsets, payload interference and strength are outside this study.</p></details></aside>
+<footer>PH+S · Internal fittings only · No Spider end adapter <span>Geometry review　 /　 EN 01</span></footer></main>
+<script>
+const $=id=>document.getElementById(id),pi=Math.PI,ink='#e7f2fc',mut='#a5bfd3',teal='#67ead0',gold='#ffb462',silver='#bdcfde',blue='#527fa6',bg='#102231',line='#385268',warn='#ff9986';
+const fmt=x=>Number(x.toFixed(5)).toString(),txt=(x,y,s,c=ink,z=15,a='middle')=>'<text x="'+x+'" y="'+y+'" font-size="'+z+'" text-anchor="'+a+'" fill="'+c+'">'+s+'</text>',rect=(x,y,w,h,c,stroke='none',r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'" stroke="'+stroke+'"/>',ln=(x,y,X,Y,c,w=1,dash='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+dash+'"/>',circ=(x,y,r,c,s='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+w+'"/>',poly=(pts,c)=>'<polygon points="'+pts.join(' ')+'" fill="'+c+'"/>',svg=(w,h,s)=>'<svg viewBox="0 0 '+w+' '+h+'">'+s+'</svg>';
+function arrow(x,y,k,L=55){return ln(x,y,x+k*(L-10),y,teal,3)+poly([[x+k*L,y],[x+k*(L-12),y-6],[x+k*(L-12),y+6]],teal)+circ(x,y,4,teal)}
+let focus=0,mode=0,preset=0,standard,expert;
+const kinds=['Bare','Spider','Panel'],dirs=['','Aft','Forward','Both'],ids=['A','B','C','D','E'],isEnd=i=>i===0||i===4,ad=i=>i===0?$('aft').selectedIndex:i===4?$('fore').selectedIndex:0,station=i=>!isEnd(i)?'Inner frame':ad(i)?'Inner adapter frame':'End frame',nodes=()=>mode?expert:standard;
+function choose(p){
+ preset=p;mode=p===3?1:0;focus=p===3?2:p===2?4:0;
+ $('aft').selectedIndex=[0,2,1,2][p];$('fore').selectedIndex=[0,2,0,2][p];
+ standard=ids.map((_,i)=>({k:i===0?1:i===4?2:0,d:i===4?1:2}));expert=null;
+ if(mode){expert=standard.map(v=>({...v}));expert[2]={k:2,d:3}}
+ draw()
+}
+function cfg(){
+ let n=[4,6,8][$('shape').selectedIndex],B=[625,1250][$('size').selectedIndex],d=162.5,z=B*.065,w=1.3*z,t=.65*z,a=2*pi/n,b=Math.atan2(Math.sin(a),2.25+Math.cos(a)),h=a-b,
+ ang=Array.from({length:n},(_,i)=>n===4?(2*i+1)*pi/4: -pi+a+b+2*a*Math.floor(i/2)+(i%2?2*h:0)-pi/2),
+ span=ang.map((v,i)=>((ang[(i+1)%n]-v+2*pi)%(2*pi))/2),A=Math.min(...span.map(q=>Math.cos(q))),end=isEnd(focus)&&!ad(focus),tube=isEnd(focus)?d:101.5625,
+ gap=(end?1250*A-1.3*d:(1250-d/2)*A-tube/2)-B/2;
+ return {n,B,d,w,t,ang,span,A,end,tube,gap}
+}
+function overview(){
+ let g=cfg(),s='',x=i=>240+175*i,mid=144,r=g.B/2500*80;
+ s+=txt(15,24,'← AFT',mut,15,'start')+txt(1165,24,'FORWARD →',mut,15,'end')+txt(590,24,'5.00 m straight section  /  select a frame below',mut);
+ for(let i of [0,4]){
+ let u=x(i),k=i?1:-1,l=ad(i)*.5,v=u+k*l*140;
+ if(l){
+ for(let f of [-1,1])s+=ln(u,mid+f*80,v,mid+f*40,silver,8)+ln(u,mid+f*80,v,mid-f*40,line,3)+rect(v-4,mid+f*37-4,8,8,gold);
+ s+=txt(u+k*Math.max(60,Math.abs(u-v)/2),45,fmt(l)+' m',gold,14)+txt(u+k*Math.max(83,Math.abs(u-v)/2),259,['','Short','Medium','Long'][ad(i)],mut,14)
+ }}
+ for(let f of [-1,1])s+=rect(x(0),mid+80*f-6,700,12,silver);
+ s+=ln(15,mid,1165,mid,line,1.5,'7 6');
+ nodes().forEach(({k,d},i)=>{
+ let u=x(i),sel=focus===i,ok=mode||isEnd(i),end=isEnd(i)&&!ad(i),w=end?9:isEnd(i)?12:8;
+ s+='<g '+(ok?'role="button" tabindex="0" aria-label="Select frame '+ids[i]+'" data-i="'+i+'"':'')+'>';
+ s+=rect(u-34,34,68,227,sel?'#16474555':'transparent',sel?teal:'none',8)+txt(u,53,ids[i],sel?teal:mut,17);
+ for(let f of [-1,1])s+=rect(u-w/2,mid+f*80-(end?9:w/2),w,end?18:w,silver,'none',end?0:w/2);
+ if(k===2)s+=rect(u-3,mid-78,6,156,blue);
+ if(k===1)for(let f of [-1,1])s+=ln(u,mid+f*78,u,mid+f*r,silver,5);
+ if(k)for(let f of [-1,1]){
+ let a=k===1||d&1?9:0,b=k===1||d&2?9:0;
+ s+=rect(u-a,mid+f*(r-3)-3,a+b,6,gold)
+ }
+ if(k&&d&1)s+=arrow(u-10,mid,-1,65);
+ if(k&&d&2)s+=arrow(u+10,mid,1,65);
+ s+=txt(u,249,kinds[k],sel?teal:ink,15)+txt(u,284,station(i),mut,14)+'</g>'
+ });
+ $('overview').innerHTML=svg(1180,300,s)
+}
+function faces(g,k,d){
+ let {ang,span,n,end,tube,B,w}=g,scale=214/2500,r=B*scale/2,W=w*scale,pt=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r],off=(p,a,r)=>p.map((x,i)=>x-pt(a,r)[i]),radius=(end?1250:1250-g.d/2)*scale,corners=ang.map(a=>pt(a,radius)),inside=corners.map((p,i)=>off(p,ang[i]+span[i]-pi/n,1.3*g.d*scale/Math.cos(pi/n)));
+ let s='';
+ for(let j=0;j<2;j++){
+ let x=143+284*j,active=k&&d&(j+1),ring=k===1||active;
+ s+=txt(x,21,j?'Forward face':'Aft face',ink,16)+'<g transform="translate('+x+' 141) scale('+(j?-1:1)+' 1)">';
+ if(k===2)s+=poly(corners,blue);
+ if(k===1)ang.forEach((a,i)=>{let b=pt(a,end?radius-.65*g.d*scale/Math.cos(Math.max(span[i],span[(i+n-1)%n])):radius),p=pt(a,r-W/2);
+ s+=ln(...b,...p,'#91b5cd',6)});
+ if(ring)s+=circ(0,0,r-W/2,'none',gold,W);
+ if(end)s+='<path d="M'+corners.join('L')+'ZM'+inside.join('L')+'Z" fill-rule="evenodd" fill="'+silver+'"/>';
+ else corners.forEach((p,i)=>{s+=ln(...p,...corners[(i+1)%n],silver,tube*scale)+circ(...p,tube*scale/2,silver)});
+ if(k)s+=ln(-7,0,7,0,active?teal:'#7794ab',1.5)+ln(0,-7,0,7,active?teal:'#7794ab',1.5);
+ s+='</g>'+txt(x,270,active?'Active node':ring?'Ring visible · no node':k?'Plain back face':'Open perimeter',active?teal:mut,14)
+ }
+ $('front').innerHTML=svg(570,285,s);
+ $('fit').style.color=k&&g.gap<=0?warn:teal;
+ $('fit').textContent=k?(g.gap<=0?'Overlap at nearest flat · ':'Minimum radial gap · ')+fmt(+Math.abs(g.gap).toFixed(2))+' mm':'Perimeter unchanged · no insert';
+}
+function section(g,k,d){
+ let A=k===1||k===2&&d&1?1:0,F=k===1||k===2&&d&2?1:0,t=g.t,H=110,m=285,b=k===2?7:0,y=142;
+ let s=txt(16,23,'← AFT',mut,14,'start')+txt(554,23,'FORWARD →',mut,14,'end')+ln(22,y,548,y,line,1,'6 5');
+ if(k===2)s+=rect(m-b,35,2*b,214,blue);
+ if(k===1)s+=ln(m,36,m,69,silver,9)+ln(m,215,m,248,silver,9);
+ if(k){
+ for(let f of [-1,1]){
+ let a=y+f*62-11;
+ if(A)s+=rect(m-b-H,a,H,22,gold);
+ if(F)s+=rect(m+b,a,H,22,gold)
+ }
+ for(let f of [-1,1]){
+ let visible=f===-1?A:F,active=d&(f===-1?1:2),p=m+f*(H+b);
+ if(visible){let u=m+f*b;s+=ln(p,52,u,52,mut)+ln(p,46,p,58,mut)+ln(u,46,u,58,mut)+txt((p+u)/2,38,fmt(t/2)+' mm',gold,14)}
+ if(active)s+=arrow(p,y,f,100)+txt(p+f*53,y-15,'Node',teal,14)
+ }
+ }else s+=txt(m,118,'No insert',mut,18);
+ s+=ln(m,15,m,249,'#7bd5ff',1.5,'5 4')+txt(m,272,['Open centre','Through ring','Solid panel'][k],mut);
+ $('cut').innerHTML=svg(570,285,s);
+ $('depth').textContent=k?fmt((A+F)*t/2)+' mm · '+((A+F)*50)+'%':'No ring';
+ $('cuttext').textContent=!k?'The frame remains in place. No attachment is available here.':k===1?'The ring passes through the Spider. Its full depth is visible even with only one active node.':d===3?'Two active faces. Each carries half the ring depth. The panel remains solid between them.':'Only the '+(d===1?'aft':'forward')+' face carries a half-depth ring. The opposite face stays flat.'
+}
+function draw(){
+ let a=nodes(),{k,d}=a[focus],g=cfg(),count=a.reduce((s,v)=>s+(v.k?(v.d===3?2:1):0),0);
+ $('mode').selectedIndex=mode;$('station').innerHTML=ids.map((v,i)=>'<option value="'+i+'" '+(!mode&&!isEnd(i)?'disabled':'')+'>'+v+'</option>').join('');$('station').value=focus;
+ $('host').textContent=station(focus);$('faces').textContent='Frame '+ids[focus];
+ document.querySelectorAll('button[data-p]').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.p===preset));
+ document.querySelectorAll('button[data-k]').forEach(e=>{e.disabled=!mode&&+e.dataset.k===0;e.setAttribute('aria-pressed',+e.dataset.k===k)});
+ document.querySelectorAll('button[data-d]').forEach(e=>{e.disabled=!mode||!k;e.setAttribute('aria-pressed',!!k&&+e.dataset.d===d)});
+ $('note').textContent=mode?'Expert · Choose any station. The insert and direction are independent at each frame.':'Open Frame · A points forward and E points aft. '+(ad(focus)?'The insert is at the base of the adapter, facing into the truss.':'The insert is in the end frame, facing into the truss.');
+ $('summary').textContent=a.filter(v=>v.k).length+' inserts · '+count+' active internal nodes · '+fmt(5+.5*(ad(0)+ad(4)))+' m between outer frame planes';
+ $('dims').textContent='Medium rails Ø 162.5 mm. Plain end section 211.25 × 105.625 mm. Inner adapter frame Ø 162.5 mm. Intermediate frames Ø 101.5625 mm. Ring OD '+g.B+' mm, width '+fmt(g.w)+' mm, full depth '+fmt(g.t)+' mm. The panel thickness and spoke widths are schematic.';
+ overview();faces(g,k,d);section(g,k,d);
+ $('compare').innerHTML=[[1,d,'Spider · through'],[2,d===3?(focus===4?1:2):d,'Panel · one face'],[2,3,'Panel · both faces']].map(([kind,dir,name],i)=>{
+ let centre=144,v=kind===2?5:0,l=kind===1||dir&1?49:0,r=kind===1||dir&2?49:0,art=rect(centre-v,4,v*2,76,blue);
+ for(let y of [15,59])art+=rect(centre-v-l,y,l,10,gold)+rect(centre+v,y,r,10,gold);
+ if(dir&1)art+=arrow(centre-54,42,-1,62);if(dir&2)art+=arrow(centre+54,42,1,62);
+ return '<button data-case="'+i+'" aria-pressed="'+(k===kind&&d===dir)+'"><strong>'+name+'</strong>'+svg(288,84,art)+'<small>'+fmt(g.t*(l+r)/98)+' mm · '+dirs[dir]+(i===2&&!mode?' · opens Expert':'')+'</small></button>'
+ }).join('')
+}
+function changeMode(m){if(m&&!expert)expert=standard.map(v=>({...v}));mode=m;if(!m&&!isEnd(focus))focus=focus<3?0:4}
+function pick(i){if(isEnd(i)||mode){focus=i;draw()}}
+document.addEventListener('click',e=>{
+ let target=e.target.closest('button,[data-i]');if(!target||target.disabled)return;
+ let v=target.dataset;
+ if('i'in v)return pick(+v.i);
+ if('p'in v)return choose(+v.p);
+ if(target.id==='reset'){$('shape').selectedIndex=1;$('size').selectedIndex=1;return choose(0)}
+ if('k'in v)nodes()[focus].k=+v.k;
+ if('d'in v)nodes()[focus].d=+v.d;
+ if('case'in v){let i=+v.case;if(i===2)changeMode(1);let t=nodes()[focus];t.k=i===0?1:2;if(i===2)t.d=3;if(i===1&&t.d===3)t.d=focus===4?1:2}
+ preset=-1;draw()
+});
+$('overview').onkeydown=e=>{if(e.target.dataset.i&&['Enter',' '].includes(e.key)){e.preventDefault();pick(+e.target.dataset.i)}};
+$('station').onchange=e=>pick(+e.target.value);
+$('mode').onchange=e=>{changeMode(e.target.selectedIndex);preset=-1;draw()};
+for(let id of ['aft','fore','shape','size'])$(id).onchange=()=>{preset=-1;draw()};
+choose(0);
+</script></html>
