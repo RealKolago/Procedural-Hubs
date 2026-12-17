@@ -2,20 +2,21 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Globalization;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProceduralHubs.Multi
 {
     public sealed partial class HubEditor
     {
-        private readonly string[] slotNames=new string[8];
-        private string presetName="", presetStatus="";
+        private sealed class Entry { internal string Path,Name; }
+        private readonly List<Entry> library=new List<Entry>(), matches=new List<Entry>();
+        private Entry chosen;
+        private string presetName="",presetStatus="",search="",confirm="";
         private bool stationList;
-        private int replaceSlot=-1;
+        private Vector2 shelfScroll;
 
-        private static string PresetPath(bool linked,int slot) =>
-            Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ProceduralHubs","PluginData",
-                (linked ? "Station" : "Part")+slot+".txt");
+        private static string ShelfRoot => Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ProceduralHubs","PluginData");
 
         private void ToggleShelf()
         {
@@ -28,63 +29,89 @@ namespace ProceduralHubs.Multi
             RefreshSlots();
         }
 
+        private void FilterShelf()
+        {
+            chosen=null;confirm="";matches.Clear();shelfScroll=Vector2.zero;
+            foreach(var item in library)
+                if(item.Name.IndexOf(search,StringComparison.OrdinalIgnoreCase)>=0) matches.Add(item);
+        }
+
         private void RefreshSlots()
         {
-            replaceSlot=-1;
-            presetStatus="";
-            for(int i=0;i<slotNames.Length;i++)
-            {
-                slotNames[i]=null;
-                try
-                {
-                    var path=PresetPath(stationList,i);
-                    if(File.Exists(path))
-                        using(var reader=File.OpenText(path))
-                            slotNames[i]=reader.ReadLine() ?? "(invalid)";
-                }
-                catch(Exception) { slotNames[i]="(read error)"; }
-            }
-        }
-
-        private void SaveSlot(int slot)
-        {
-            if(slotNames[slot]!=null && replaceSlot!=slot)
-            {
-                replaceSlot=slot;
-                presetStatus="Click Replace again to overwrite this slot.";
-                return;
-            }
-            string title=presetName.Trim();
-            if(title.Length==0) { presetStatus="Enter a name"; return; }
+            library.Clear();search="";presetStatus="";
             try
             {
-                var path=PresetPath(stationList,slot);
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                using(var writer=new StreamWriter(path+".tmp",false))
+                if(Directory.Exists(ShelfRoot))
+                foreach(var path in Directory.GetFiles(ShelfRoot,(stationList?"Station":"Part")+"*.txt"))
                 {
-                    writer.WriteLine(title);
-                    if(stationList) writer.WriteLine(plan.Encode(StationPlan.Hub));
-                    else
+                    string key=Path.GetFileNameWithoutExtension(path).Substring(stationList?7:4);
+                    Guid unused;
+                    if(!(key.Length==1 && key[0]>='0' && key[0]<='7') &&
+                       !(key.StartsWith("-",StringComparison.Ordinal) && Guid.TryParseExact(key.Substring(1),"N",out unused)))continue;
+                    try
                     {
-                        // Only the plain value fields of Spec, never Unity objects or arbitrary types.
-                        foreach(var f in typeof(Spec).GetFields(BindingFlags.Instance|BindingFlags.Public))
-                            if(f.Name!="Station")
-                                writer.WriteLine(f.Name+"="+Convert.ToString(f.GetValue(draft),CultureInfo.InvariantCulture));
+                        using(var reader=File.OpenText(path))
+                            library.Add(new Entry{Path=path,Name=reader.ReadLine()??"(invalid)"});
                     }
+                    catch(IOException){presetStatus="Some presets could not be read.";}
                 }
-                if(File.Exists(path)) File.Replace(path+".tmp",path,null);
-                else File.Move(path+".tmp",path);
-                RefreshSlots();
-                presetStatus=stationList ? "Station saved with hub, spoke and both ring variants." : "Independent part saved.";
+                library.Sort((a,b)=>StringComparer.OrdinalIgnoreCase.Compare(a.Name,b.Name));
             }
-            catch(Exception e) { presetStatus="Save failed: "+e.GetType().Name; }
+            catch(Exception e){presetStatus="List failed: "+e.GetType().Name;}
+            FilterShelf();
         }
 
-        private void LoadSlot(int slot,int partRole)
+        private static void Publish(string path,string text,bool replace)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string temp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try
+            {
+                File.WriteAllText(temp,text);
+                if(replace)File.Replace(temp,path,null);
+                else File.Move(temp,path);
+            }
+            finally { if(File.Exists(temp))File.Delete(temp); }
+        }
+
+        private void ChangePreset(string action)
         {
             try
             {
-                string[] data=File.ReadAllLines(PresetPath(stationList,slot));
+                string name=presetName.Trim();
+                if(action!="Delete" && (name.Length==0 || name.IndexOfAny(new[]{'\r','\n'})>=0))
+                {presetStatus="Enter a single-line name.";return;}
+                bool fresh=action=="Save new";
+                if(action!="Delete" && library.Exists(e=>(fresh||e!=chosen)&&String.Equals(e.Name,name,StringComparison.OrdinalIgnoreCase)))
+                {presetStatus="Name already used. Select that entry to replace it.";return;}
+                if(!fresh && confirm!=action)
+                {confirm=action;presetStatus="Click "+action+" again for "+chosen.Name;return;}
+                confirm="";
+                string path=fresh?Path.Combine(ShelfRoot,(stationList?"Station-":"Part-")+Guid.NewGuid().ToString("N")+".txt"):chosen.Path;
+                if(action=="Delete")File.Delete(path);
+                else
+                {
+                    var lines=new List<string>{name};
+                    if(action=="Rename")
+                    {
+                        var old=File.ReadAllLines(path);
+                        for(int i=1;i<old.Length;i++)lines.Add(old[i]);
+                    }
+                    else if(stationList)lines.Add(plan.Encode(StationPlan.Hub));
+                    else foreach(var f in typeof(Spec).GetFields(BindingFlags.Instance|BindingFlags.Public))
+                        if(f.Name!="Station")lines.Add(f.Name+"="+Convert.ToString(f.GetValue(draft),CultureInfo.InvariantCulture));
+                    Publish(path,String.Join(Environment.NewLine,lines)+Environment.NewLine,!fresh);
+                }
+                RefreshSlots();presetStatus=action+" complete.";
+            }
+            catch(Exception e){presetStatus="Preset error: "+e.GetType().Name;}
+        }
+
+        private void LoadSlot(string path,int partRole)
+        {
+            try
+            {
+                string[] data=File.ReadAllLines(path);
                 if(stationList)
                 {
                     int ignored;
@@ -116,38 +143,51 @@ namespace ProceduralHubs.Multi
                     Stage(loaded.Spec);
                 }
                 shelf=false;
+                ReleaseGhost();
+                if(show) Evaluate();
                 GUI.FocusControl(null);
             }
             catch(Exception e) { presetStatus="Load failed: "+e.GetType().Name; }
         }
 
+
         private void DrawShelf()
         {
             bool stations=Pick(10,66,280,"Stations",stationList);
             bool individual=Pick(295,66,303,"Independent parts",!stationList);
-            if(stations || individual) { stationList=stations; RefreshSlots(); }
-            GUI.Label(new Rect(10,102,125,26),"Preset name");
-            presetName=GUI.TextField(new Rect(136,102,270,27),presetName,28);
-            GUI.Label(new Rect(10,136,580,28),stationList ?
-                "Load a station part by role. Save stores the entire plan." :
-                "These parts have no link to a station.");
-            for(int i=0;i<slotNames.Length;i++)
+            if(stations || individual){stationList=stations;RefreshSlots();}
+            GUI.Label(new Rect(10,101,80,26),"Search");
+            string query=GUI.TextField(new Rect(90,101,390,26),search,64);
+            if(query!=search){search=query;FilterShelf();presetStatus="";}
+            if(Button(485,101,110,"Refresh"))RefreshSlots();
+            shelfScroll=GUI.BeginScrollView(new Rect(10,136,585,187),shelfScroll,new Rect(0,0,555,Math.Max(186,32*matches.Count)));
+            int start=Math.Max(0,(int)shelfScroll.y/32);
+            for(int i=start;i<Math.Min(start+8,matches.Count);i++)
             {
-                int y=167+36*i;
-                GUI.Label(new Rect(10,y,168,26),slotNames[i] ?? "Empty");
-                GUI.enabled=slotNames[i]!=null;
-                if(stationList)
-                {
-                    for(int j=0;j<4;j++)
-                        if(Button(179+82*j,y,80,j==0 ? "Inner" : j==2 ? "Hub" : j==3 ? "Plain" : "Spoke"))
-                            LoadSlot(i,j);
-                }
-                else if(Button(179,y,325,"Load part")) LoadSlot(i,-1);
-                GUI.enabled=stationList==station && target!=null && (!station || !invalidPlan);
-                if(Button(510,y,88,slotNames[i]==null ? "Save" : "Replace")) SaveSlot(i);
-                GUI.enabled=true;
+                var row=matches[i];
+                if(Pick(0,32*i,550,row.Name,chosen==row))
+                {chosen=row;presetName=row.Name;confirm=presetStatus="";}
             }
-            GUI.Label(new Rect(10,462,586,48),presetStatus);
+            GUI.EndScrollView();
+            GUI.enabled=chosen!=null;
+            if(stationList)
+            {
+                for(int j=0;j<4;j++)if(Button(10+147*j,330,143,"Load "+roles[j]))LoadSlot(chosen.Path,j);
+            }
+            else if(Button(10,330,582,"Load part"))LoadSlot(chosen.Path,-1);
+            GUI.enabled=true;
+            GUI.Label(new Rect(10,366,80,26),"Name");
+            string name=GUI.TextField(new Rect(90,366,500,26),presetName,56);
+            if(name!=presetName){presetName=name;confirm=presetStatus="";}
+            GUI.enabled=stationList==station && target!=null && (!station || !invalidPlan);
+            if(Button(10,401,142,"Save new"))ChangePreset("Save new");
+            GUI.enabled=GUI.enabled && chosen!=null;
+            if(Button(157,401,142,"Replace"))ChangePreset("Replace");
+            GUI.enabled=chosen!=null;
+            if(Button(304,401,142,"Rename"))ChangePreset("Rename");
+            if(Button(451,401,142,"Delete"))ChangePreset("Delete");
+            GUI.enabled=true;
+            GUI.Label(new Rect(10,440,586,65),presetStatus);
         }
     }
 }

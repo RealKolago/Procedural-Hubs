@@ -233,6 +233,25 @@ namespace ProceduralHubs.Multi
             }
         }
 
+        // Build one overlay on demand, reusing the same part profiles as the draft.
+        internal void Station(StationTree tree)
+        {
+            faces.Clear();edges.Clear();pendingLive=pendingDraft=null;
+            shift=Vector3.zero;tint=Color.cyan;
+            foreach(var item in tree.Parts)
+            {
+                int f=faces.Count,e=edges.Count;
+                Shell(item.Shape);
+                for(int i=0;i<Layout.Slots;i++)
+                    if(item.Shape.Ports[i].Enabled && BodyMeshes.NeedsSeat(item.Shape,i))
+                        Seat(item.Shape,item.Shape.Ports[i]);
+                var q=Quaternion.AngleAxis((float)item.Yaw*Mathf.Rad2Deg,Vector3.up);
+                var pos=new Vector3((float)item.X,0,(float)item.Z);
+                for(int i=f;i<faces.Count;i++)faces[i]=pos+q*faces[i];
+                for(int i=e;i<edges.Count;i++)edges[i]=pos+q*edges[i];
+            }
+        }
+
         private void Render(Camera camera)
         {
             if (root == null || ink == null || !HighLogic.LoadedSceneIsEditor ||
