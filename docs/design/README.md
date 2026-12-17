@@ -62,6 +62,8 @@ See [Trusses, spokes and adapters · v13](trusses-and-adapters-v13.md) for rail 
 
 [Axial nodes on truss frames](inner-frame-nodes.md) records the accepted Spider and Panel inserts, inward Open Frame mounts and Expert directions. [Download the interactive study](PH-S-Truss-Inner-Frame-Nodes-v2-EN.html) to compare both faces and the ring section.
 
+[Station rings and spoke junctions](station-rings.md) covers mixed bays, EVA clearance, saddle support and weighted brace selection. Download the [offline study](PH-S-Station-Ring-Study-v15-EN.html) and its [preset file](StationRingSettings.cfg).
+
 The [truss settings specification](truss-settings.md) and [example configuration](TrussSettings.cfg) record the v13 trial defaults. The axial node decision supersedes the older plain-end and length rules.
 
 These designs extend the [roadmap](../../ROADMAP.md#planned-modules). The twelve viewer layouts stay unchanged.

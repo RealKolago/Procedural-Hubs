@@ -2,6 +2,8 @@
 
 [Reference configuration](TrussSettings.cfg) · [Truss and adapter geometry](trusses-and-adapters-v13.md) · [Standalone architecture](../architecture/ADR-0001-standalone-architecture.md)
 
+[Station ring priorities](station-rings.md) use a separate [schema 1 preset file](StationRingSettings.cfg). The offline study reads those presets. The truss schema below remains unchanged.
+
 **Scope.** This schema preserves the v13 experiment. For new designs follow [Axial nodes on truss frames](inner-frame-nodes.md). Use rectangular plain ends and only Short, Medium and Long adapter lengths. The historical Expert bounds do not enable a length slider. Expert node direction is an independent choice.
 
 **Design decision.** Use a versioned set of defaults for new PH+S trusses. The example records the v13 trial values. The current build neither packages nor reads it. Installing the example alone has no effect.

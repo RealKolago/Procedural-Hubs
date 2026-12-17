@@ -1,0 +1,836 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>PH+S · Station ring study 15</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08121c;color:#edf6fb;font:15px/1.45 'Segoe UI',sans-serif}main{max-width:1450px;padding:22px 3%;margin:auto}header,.row,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{color:#7be6d1;letter-spacing:1.8px;font-size:12px;font-weight:650;border-bottom:1px solid #2a4357;padding-bottom:12px}h1{font-size:clamp(28px,3vw,40px);margin:14px 0 0;letter-spacing:-1px}h2{font-size:18px;margin:0}p{margin:3px 0 12px;color:#b1c7d7}nav{justify-content:flex-start;margin:14px 0}article,aside{border-radius:11px;padding:16px;background:#102231;border:1px solid #294357}button,select{background:#162e40;color:#e3eff7;border:1px solid #3b586e;border-radius:6px;padding:7px 11px;font:inherit;cursor:pointer}button:hover,button[aria-pressed=true]{border-color:#65ddcd;color:#84f7df;background:#113f41}b,output,dd{color:#71e1cf}small,label,footer{color:#afc7d9;font-size:14px}label{display:flex;align-items:center;gap:7px}input{width:125px;accent-color:#69dac3}output{min-width:42px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:14px;margin:14px 0}.stage{background:radial-gradient(ellipse at center,#1b374a,#0c1a28);display:flex;flex-direction:column;justify-content:space-between}canvas{display:block;width:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.gold{color:#ffb567}.muted{color:#93b5cd}dl{display:grid;grid-template-columns:1fr auto;gap:7px;font-size:14px;margin:10px 0 0}dd{margin:0;font-variant-numeric:tabular-nums}svg{display:block;width:100%;max-height:200px}#matrix{overflow:auto;padding:6px 0}#matrix div{display:grid;gap:4px;margin:3px 0;align-items:center}#matrix button{font-size:13px;padding:4px}#matrix span{text-align:center;color:#8aaec7;font-size:12px}#matrix .skin{background:#9dc6e4;color:#0b2433}#matrix .bare{background:#173449;color:#75ecd7}#matrix .bare:hover,#matrix .skin:hover{border-color:white}#matrix .axis{font-size:12px;color:#ffc581}details{margin-top:15px;color:#9fbace}summary{cursor:pointer;color:#76e0cc}details p{margin:10px 0}footer{margin-top:16px;border-top:1px solid #30475b;padding-top:12px}.group{display:flex;gap:5px;flex-wrap:wrap}#modes button{font-weight:600}#stats{font-size:14px}#profile{margin:6px 0}#hint{margin:10px 0 0}#controls{justify-content:flex-start;gap:12px 19px}#controls select{padding:5px 7px}@media(max-width:900px){.grid{grid-template-columns:1fr}main{padding:12px}.stage{padding:10px}button{font-size:14px}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}aside h2{grid-column:span 2}}@media(max-width:540px){aside{display:block}input{width:96px}#stats{font-size:12px}}
+#baylab{margin-bottom:14px}#stations{overflow:auto;padding:12px 0}#stations>div{display:flex;align-items:center;gap:4px}#stations button{flex:1;min-width:84px;font-size:13px;padding:6px}#stations span{font-size:12px;min-width:35px;color:#9eb8cc;text-align:center}#edit{border-top:1px solid #335064;padding-top:12px}#frameGrid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:center;margin-top:12px}#faces svg{max-height:325px}#route{color:#ffbe7b;margin:10px 0}#reminder{display:block;margin-top:10px}button:disabled,select:disabled{opacity:.42;cursor:default}#matrix .hole{background:#523825;color:#ffd3a6}#exit{color:#ffcb90}@media(max-width:850px){#frameGrid{grid-template-columns:1fr}}#spokeBox{margin-bottom:14px}#spOpts{margin:13px 0;justify-content:flex-start;gap:12px 20px}#spNote{color:#ffbf81}#spDetail{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:center;margin-top:8px}#spFig svg{max-height:250px}@media(max-width:850px){#spDetail{grid-template-columns:1fr}}</style><main><header><span>PH+S　 /　 PROCEDURAL HUBS AND STATIONS</span><span>STATION RING　 /　 STUDY 15</span></header>
+<h1>Ring modules · spoke junctions</h1><p>Start with a continuous curved girder. Add one inward-facing lattice port, then inspect the straight spoke and the repeated ring layout.</p>
+<nav id="modes"><button data-mode="0">01　Lattice</button><button data-mode="1">02　Panel shell</button><button data-mode="2">03　Expert · mixed</button><button id="reset">Reset</button></nav>
+<article class="row" id="controls">
+<label>Min. EVA clearance <select id="clear"><option>0.95</option><option value="1" selected>1.0</option><option>1.1</option><option>1.25</option></select> m</label><label>Section <select id="shape"><option value="4">Square</option><option value="6" selected>Hexagon</option><option value="8">Octagon</option></select></label>
+<label>Rounding <input type="range" id="round" value="0"><output id="pct"></output></label><button id="circle">Circle · 100%</button>
+<label>Ø <select id="diam"><option>0.625</option><option>1.25</option><option>1.875</option><option selected>2.5</option><option>3.75</option><option>5</option></select> m</label>
+<label>Class <select id="grade"><option>Light · N</option><option selected>Medium · V</option><option>Heavy · X</option></select></label>
+<label>Radius <select id="radius"><option>5</option><option>7.5</option><option selected>10</option><option>12.5</option><option>15</option><option>20</option><option>25</option><option>30</option></select> m</label>
+<label>Modules <select id="count"></select></label><label>Roll <select id="roll"><option>0°</option><option>45°</option><option>90°</option><option>135°</option><option>180°</option><option>225°</option><option>270°</option><option>315°</option></select></label>
+</article>
+<div class="grid"><article class="stage"><div class="row"><div class="group"><button data-view="0">Module</button><button data-view="1">Joint · 2</button><button data-view="2">Full ring</button><button data-view="3" id="detailBtn">Junction</button><button id="cut">Cutaway</button></div><div class="group"><button data-cam="0">Oblique</button><button data-cam="1">Plan</button><button data-cam="2">Outer face</button><button data-cam="3">Inner face</button></div></div>
+<canvas id="model" width="1240" height="630" aria-label="Rotatable station module"></canvas>
+<div class="row"><small>Drag to rotate　·　<span class="gold">End frames</span>　·　<b>Bracing</b>　·　<span class="muted">Panels</span></small><b id="stats"></b></div></article>
+<aside><h2>End profile &amp; arc</h2><div id="profile"></div><dl id="metrics"></dl></aside></div>
+<article id="spokeBox"><div class="row"><h2>Spoke junction · Triangular bracing · inner face</h2><div class="group"><button data-demo="4">Square</button><button data-demo="6">Hexagon</button><button data-demo="8">Octo → Octo</button><button data-demo="round">Octo → Round</button><button id="saddleDemo">Saddle + spoke</button><button data-sp="0">Girder only</button><button data-sp="1">Port only</button><button data-sp="2">Fit spoke</button><button data-sp="3">Ring plan</button></div></div>
+<div class="row" id="spOpts"><label>Spoke <select id="spD"><option>0.625</option><option selected>1.25</option><option>1.875</option><option>2.5</option><option>3.75</option><option>5</option></select> m</label>
+<label>Profile <select id="spN"><option value="4">Square</option><option value="6" selected>Hexagon</option><option value="8">Octagon</option><option value="round">Round</option></select></label>
+<label>End <select id="spRound"><option>Polygon</option><option>Circle</option></select></label>
+<label>Transition <select id="spL"><option value=".2">Short · 20%</option><option value=".4" selected>Medium · 40%</option><option value=".6">Long · 60%</option></select></label>
+<label>Inner crossings <select id="anchors"><option value="trade">Auto · weighted</option><option value="auto">Auto · closest to 60°</option></select></label><label>Spokes per ring <select id="spCount"></select></label></div>
+<div id="tradePanel" hidden style="background:#102535;padding:14px;border:1px solid #335064;border-radius:10px;margin:12px 0"><div class="row"><h2>Design priorities</h2><div class="group"><button data-weights="0">Standard</button><button data-weights="1">Economy</button><button data-weights="2">Stiffness first</button><button id="applyTrade">Weighted</button></div></div><div class="row" style="margin-top:12px"><small id="lockStatus" aria-live="polite"></small><button id="unlockWeights">Unlock all</button></div><details><summary>Preset file · StationRingSettings.cfg</summary><p>Load a local file for this session. Reset uses the active Standard. Reload the page to discard the import.</p><input type="file" id="cfgFile" accept=".cfg,text/plain"><button id="factoryConfig">Built-in presets</button> <small id="cfgStatus" role="status">Built-in presets</small></details><div id="weightBars" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0"><div><div class="row"><label for="wt0">Stiffness · <output id="pctW0"></output></label><button id="lock0" data-lock="0" style="font-size:12px;padding:4px 8px" aria-pressed="false">Lock</button></div><input id="wt0" aria-label="Stiffness weight" style="display:block;width:100%" type="range" min="0" max="100" step="1" value="35"></div><div><div class="row"><label for="wt1">Mass · <output id="pctW1"></output></label><button id="lock1" data-lock="1" style="font-size:12px;padding:4px 8px" aria-pressed="false">Lock</button></div><input id="wt1" aria-label="Mass weight" style="display:block;width:100%" type="range" min="0" max="100" step="1" value="35"></div><div><div class="row"><label for="wt2">Assembly · <output id="pctW2"></output></label><button id="lock2" data-lock="2" style="font-size:12px;padding:4px 8px" aria-pressed="false">Lock</button></div><input id="wt2" aria-label="Assembly weight" style="display:block;width:100%" type="range" min="0" max="100" step="1" value="15"></div><div><div class="row"><label for="wt3">Angles · <output id="pctW3"></output></label><button id="lock3" data-lock="3" style="font-size:12px;padding:4px 8px" aria-pressed="false">Lock</button></div><input id="wt3" aria-label="Angles weight" style="display:block;width:100%" type="range" min="0" max="100" step="1" value="15"></div></div><div id="tradeResult"></div><details><summary>How the trade-off works</summary><p>Lock up to two percentages. Sliders share the remaining budget proportionally in whole percentage points. Presets redistribute only unlocked values. Reset clears locks and restores Standard. The score is a weighted geometric mean. Higher scores are better within this configuration. Unrestrained layouts are excluded.</p><p>Stiffness uses the geometric mean of the weakest direction and the geometric mean across all six load cases. Mass uses the lightest eligible brace volume divided by this volume. Assembly uses the fewest eligible brace ends divided by this count. Angle quality = 1 / (1 + (RMS / 60°)²).</p><p>Only connecting braces vary. Equal density and equal work per brace end are assumed. Mass and end count represent material and labour separately. Shared fittings, weld length, waste, tooling, production prices and KSP funds are outside this model.</p></details></div><div id="spNote"></div><div id="spDetail"><div style="min-width:0"><div id="spFig"></div><div id="strip" style="overflow-x:auto;max-width:100%"></div><div id="crossingMap"></div></div><div><h2 id="spTitle"></h2><div id="anglePanel"></div><dl id="spNumbers"></dl></div></div><div id="mechanics" hidden style="margin-top:16px;border-top:1px solid #335064;padding-top:14px"></div></article><article id="ranges" style="margin-bottom:14px"><div class="row"><h2>Sections along the arc</h2><div class="group"><button data-layout="0">Full frame</button><button data-layout="1">Open Frame</button><button data-layout="2">Saddle</button><button data-layout="3">Mixed example</button></div></div>
+<p style="margin-top:8px">Apply a layout to the whole module above or select a range below. Adjacent bays with the same layout form one section.</p>
+<div class="row"><div class="group"><label>From <select id="start"></select></label><label>Through <select id="end"></select></label><select id="scheme"><option>Full frame</option><option>Open Frame</option><option>Saddle</option></select><button id="applyRange">Apply range</button></div><label>Open Frame mounts <select id="mount"><option>Spider · Shared V Tips</option><option>Panel</option></select></label></div>
+<div id="spanMap" style="overflow:auto;margin-top:12px"></div><div id="spanInfo"></div><small>Face A defines the opening direction. Roll rotates the entire profile. Open Frame and Saddle override the skin grid in their bays. Full frame restores the stored skin. An automatic mount takes priority over an insert at the same station.</small></article><article id="baylab"><div class="row"><h2>Inner frames · transverse panels</h2><div class="group"><button data-example="eva">EVA bay</button><button data-example="pair">Opposed mounts</button><button data-example="double">Double node</button><button data-example="clear">Clear inserts</button></div></div>
+<div id="stations"></div><div class="row" id="edit"><div class="group"><button data-kind="0">Bare</button><button data-kind="3">Plain panel</button><button data-kind="1">Node panel</button><button data-kind="2">EVA hatch</button></div><div class="group"><button data-dir="1">← Aft</button><button data-dir="2">Forward →</button><button data-dir="3">Both</button></div><label id="nodeLabel">Ring Ø <select id="ring"></select> m</label><div class="group" id="doorLabel"><button data-door="0">Closed</button><button data-door="1">Open passage</button></div></div>
+<div id="frameGrid"><div id="faces"></div><div><h2 id="ftitle"></h2><p id="fnote"></p><dl id="figures"></dl><p id="route"></p><button id="exit">Add side opening</button></div></div>
+<small id="reminder"></small></article><article><div class="row"><h2>Expert · panel layout</h2><div class="group"><button data-fill="0">All lattice</button><button data-fill="1">All panels</button><button data-fill="2">Half length</button><button data-fill="3">Inner skin</button><button data-fill="4">Access bay</button></div></div>
+<p id="hint">Select a cell to cycle lattice, panel and open. Select a face letter or bay number to change an entire row or column. Editing activates Expert mode.</p><div id="matrix"></div><small id="status"></small></article>
+<article id="outerLab" style="margin-top:14px"><div class="row"><h2>Outer skin · EVA doors</h2><b id="outSummary"></b></div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div id="gauge" style="width:172px"></div><div style="flex:1;min-width:235px"><div class="row"><label>Panel <select id="outer" style="max-width:235px"></select></label><div class="group"><button data-hatch="0">Plain</button><button data-hatch="1">Round</button><button data-hatch="2">Square</button></div></div><p id="fitText" style="margin-top:12px;color:#ffbe7b"></p><small>The gauge marks a Kerbal’s approximate standing height. The opening is a design allowance, not a measured suit collider. Panel dimensions use chord lengths after frame and rail deductions. Door outlines follow the skin. R = round, S = square.</small></div></div></article><details open><summary>Geometry and scope</summary><p>Spokes · Each span offers the v10 corner layout and, where possible, both inner rail crossings at every frame in the span. The expanded layout uses one triangle per ring edge and spoke edge. Opposite halves share the same pattern. Round ends use the collar arcs as bases. The unfolded diagram shows connectivity only. Struts taper between local rail diameters. Ring and spoke axes meet at the midpoint. A saddle can carry the port where its inner rail crossings remain. Its floor fitting is separate from the external spoke. There are no internal hub nodes.</p><p>The angle optimiser tests the available symmetric spans with four or more crossings and brace layouts at the selected transition length. It minimises the root mean square (RMS) deviation of all interior angles from 60°. Each angle has equal weight. Lower is better. The largest individual error breaks ties. Angles use straight chords between 3D joint centres, including on curved rails and circular collars. Amber highlights the triangle with the largest individual error. Frame numbers start at F0. The transition uses 20%, 40% or 60% of the larger diameter beyond the innermost edge of the footprint. Both mating frames have rectangular sections. A circular interface keeps the selected rail count. Polygonal spokes use the 2.25 : 1 alternating profile on six and eight sides. Select Junction to isolate the connection and the first part of the spoke.</p><p>Spokes repeat at equal intervals. The dashed central reserve is estimated from the spoke width and angular spacing. It leaves space for a future hub. No centre hub, pass-through tunnel, weld details or KSP collision checks are included. The diagram is schematic. Structural feasibility remains open.</p><p>Click a bay in the section strip to cycle its layout. Each continuous Open Frame run has two mounts facing each other along the local tangents. A Saddle run has one floor mount directed into the opening. The plain panel only closes the transverse frame. Fitting examples restore Full frame. Clear inserts preserves the sections. Module joins, saddle seating and payload clearance need game testing.</p><p>R is the centreline radius. N identical modules each turn through 360° / N. End planes are perpendicular to the local path tangent. A shared section is transported around the ring without twist. The gold frames extend into their own modules from the common mating plane.</p>
+<p>Square sides are equal. Hexagonal and octagonal edges alternate at 2.25 : 1 before rounding. The study blends a shrinking polygon with circular corner arcs. At 100% the outline is circular, retaining the original rail and face count. Use matching profile, roll, diameter and rounding at both sides of a joint.</p>
+<p>Each panel replaces the visible diagonal pattern on one curved bay face. The perimeter, longitudinal rails and transverse frames stay in place. The outer skin follows the arc and the end openings stay clear. Cutaway hides outward skin and diagonals for inspection. It does not change the layout.</p>
+<p>Bay count follows the nearest multiple of half the section diameter, with at least one bay. Inner and outer lengths use the extreme radii of the section outline. The panel layout repeats on every module. A change in polygon type or bay count clears interior fittings and resets the mixed layout. Changing section diameter resets ring sizes to half that diameter. The EVA example adds an exterior hatch to a suitable panel, or an open field when none fits.</p><p>Study assumptions · The inner hatch keeps the selected clear diameter as the module grows. Its outline follows the profile, with 75 mm surround and 50 mm allowance at the nearest flat. An inner hatch requires both a centred passage and adjacent bay depth at least as large as the selected EVA clearance. An outer hatch requires that clearance plus 250 mm along each panel dimension. The seals, latch details and 0.9% plate thickness are illustrative. Open passage is an inspection view. Door travel, spacesuit clearance, pressurisation, collisions and game behaviour remain untested.</p></details>
+<footer><span>PH+S　 /　 Concept geometry · no structural or game validation</span><span>Dimensions in metres unless noted</span></footer></main>
+<script>
+const $=s=>document.getElementById(s),pi=Math.PI,tau=2*pi,sin=Math.sin,cos=Math.cos,seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)),fmt=x=>+x.toFixed(3),pt=(a,r)=>[r*cos(a),r*sin(a)],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+$('count').innerHTML=seq(29,i=>'<option '+(i===4?'selected':'')+'>'+(i+4)+'</option>').join('');
+let skinDoors={},target='',removed=0;
+const clearance=()=>+$('clear').value;
+function sizeAt(i,j){
+ let {D,d,f,R,steps,section}=g,m=0,list=steps.map(t=>{let p=section(i,t,.008*D);return {p,t}});
+ list.forEach((v,k)=>{if(k)m+=Math.hypot(v.p[0]-list[k-1].p[0],v.p[1]-list[k-1].p[1]);v.s=m});
+ function pos(y){let u=y+m/2,k=list.findIndex((v,k)=>k>0&&v.s>=u);if(k<1)return list.at(-1).p;let a=list[k-1],b=list[k];return mix(a.p,b.p,(u-a.s)/(b.s-a.s||1))}
+ let width=m-d,reach=clearance()+.25,low=Math.min(m,reach)/2,
+ r=R+Math.min(pos(low)[0],pos(-low)[0],...list.filter(v=>Math.abs(v.s-m/2)<low).map(v=>v.p[0])),
+ len=2*r*sin((angleAt(j+1)-angleAt(j))/2)-f;
+ let left=list[0].p,right=list.at(-1).p;width=Math.min(width,Math.hypot(right[0]-left[0],right[1]-left[1])-d);
+ return {width,len,ok:width>=reach&&len>=reach,pos}
+}
+function outerUI(){
+ let options=[],valid=[],need=clearance()+.25;
+ for(let i=0;i<g.n;i++)for(let j=0;j<g.K;j++){
+ let key=i+','+j,x=sizeAt(i,j);
+ if(!x.ok&&skinDoors[key]){delete skinDoors[key];removed++}
+ if(!closed(i,j))continue;
+ if(x.ok)valid.push(key);
+ options.push({key,x,text:letter(i)+(j+1)+' · '+fmt(x.len)+' × '+fmt(x.width)+' m'+(x.ok?'':' · too small')})
+ }
+ if(!options.find(v=>v.key===target))target=valid[0]||options[0]?.key||'';
+ $('outer').innerHTML=options.map(v=>'<option value="'+v.key+'">'+v.text+'</option>').join('');
+ $('outer').value=target;
+ let ok=valid.includes(target),s=skinDoors[target]||0;
+ for(let e of document.querySelectorAll('[data-hatch]')){e.disabled=!ok;e.setAttribute('aria-pressed',+e.dataset.hatch===s&&ok)}
+ $('outSummary').textContent=valid.length+' of '+options.length+' panels fit · '+Object.keys(skinDoors).filter(k=>options.some(v=>v.key===k)).length+' outer hatch(es)';
+ $('fitText').textContent='Minimum usable field '+fmt(need)+' × '+fmt(need)+' m. '+(!options.length?'Add panels to enable outer hatches.':!ok?'This panel is too small. Select a larger field.':'Clear opening '+clearance()+' m · 75 mm surround and 50 mm edge allowance per side.')+(removed?' Removed '+removed+' undersized fitting(s).':'');
+ let w=clearance()*125,r=w/2,x=101,y=92,style=s===2?'square':'round',sh=(v,col)=>style==='square'?'<rect x="'+(x-v)+'" y="'+(y-v)+'" width="'+(v*2)+'" height="'+v*2+'" fill="'+col+'"/>':'<circle cx="101" cy="92" r="'+v+'" fill="'+col+'"/>';
+ $('gauge').innerHTML='<svg viewBox="0 0 202 205">'+sh(r+9.375,ok?gold:'#97655a')+sh(r,navy)+'<rect x="76" y="45.125" width="50" height="93.75" rx="8" fill="#4a8f9a" stroke="#90eed5" stroke-dasharray="4 3"/>'+label(x,88,'0.75 m',cyan,13)+label(x,105,'reference',cyan,11)+label(x,194,'Clear '+(s===2?'side ':'Ø ')+clearance()+' m',grey,13)+'</svg>'
+}
+let layout=[],runs=[],auto=new Map();
+const names=['Full frame','Open Frame','Saddle'],tint=['#96b4cb','#75edd2','#ffbc75'];
+function gapFace(i,j){
+ let n=g.n,a=(i+n)%n;
+ return layout[j]===1?a%2===0:layout[j]===2?Math.min(a,n-a)<=(n===8?2:1):false
+}
+function ranges(){
+ let K=g.K;
+ if(layout.length!==K)layout=seq(K,()=>0);
+ if($('start').options.length!==K){for(let id of ['start','end'])$(id).innerHTML=layout.map((_,j)=>'<option value="'+j+'">B'+(j+1)+'</option>').join('');
+ $('end').value=K-1
+ }
+ runs=[];auto.clear();
+ for(let j=0;j<K;){
+ let a=j,k=layout[j];while(j<K&&layout[j]===k)j++;
+ runs.push({a,b:j,k});
+ if(k===1){auto.set(a,2);auto.set(j,1)}
+ }
+ let x=$('spanMap').scrollLeft;
+ $('spanMap').innerHTML='<div style="display:flex;gap:4px">'+layout.map((v,j)=>'<button style="flex:1;min-width:76px;color:'+tint[v]+'" data-bay="'+j+'">B'+(j+1)+'<br>'+['Full','Open','Saddle'][v]+'</button>').join('')+'</div>';
+ $('spanMap').scrollLeft=x;
+ $('spanInfo').innerHTML=runs.map(({a,b,k})=>'<p style="margin:8px 0"><b style="color:'+tint[k]+'">B'+(a+1)+(b>a+1?'–B'+b:'')+' · '+names[k]+'</b>　'+(k===0?'Editable skin and inner fittings':k===1?'F'+a+' →　← F'+b+' · '+g.n/2+' open faces · two tangent mounts':'Floor '+letter(g.n/2)+' · '+(g.n===8?5:3)+' open faces · one inward mount at '+fmt((angleAt(a)+angleAt(b)+g.angle)*90/pi)+'° from aft')+'</p>').join('');
+}
+function setLayout(k){
+ layout=seq(g.K,j=>k===3?(g.K===1?2:g.K===2?j+1:j<Math.floor(g.K/3)?1:j>=Math.ceil(g.K*2/3)?2:0):k);
+ if(k===3){frames=seq(g.K,blank);skinDoors={};mode=2;fill(0);selected=Math.floor(g.K/2);if(g.K>=4)frames[selected].kind=3}
+ cut=false
+}
+function free(i,j){return layout[j]===0}
+function openBay(i,j){return gapFace(i,j)||free(i,j)&&mode===2&&mask[i][j]===2}
+function cropped(i,j){return layout[j]===2&&gapFace(i,j)&&gapFace(i-1,j)}
+function keep(j){return auto.has(j)||frames[j]?.kind||layout[j-1]!==layout[j]}
+function hatchPoints(size){
+ let s=size/g.sampleAp;
+ return seq(g.n,i=>g.steps.slice(0,-1).map(t=>g.section(i,t).map(x=>x*s))).flat()
+}
+function mountAt(j){return {kind:1,dir:auto.get(j),B:g.D*.5,open:false}}
+
+function innerFit(j,dir){
+ let radius=g.R-clearance()/2, bay=2*radius*sin((angleAt(1)-angleAt(0))/2)-g.f-.009*g.D;
+ return {ok:j>0&&2*(g.sampleAp-g.hole)>=clearance()&&bay>=clearance(),bay}
+}
+let frames=[],selected=1,cut=false,first=true;
+const gold='#ffb567',cyan='#75ebd5',grey='#bbd2df',navy='#102231',blue='#527da0',pale='#cad9df',ink='#29465d';
+const blank=()=>({kind:0,dir:2,open:false,B:g.D/2}),side=v=>v.dir===1?'aft':v.dir===2?'forward':'both',mm=x=>+((x*1000).toFixed(5))+' mm';
+function ringData(v){
+ let B=v.B,r=B*g.d/g.D;
+ return {B,w:1.3*r,t:.65*r,gap:g.ap-g.d/2-g.f/2-B/2}
+}
+function example(type){
+ skinDoors={};target="";frames=seq(g.K,blank);selected=Math.floor(g.K/2);if(!selected)return;
+ if(type==='clear')return;
+ if(type==='pair'&&g.K>2){frames[1].kind=1;frames[g.K-1].kind=1;frames[g.K-1].dir=1;selected=1}
+ else if(type==='double'){frames[selected].kind=1;frames[selected].dir=3}
+ else if(type==='eva'){
+ if(!innerFit(selected,2).ok)return;
+ frames[selected].kind=2;mode=2;fill(1);
+ let i=seq(g.n,i=>i).find(i=>sizeAt(i,selected).ok);
+ if(i===undefined)openSide();else{target=i+','+selected;skinDoors[target]=1}
+ if(selected>1){frames[1].kind=1;frames[1].dir=2}
+ }
+}
+function adj(){return selected-(frames[selected].dir===1?1:0)}
+function openSide(){
+ if(mode!==2)fill(mode);mode=2;
+ let i=seq(g.n,i=>i).sort((a,b)=>cos(g.normal(b))-cos(g.normal(a)))[0];mask[i][adj()]=2
+}
+function diagram(v){
+ const S=219/g.D,{section,n,steps,H,D,d,f}=g;
+ let polygon=x=>seq(n,i=>steps.slice(0,-1).map(t=>section(i,t,x).map(c=>c*S))).flat(),loop=a=>'M'+a.join('L')+'Z',
+ path=(a,color,stroke='none',w=1)=>'<path d="'+loop(a)+'" fill="'+color+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linejoin="round"/>',
+ circle=(r,c,s='none',w=1)=>'<circle r="'+r+'" fill="'+c+'" stroke="'+s+'" stroke-width="'+w+'"/>',
+ line=(a,b,c,w)=>'<path d="M'+a+'L'+b+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>',
+ text14=(x,y,t,c)=>label(x,y,t,c,15);
+ let panel=polygon(d/2),body='';
+ for(let i=0;i<2;i++){
+ let x=154+i*300,on=!!(v.kind!==3&&v.kind&&v.dir&(i+1)),name=i?'Forward':'Aft',part='';
+ if(v.kind===3)part+=path(panel,blue);
+ if(v.kind===1&&auto.has(selected)&&!$('mount').selectedIndex){
+ let r=ringData(v),rad=(r.B-r.w)*S/2;
+ for(let j=0;j<n;j++){let tip=pt(g.normal(j),rad);for(let z of [j,(j+1)%n])part+=line(section(z,0,d/2).map(x=>x*S),tip,cyan,4)}
+ part+=circle(rad,'none',gold,r.w*S)
+ }else if(v.kind===1){
+ part+=path(panel,blue);
+ if(on){let r=ringData(v);part+=circle((r.B-r.w)*S/2,'none',gold,r.w*S)+circle(4,cyan)+line([-10,0],[10,0],cyan,1)+line([0,-10],[0,10],cyan,1)}
+ }else if(v.kind===2){
+ let scaled=r=>hatchPoints(r).map(p=>p.map(x=>x*S)),h=scaled(clearance()/2);part+=path(panel,blue)+path(scaled(clearance()/2+.075),on?gold:'#839eaf')+path(h,v.open?navy:pale,ink,3);
+ if(!v.open&&on){
+ part+=path(scaled(clearance()/2-.024),'none','#829cac',1);
+ for(let j=0;j<6;j++)part+=line([0,0],pt(j*pi/3,18),ink,3);
+ part+=circle(17,'none','#bc6025',5)+circle(5,ink);
+ for(let j=0;j<n;j++){
+ let a=g.normal(j),A=section(j,.5),b=A.map(t=>t*S*clearance()/(2*g.sampleAp)),off=pt(a,5);
+ part+=line([b[0]-off[0],b[1]-off[1]],[b[0]+off[0],b[1]+off[1]],ink,6)
+ }
+ }else if(!v.open)part+=circle(7,'#829bab')
+ }
+ part+=path(panel,'none',grey,f*S);
+ for(let j=0;j<n;j++){let p=section(j,0,d/2);part+='<circle cx="'+p[0]*S+'" cy="'+p[1]*S+'" r="'+d*S/2+'" fill="#64839b" stroke="'+grey+'" stroke-width="2"/>'}
+ body+=text14(x,19,name+' face',on?cyan:grey)+'<g transform="translate('+x+' 147) scale('+(i?-1:1)+' -1)">'+part+'</g>'+text14(x,281,!v.kind?'Clear frame':v.kind===3?'Solid panel':v.kind===1?(auto.has(selected)&&!$('mount').selectedIndex?(on?'Active node':'Through ring'):(on?'Active node · ½ depth':'Plain reverse')):(v.open?'Open passage':on?'EVA controls':'Back of lid'),on?cyan:grey)
+ }
+ $('faces').innerHTML='<svg viewBox="0 0 608 294">'+body+'</svg>'
+}
+function innerUI(){
+ let fixed=auto.has(selected),v=fixed?mountAt(selected):frames[selected],station=$('stations'),offset=station.scrollLeft;
+ station.innerHTML='<div><span>AFT</span>'+seq(g.K,j=>'<span>B'+(j+1)+'</span>'+(j===g.K-1?'':'<button data-station="'+(j+1)+'" aria-pressed="'+(j+1===selected)+'">F'+(j+1)+' · '+(auto.has(j+1)?'Mount':['Bare','Node','EVA','Plain'][frames[j+1].kind])+'<br>'+(auto.has(j+1)?(auto.get(j+1)===1?'←':'→'):!frames[j+1].kind||frames[j+1].kind===3?'—':['','←','→','↔'][frames[j+1].dir])+'</button>')).join('')+'<span>FWD</span></div>';
+ station.scrollLeft=offset;
+ $('edit').style.display=$('frameGrid').style.display=v?'':'none';
+ $('reminder').textContent=v?'B = bay · F = interior transverse frame. Directions follow the tangent at each frame. The layout repeats around the ring.':'This module has only one bay. Increase ring radius, reduce module count or select a smaller section to create inner frames.';
+ document.querySelectorAll('[data-example]').forEach(t=>t.disabled=!v||t.dataset.example==='eva'&&!innerFit(selected,2).ok||t.dataset.example==='pair'&&g.K<3);
+ if(!v)return;
+ if(fixed){
+ $('edit').style.display='none';$('ftitle').textContent='F'+selected+' · Open Frame mount';$('fnote').textContent='Faces '+side(v)+' into the open section. Return this range to Full frame to edit the underlying insert.';$('figures').innerHTML='';$('route').textContent='';$('exit').style.display='none';diagram(v);return}
+ for(let key of ['kind','dir','door'])document.querySelectorAll('[data-'+key+']').forEach(t=>{
+ let value=+t.dataset[key];t.setAttribute('aria-pressed',key==='door'?+v.open===value:key==='dir'?!!v.kind&&v.kind!==3&&v.dir===value:v.kind===value);
+ t.disabled=key==='kind'&&value===2&&!innerFit(selected,2).ok||key==='dir'&&(!v.kind||v.kind===3||v.kind===2&&value===3)
+ });
+ $('doorLabel').style.display=v.kind===2?'flex':'none';$('nodeLabel').style.display=v.kind===1?'flex':'none';
+ $('ring').innerHTML=[...new Set([g.D/2,.625,1.25,1.875,2.5,3.75])].filter(b=>b<g.D).sort((a,b)=>a-b).map(b=>'<option '+(b===v.B?'selected':'')+'>'+b+'</option>').join('');
+ $('ftitle').textContent='F'+selected+' · '+['Bare frame','Panel with axial node'+(v.dir===3?'s':''),'Contour EVA hatch','Plain panel'][v.kind];
+ $('fnote').textContent=['Perimeter retained. No transverse panel or attachment.','Solid panel with a half-depth ring on each active face. The plate remains closed between opposing nodes.','Kerbal-sized opening with the frame outline. Controls face '+side(v)+'.','Solid transverse panel with no attachment, ring or hatch.'][v.kind];
+ let r=ringData(v),a=g.sampleAp-g.hole,fig={'Arc position from aft':fmt(g.R*angleAt(selected)+g.L/2)+' m','Local turn from aft':fmt((angleAt(selected)+g.angle/2)*180/pi)+'°'};
+ if(v.kind===1)Object.assign(fig,{'Node direction':side(v),'Ring width':mm(r.w),'Depth per active face':mm(r.t/2),'Combined ring depth':mm(v.dir===3?r.t:r.t/2)});
+ if(v.kind===2)Object.assign(fig,{'Access side':'B'+(adj()+1)+' · '+side(v),'Clear centred Ø':clearance()+' m','Available Ø':fmt(2*a)+' m'});
+ $('figures').innerHTML=Object.entries(fig).map(([k,x])=>'<dt>'+k+'</dt><dd>'+x+'</dd>').join('');
+ $('exit').style.display=v.kind===2?'':'none';
+ let eva=Object.keys(skinDoors).some(key=>+key.split(',')[1]===adj()&&closed(...key.split(',').map(Number))),hole=v.kind===2&&mask.some((row,i)=>openBay(i,adj()));
+ $('route').textContent=v.kind===1?(r.gap>0?'Nominal radial margin '+mm(r.gap):'Ring overlaps frame. Choose a smaller diameter.'):v.kind===2?(eva?'An outer EVA hatch is fitted in the access bay.':hole?'Unbraced side opening in the access bay. EVA clearance remains unverified.':'No dedicated side opening on the access side. Check the route to space.'):'';
+ $('exit').disabled=hole||eva||!free(0,adj());diagram(v);
+ let test=innerFit(selected,2);if(!test.ok)$('reminder').textContent='EVA disabled · clear diameter '+fmt(2*(g.sampleAp-g.hole))+' m · bay depth '+fmt(test.bay)+' m · both must reach '+clearance()+' m.'
+}
+function angleAt(j){let e=.65*g.d/g.R;return -g.angle/2+e+j*(g.angle-2*e)/g.K}
+
+let extraStart=0,spMode=0,sp=null,spNprev=0;
+function rankTriangles(a,b){
+ return Math.abs(a.rms-b.rms)>1e-8?a.rms-b.rms:a.worst-b.worst
+}
+// Small-displacement condensed stiffness at the mating centre.
+// Generalised translation is [u, (B/2)*rotation]. Loads are [F, M/(B/2)].
+function stiffness(p){
+ const K=seq(6,()=>Array(6).fill(0)),r=p.B/2,d=g.d,t=p.t;
+ let volume=0;
+ for(const [id,[x,z]] of p.links){
+   let A=p.roots[id],y=p.plane-p.join,dx=x-A[0],dy=p.plane-A[1],dz=z-A[2];
+   const L=Math.hypot(dx,dy,dz),a=dx/L,b=dy/L,c=dz/L;
+   const v=[a,b,c,(y*c-z*b)/r,(z*a-x*c)/r,(x*b-y*a)/r];
+   const k=pi*d*t/(4*L);
+   volume+=L*pi*(d*d+d*t+t*t)/12;
+   for(let i=0;i<6;i++)for(let j=0;j<6;j++)K[i][j]+=k*v[i]*v[j];
+ }
+ const L=seq(6,()=>Array(6).fill(0)),scale=Math.max(...K.map((row,i)=>row[i]));
+ for(let i=0;i<6;i++)for(let j=0;j<=i;j++){
+   let x=K[i][j];for(let q=0;q<j;q++)x-=L[i][q]*L[j][q];
+   if(i===j&&!(x>scale*1e-11))return {volume,free:true};
+   L[i][j]=i===j?Math.sqrt(x):x/L[j][j];
+ }
+ const axes=seq(6,j=>{
+   let z=Array(6).fill(0);
+   for(let i=j;i<6;i++){
+     let x=+(i===j);for(let q=j;q<i;q++)x-=L[i][q]*z[q];
+     z[i]=x/L[i][i];
+   }
+   return 1/z.reduce((s,x)=>s+x*x,0);
+ });
+ return {volume,axes};
+}
+function assess(options){
+ const valid=options.filter(p=>!p.issue);
+ for(let p of valid)p.mech=stiffness(p);
+ const stable=valid.filter(p=>!p.mech.free);
+ const maxima=seq(6,j=>Math.max(...stable.map(p=>p.mech.axes[j])));
+ for(let p of stable){
+   p.mech.relative=p.mech.axes.map((k,i)=>k/maxima[i]);
+   p.mech.score=Math.min(...p.mech.relative);
+ }
+ return stable.sort((a,b)=>b.mech.score-a.mech.score||a.mech.volume-b.mech.volume)[0];
+}
+const priorities=['Stiffness','Mass','Assembly','Angles'];
+const presets=[[35,35,15,15],[30,35,25,10],[65,15,10,10]];
+const locked=new Set(),indices=[0,1,2,3];
+let current=presets[0].slice(),basis=current.slice(),lastMoved=-1,demoReset=false;
+function allocate(source,moved=-1,value=0){
+ const out=current.slice(),free=indices.filter(i=>!locked.has(i)&&i!==moved);
+ let budget=100-[...locked].reduce((s,i)=>s+out[i],0);
+ if(moved>=0){
+   if(locked.has(moved))return out;
+   out[moved]=Math.min(budget,Math.max(0,Math.round(value)));
+   budget-=out[moved];
+ }
+ const sum=free.reduce((s,i)=>s+source[i],0);
+ const parts=free.map(i=>({i,n:budget*(sum?source[i]/sum:1/free.length)}));
+ for(let {i,n} of parts)out[i]=Math.floor(n);
+ const left=100-out.reduce((s,x)=>s+x,0);
+ parts.sort((a,b)=>(b.n%1)-(a.n%1)||a.i-b.i).slice(0,left).forEach(({i})=>out[i]++);
+ return out;
+}
+function syncWeights(){
+ let fixed=[...locked].reduce((s,i)=>s+current[i],0);
+ indices.forEach(i=>{
+   let field=$('wt'+i),btn=$('lock'+i),on=locked.has(i);
+   field.max=on?100:100-fixed;
+   field.value=current[i];field.disabled=on||fixed===100;
+   field.setAttribute('aria-valuetext',current[i]+' percent');
+   btn.disabled=!on&&locked.size>=2;
+   btn.textContent=on?'🔒 Locked':'Lock';
+   btn.setAttribute('aria-pressed',String(on));
+   btn.setAttribute('aria-label',(on?'Unlock ':'Lock ')+priorities[i]);
+   $('pctW'+i).textContent=current[i]+'%';
+ });
+ $('lockStatus').textContent=locked.size+' of 2 locked · '+fixed+'% fixed · '+(100-fixed)+'% available · 100% total';
+ $('unlockWeights').disabled=!locked.size;
+}
+function readPriorities(source){
+ const tokens=source.replace(/\/\/[^\n\r]*/g,' ').replace(/([{}=])/g,' $1 ').trim().split(/\s+/);
+ let at=0;
+ function take(w){if(tokens[at++]!==w)throw Error('Expected '+w)}
+ take('PH_STATION_RING_SETTINGS');take('{');
+ const sections=['STANDARD','ECONOMY','STIFFNESS_FIRST'],result=[],keys=['stiffnessPercent','massPercent','assemblyPercent','anglesPercent'];
+ let version=false;
+ while(tokens[at]!=='}'){
+   const name=tokens[at++];
+   if(name==='schemaVersion'&&!version){take('=');take('1');version=true;continue}
+   const idx=sections.indexOf(name);
+   if(idx<0||result[idx])throw Error('Unknown or duplicate section or key');
+   take('{');let row=[];
+   while(tokens[at]!=='}'){
+     const key=keys.indexOf(tokens[at++]);
+     if(key<0||row[key]!==undefined)throw Error('Unknown or duplicate priority in '+name);
+     take('=');const n=tokens[at++];
+     if(!/^(0|[1-9]\d?|100)$/.test(n))throw Error('Use whole percentages from 0 to 100');
+     row[key]=Number(n);
+   }
+   take('}');
+   if(!keys.every((_,j)=>Number.isInteger(row[j]))||row.reduce((a,b)=>a+b,0)!==100)throw Error(name+' needs four weights totalling 100');
+   result[idx]=row;
+ }
+ take('}');
+ if(!version||at!==tokens.length||!sections.every((_,i)=>result[i]))throw Error('Expected schema 1 and three complete presets');
+ return result;
+}
+const factory=presets.map(row=>row.slice());
+function usePresets(rows,label){
+ presets.splice(0,3,...rows.map(row=>row.slice()));
+ current=allocate(presets[0]);lastMoved=-1;syncWeights();
+ $('cfgStatus').textContent=label+' · Standard applied to unlocked weights';
+ $('anchors').value='trade';refresh();
+}
+$('cfgFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value='';let rows;
+ try{rows=readPriorities(await file.text())}
+ catch(err){$('cfgStatus').textContent='Settings unchanged · '+err.message;return}
+ usePresets(rows,file.name);
+};
+function preference(){
+ return current.map(x=>x/100);
+}
+function tradeStudy(options,weights){
+ const viable=options.filter(p=>!p.issue&&!p.mech.free);
+ if(!viable.length)return null;
+ const vMin=Math.min(...viable.map(p=>p.mech.volume)),nMin=Math.min(...viable.map(p=>p.links.length));
+ for(let p of viable){
+   const m=p.mech;
+   m.overall=Math.sqrt(m.score*Math.exp(m.relative.reduce((s,x)=>s+Math.log(x),0)/6));
+   m.quality=1/(1+(p.rms/60)**2);
+   m.factors=[m.overall,vMin/m.volume,nMin/p.links.length,m.quality];
+ }
+ const calculate=(p,w)=>Math.exp(p.mech.factors.reduce((s,x,i)=>s+w[i]*Math.log(x),0));
+ const choose=w=>viable.slice().sort((a,b)=>calculate(b,w)-calculate(a,w)||b.mech.score-a.mech.score||a.mech.volume-b.mech.volume||a.links.length-b.links.length||a.rms-b.rms)[0];
+ for(let p of viable)p.mech.utility=calculate(p,weights);
+ return {pick:choose(weights),examples:presets.map(w=>choose(allocate(w).map(x=>x/100)))};
+}
+function costUI(p){
+ const panel=$('tradePanel');panel.hidden=!spMode||!!p.issue;
+ if(panel.hidden)return;
+ syncWeights();
+ const result=$('tradeResult');
+ if(!p.trade){result.textContent='No fully restrained layout. Check the six load cases.';return}
+ const a=p.trade.pick,b=p.best;
+ const change=x=>(x>=1?'+':'')+((x-1)*100).toFixed(1)+'%';
+ result.innerHTML='<div style="font-size:17px;margin:12px 0;color:#75ebd5"><b>Weighted choice · '+p.names(a)+'</b>　'+a.links.length+' braces · '+(2*a.links.length)+' ends</div>'+
+ 'Compared with the angle winner · brace mass '+change(a.mech.volume/b.mech.volume)+' · end connections '+change(a.links.length/b.links.length)+' · lowest stiffness '+(b.mech.free?'unrestrained':(100*b.mech.score).toFixed(1)+'%')+' → '+(100*a.mech.score).toFixed(1)+'%'+
+ '<p style="margin:10px 0 0">'+['Standard','Economy','Stiffness first'].map((s,i)=>s+'　<b>'+p.names(p.trade.examples[i])+'</b>').join('　　 ')+'</p>'+
+ ($('anchors').value!=='trade'?'<small>Preview follows the selected override. Use Weighted to apply the choice.</small>':'');
+}
+function compareUI(p){
+ const el=$('mechanics'),{best,balanced,names}=p;
+ el.hidden=!spMode||!!p.issue;
+ if(el.hidden)return;
+ const pc=x=>(100*x).toFixed(1)+'%',title=o=>o?names(o):'Unrestrained';
+ let h='<h2>Local stiffness · six independent load cases</h2><p>X along the ring tangent · Y along the spoke toward the centre · Z normal to the ring. F = force, M = moment about the named axis.</p>';
+ h+='<p><b>Closest to 60°　'+title(best)+'</b>　　 <b style="color:#ffb567">Balanced stiffness　'+title(balanced)+'</b></p>';
+ h+='<div style="overflow:auto"><table style="width:100%;text-align:right;white-space:nowrap;border-spacing:10px 6px"><thead><tr><th style="text-align:left">Inner crossings</th><th>RMS</th><th>FX</th><th>FY</th><th>FZ</th><th>MX</th><th>MY</th><th>MZ</th><th>Lowest</th><th>Mass</th><th>Ends</th><th>Score</th></tr></thead><tbody>';
+ for(let o of p.options.filter(o=>!o.issue)){
+   let m=o.mech;
+   h+='<tr style="background:'+(o.key===p.key?'#243f55':'transparent')+'"><td style="text-align:left"><button data-pick="'+o.key+'">'+names(o)+'</button></td><td>'+o.rms.toFixed(2)+'°</td>'+
+   (m.free?'<td colspan="7">Unrestrained or ill-conditioned</td>':m.relative.map(x=>'<td style="color:'+(x>.999999?'#75ebd5':'inherit')+'">'+pc(x)+'</td>').join('')+'<td style="color:#ffb567">'+pc(m.score)+'</td>')+
+   '<td>× '+(m.volume/best.mech.volume).toFixed(2)+'</td><td>'+2*o.links.length+'</td><td style="color:#75ebd5">'+(m.free?'—':(100*m.utility).toFixed(2))+'</td></tr>';
+ }
+ el.innerHTML=h+'</tbody></table></div><p>100% = stiffest available layout in each column. Balanced maximises the lowest of the six percentages. Brace mass is relative to the angle winner. Ends count both ends of each brace. Score uses the current priorities on a 0–100 scale. Click a row’s frame button to inspect it.</p><details><summary>Model and limits</summary><p>Rigid port, fixed ring crossings, pin-jointed solid tapered bars, equal elastic modulus, small displacements. The 6 × 6 stiffness matrix includes force and rotation coupling. Each test applies one load at the mating centre and leaves the other five motions free. Stiffness is the reciprocal of the corresponding diagonal compliance. Each span uses its angle-optimised brace pattern. No ring or saddle flexibility, joint bending, buckling, yield, combined loads or KSP joint physics. A local stiffness comparison only.</p></details>';
+}
+function planSpoke(){
+ const rate=+$('spL').value,ref=junctionAt(rate),menu=$('anchors');
+ const options=[];
+ for(let i=Math.ceil(g.K/2)-1;i>=0;i--){
+   let base=junctionAt(rate,i,ref.base);
+   options.push(base);
+   if(base.hi-base.lo>1&&!base.issue)options.push(junctionAt(rate,i,ref.base,true));
+ }
+ const legacy=options.filter(p=>!p.issue&&p.roots.length===4).sort(rankTriangles)[0];
+ const best=options.filter(p=>!p.issue).sort(rankTriangles)[0];
+ const balanced=assess(options),trade=tradeStudy(options,preference());
+ const pref=menu.value, names=o=>o.roots.length+' pts · F'+o.lo+'–F'+o.hi;
+ const html='<option value="trade">Auto · weighted</option><option value="auto">Auto · closest to 60°</option>'+(balanced?'<option value="balanced">Auto · balanced stiffness</option>':'')+options.map(o=>'<option value="'+o.key+'" '+(o.issue?'disabled':'')+'>'+names(o)+(o===legacy?' · v10 best':'')+'</option>').join('');
+ if(menu.dataset.signature!==html){menu.innerHTML=html;menu.dataset.signature=html}
+ const manual=options.find(o=>o.key===pref&&!o.issue);
+ menu.value=manual?manual.key:pref==='trade'?'trade':pref==='balanced'&&balanced?'balanced':'auto';
+ return {...(manual||(menu.value==='trade'&&trade?.pick)||(menu.value==='balanced'?balanced:best)||ref),trade,best,balanced,options,legacy,reference:ref.lo,names};
+}
+function junctionAt(rate,index,fixedBase,expanded=false){
+ let {K,D,R,N,n,d,angle,section}=g;
+ if(spNprev!==N){
+ let list=seq(N,i=>i+1).filter(v=>N%v===0);
+ $('spCount').innerHTML=list.map(v=>'<option>'+v+'</option>').join('');
+ $('spCount').value=list.includes(4)?4:list.includes(3)?3:list.includes(2)?2:N;spNprev=N
+ }
+ let circular=$('spN').value==='round';$('spRound').disabled=circular;if(circular)$('spRound').selectedIndex=1;
+ let B=+$('spD').value,k=circular?8:+$('spN').value,round=$('spRound').selectedIndex===1,l=rate*Math.max(D,B),count=+$('spCount').value,step=N/count;
+ let face=seq(n,i=>i).sort((a,b)=>cos(g.normal(a))-cos(g.normal(b)))[0],a=section(face,0,d/2),b=section((face+1)%n,0,d/2),t=B*d/D,w=t*1.3,depth=t*.65;
+ let lo=Math.floor((K-1)/2),hi=K-lo;
+ const chord=j=>2*(R+a[0])*sin(angleAt(K-j));
+ while(lo>0&&chord(lo)<B*.84){lo--;hi++}
+ if(index!==undefined){lo=index;hi=K-lo}
+ let alpha=angleAt(hi),x=(R+a[0])*sin(alpha),z=Math.abs(a[1]),wall=R-(R+a[0])*cos(alpha),base=fixedBase??Math.max(wall+d/2,-g.min),plane=base+l,join=plane+depth/2,start=plane+depth,
+ stop=Math.max(g.D*.6,B*.6,count>1?(B+t)/(2*sin(pi/count)):0),end=R-stop,available=end-start,issue='';
+ if(Math.abs(sin(g.normal(face)))>1e-6)issue='Roll this profile to 0° or 180° for a symmetric inward face.';
+ else if(layout.slice(lo,hi).some(v=>v===1))issue='Open Frame bays interrupt the junction footprint.';
+ else if(seq(hi-lo,i=>i+lo).some(j=>layout[j]===2&&(gapFace(face,j)||cropped(face,j)||cropped((face+1)%n,j))))issue='The saddle opening removes an inner rail or its crossing. Rotate the saddle.';
+ else if(seq(hi-lo,i=>i+lo).some(j=>closed(face,j)&&skinDoors[face+','+j]))issue='An EVA hatch occupies the attachment face. Remove it or change the footprint.';
+ else if(wall+d/2>=plane-depth/2)issue='These crossings extend into the port plane.';
+ else if(available<B*.35||R-base<stop)issue='Insufficient radial space. Increase the radius or reduce spoke diameter or count.';
+ else if(R-join<=B*.5||count>1&&(R-join)*sin(pi/count)<B/2)issue='Neighbouring ports overlap. Reduce the spoke count or diameter.';
+ else if(seq(hi-lo,i=>i+lo).some(j=>openBay(face,j)))issue='Restore the inward face bracing or panel before attaching a spoke.';
+ let da=tau/k,h=k===4?da/2:da-Math.atan2(sin(da),2.25+cos(da)),angles=seq(k,i=>2*da*Math.floor(i/2)+(i%2?h:-h)+(k===6?pi/2:0)),idx=k===4?0:1;
+ // Start at the lower right corner for square, right midpoint for six or eight.
+ if(k===6)angles=seq(k,i=>2*da*Math.floor(i/2)+(i%2?h:-h));
+ let coords=[[1,-1],[1,1],[-1,1],[-1,-1]];
+ if(round&&k===8)angles=seq(8,i=>i*pi/4);
+ if(round&&k===6)angles=seq(k,i=>i*da-pi/6);
+ let roots=coords.map(([u,v])=>[u*x,u?wall:-a[0],v*z]);
+ if(expanded){
+   const rail=(j,sign)=>[(R+a[0])*sin(angleAt(j)),R-(R+a[0])*cos(angleAt(j)),sign*z];
+   roots=[rail(hi,-1),...seq(hi-lo+1,i=>rail(hi-i,1)),...seq(hi-lo,i=>rail(lo+i,-1))];
+ }
+ const M=roots.length,H=M/2,key=lo+'-'+M;
+ let normals=angles.map((v,i)=>v+((angles[(i+1)%k]-v+tau)%tau)/2);
+ const outer=(i,r=0)=>{let point=pt(angles[i],B/2),offset=pt(normals[i]-pi/k,r/cos(pi/k));return point.map((v,j)=>v-offset[j])};
+ let tips=angles.map((a,i)=>round?pt(a,B/2-w/2):outer(i,w/2));
+ // Each inner edge has one common tip. Fill the intervening collar edges
+ // with a fan from the shared inner corner. Each seam is used exactly twice.
+ const original=k===4?[0,1,2,3]:k===6?[1,2,4,5]:round?[0,2,4,6]:[1,3,5,7];
+ const choices=[original];
+ if(k===6)choices.push([0,2,3,5]);
+ if(k===8&&!round)choices.push([0,2,4,6]);
+ // A path through successive rail edges and collar tips defines a triangular strip.
+ // Solve the upper half, then rotate its connectivity by 180 degrees.
+ if(expanded){
+   const points=tips.map(t=>[t[0],plane,t[1]]);
+   function cost(A,B,C){
+     const dist=(x,y)=>Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);
+     const a=dist(B,C),b=dist(A,C),c=dist(A,B);
+     const angle=(a,b,c)=>Math.acos(Math.max(-1,Math.min(1,(b*b+c*c-a*a)/(2*b*c))))*180/pi;
+     const x=angle(a,b,c),y=angle(b,c,a);
+     return (x-60)**2+(y-60)**2+(120-x-y)**2;
+   }
+   const optimized=[];
+   for(const start of new Set(choices.map(c=>c[0]).concat(round&&k===8?[0]:[0,1]))){
+     const end=start+k/2;
+     let prev=new Map([[start,{score:0,path:[start]}]]);
+     for(let i=1;i<=H;i++){
+       let next=new Map();
+       for(let [from,state] of prev){
+         let score=state.score;
+         for(let j=from;j<=end;j++){
+           if(j>from)score+=cost(roots[i],points[j-1],points[j]);
+           if(i===H&&j!==end)continue;
+           if(i<H&&points[j][2]<-1e-8)continue;
+           let val=score+(i<H?cost(roots[i],roots[i+1],points[j]):0);
+           if(!next.has(j)||val<next.get(j).score)next.set(j,{score:val,path:state.path.concat(j)});
+         }
+       }
+       prev=next;
+     }
+     const half=prev.get(end).path.slice(0,H);
+     optimized.push(half.concat(half.map(j=>j+k/2)));
+   }
+   choices.splice(0,choices.length,...optimized);
+ }
+ function fan(shared){
+ const links=[],strip=[];
+ for(let i=0;i<M;i++){
+   let next=(i+1)%M,first=shared[i],last=i===M-1?shared[0]+k:shared[next];
+   links.push([i,tips[first%k],0]);
+   strip.push([i,first-shared[0]]);
+   for(let j=first;j<last;j++){
+     links.push([next,tips[j%k],0]);
+     strip.push([i+1,j-shared[0]]);
+   }
+ }
+ strip.push([M,k]);
+ const triangles=links.map(([i,T],m)=>{
+   const [j,U]=links[(m+1)%links.length];
+   const tip=q=>[q[0],plane,q[1]], id=q=>'S'+(1+tips.indexOf(q));
+   const P=i===j?[roots[i],tip(T),tip(U)]:[tip(T),roots[i],roots[j]];
+   const ids=i===j?['R'+(i+1),id(T),id(U)]:[id(T),'R'+(i+1),'R'+(j+1)];
+   const lengths=P.map((_,h)=>Math.hypot(...P[(h+1)%3].map((x,d)=>x-P[(h+2)%3][d])));
+   const angles=P.map((_,h)=>{
+     const a=lengths[h],b=lengths[(h+1)%3],c=lengths[(h+2)%3];
+     return Math.acos(Math.max(-1,Math.min(1,(b*b+c*c-a*a)/(2*b*c))))*180/pi
+   });
+   return {ids,angles,lengths,error:Math.max(...angles.map(v=>Math.abs(v-60)))};
+ });
+ const values=triangles.flatMap(t=>t.angles),rms=Math.sqrt(values.reduce((s,v)=>s+(v-60)**2,0)/values.length);
+ const worst=Math.max(...triangles.map(t=>t.error)),lim=triangles.findIndex(t=>t.error===worst);
+ return {links,strip,shared,triangles,rms,worst,lim,low:Math.min(...values),high:Math.max(...values)};
+ }
+ const chosen=choices.map(fan).sort(rankTriangles)[0];
+ return {...chosen,key,expanded,rate,circular,B,k,round,l,count,step,face,lo,hi,x,z,wall,base,plane,join,start,stop,end,available,issue,angles,roots,tips,outer,t,w,depth,normals,alpha}
+}
+function spokeUI(){
+ sp=planSpoke();costUI(sp);compareUI(sp);let {B,k,round,l,count,face,lo,hi,x,z,plane,join,stop,available,issue,roots,links,outer,t,w,depth,angles}=sp;
+ for(let el of document.querySelectorAll('[data-sp]'))el.setAttribute('aria-pressed',+el.dataset.sp===spMode);
+ $('spDetail').style.display=spMode&&!issue?'grid':'none';
+ $('spNote').textContent=!spMode?'No junction fitted. Select Port only, Fit spoke or Ring plan to explore the connection.':issue||'Face '+letter(face)+' · B'+(lo+1)+'–B'+hi+' · '+sp.names(sp)+' · Gold marks the selected crossings. The port stays fixed when changing frames.';
+ if(!spMode||issue)return;
+ let sc=94/Math.max(x,z,B/2),xy=([u,v])=>[134+sc*u,120-sc*v],ln=(a,b,c,sw=2)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+sw+'"/>',dot=(a,r,c)=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+r+'" fill="'+c+'"/>',outline=(r)=>'M'+angles.map((_,i)=>xy(outer(i,r))).join('L')+'Z';
+ let pts=roots.map(([u,y,v])=>xy([u,v])),art=pts.map((p,i)=>ln(p,pts[(i+1)%roots.length],grey,4)).join('');
+ art+=links.map(([i,end,d])=>ln(pts[i],xy(end),d?gold:cyan,d?3:2)).join('');
+ art+=round?'<circle cx="134" cy="120" r="'+(B-w)/2*sc+'" stroke="'+gold+'" stroke-width="'+sc*w+'" fill="none"/>':'<path d="'+outline(0)+outline(w)+'" fill="'+gold+'" fill-rule="evenodd"/>';
+ art+=pts.map(p=>dot(p,5,cyan)).join('')+label(134,248,roots.length+' inner rail crossings',grey,15);
+ const map=(r,a)=>[405+100*r*cos(a)/g.R,120+100*r*sin(a)/g.R];
+ for(let i=0;i<g.N;i++){let a=tau*(i+.5)/g.N-pi/2;art+=ln(map(g.R-g.D*.13,a),map(g.R+g.D*.13,a),grey,2)}
+ art+='<circle cx="405" cy="120" r="100" stroke="#92afc6" stroke-width="7" fill="none"/>';
+ for(let i=0;i<count;i++){let a=tau*i/count-pi/2;art+=ln(map(g.R,a),map(g.R-join,a),cyan,6);if(spMode>1)art+=ln(map(g.R-join,a),map(stop,a),grey,4);art+=dot(map(g.R-join,a),4,gold)}
+ art+='<circle cx="405" cy="120" r="'+100*stop/g.R+'" fill="none" stroke="#efb264" stroke-dasharray="4 4"/>'+label(405,248,'Reserved centre · '+count+' ports',grey,15);
+ $('spFig').innerHTML='<svg viewBox="0 0 540 260">'+art+'</svg>';
+ $('spTitle').textContent=links.length+' straight braces · '+(k+roots.length)+' triangles';
+ const top=i=>[22+i*496/roots.length,43],bottom=j=>[22+j*496/k,110];
+ let band=label(270,15,'Inner face · unfolded junction · repeated seam',grey,13);
+ sp.strip.forEach(([i,j],m)=>{
+   let A=top(i),B=bottom(j);
+   if(m){
+     let [r,u]=sp.strip[m-1],C=r===i?bottom(u):top(r);
+     band+='<polygon points="'+[A,B,C].join(' ')+'" fill="'+(m===sp.lim+1?'#bd7432':r===i?'#133e43':'#20364e')+'"/>';
+   }
+ });
+ sp.strip.slice(1).forEach(([i,j],m)=>{
+   let [r,u]=sp.strip[m],C=r===i?bottom(u):top(r);
+   band+=label((top(i)[0]+bottom(j)[0]+C[0])/3,4+(top(i)[1]+bottom(j)[1]+C[1])/3,m+1,'#fff',12)
+ });
+ band+=ln(top(0),top(roots.length),grey,3)+ln(bottom(0),bottom(k),gold,4);
+ for(let [i,j] of sp.strip)band+=ln(top(i),bottom(j),cyan,2);
+ for(let i=0;i<=roots.length;i++)band+=dot(top(i),4,cyan)+label(top(i)[0],35,'R'+(i%roots.length+1),cyan,12);
+ for(let j=0;j<=k;j++)band+=dot(bottom(j),4,gold)+label(bottom(j)[0],129,'S'+((j+sp.shared[0])%k+1),gold,12);
+ $('strip').innerHTML='<svg style="min-width:'+Math.max(0,roots.length*36)+'px" viewBox="0 0 540 138" aria-label="Ring joints R and spoke tips S">'+band+'</svg>';
+ const pos=j=>22+496*j/g.K;
+ let diagram=label(270,15,'Inner face · selected crossings in gold',grey,13);
+ for(let y of [42,80])diagram+=ln([22,y],[518,y],grey,3);
+ for(let j=0;j<=g.K;j++){
+   let active=j===lo||j===hi||(sp.expanded&&j>lo&&j<hi),color=active?gold:'#637b8c',x=pos(j);
+   diagram+=ln([x,42],[x,80],color,active?3:1);
+   for(let y of [42,80])diagram+=dot([x,y],active?5:2,color);
+   if(active||g.K<=13)diagram+=label(x,active&&j===hi&&pos(hi)-pos(lo)<34?30:102,'F'+j,color,12);
+ }
+ $('crossingMap').innerHTML='<svg viewBox="0 0 540 110">'+diagram+'</svg>';
+ const deg=x=>x.toFixed(1)+'°',T=sp.triangles[sp.lim];
+ const h=T.lengths.indexOf(Math.max(...T.lengths)),u=(h+1)%3,v=(h+2)%3;
+ const beta=T.angles[u]*pi/180,scale=140/T.lengths[h];
+ const P=[20,148],Q=[160,148],V=[20+scale*T.lengths[v]*cos(beta),148-scale*T.lengths[v]*sin(beta)];
+ $('anglePanel').innerHTML='<div style="display:flex;gap:12px;align-items:center"><svg style="width:43%" viewBox="0 0 180 176">'+
+ ln(P,Q,gold,2)+ln(P,V,gold,2)+ln(Q,V,gold,2)+label(V[0],V[1]-8,T.ids[h],gold)+label(20,165,T.ids[u],gold)+label(160,165,T.ids[v],gold)+'</svg><div style="flex:1"><small>Points · span · RMS ↓</small><div style="max-height:185px;overflow:auto">'+
+ sp.options.map(o=>'<div style="display:flex;justify-content:space-between;color:'+(o.key===sp.key?gold:grey)+'"><span>'+sp.names(o)+'</span><b>'+(o.issue?'Unavailable':deg(o.rms))+'</b></div>').join('')+'</div></div></div>'+
+ '<div style="color:'+gold+'">Largest deviation · #'+(sp.lim+1)+'<br>'+T.angles.map((a,i)=>T.ids[i]+' '+deg(a)).join(' · ')+'</div>'+
+ '<details><summary>All '+sp.triangles.length+' triangles · '+3*sp.triangles.length+' angles</summary>'+sp.triangles.map((t,m)=>'<div style="display:grid;grid-template-columns:30px repeat(3,1fr);font-size:13px;color:'+(m===sp.lim?gold:grey)+'"><b>#'+(m+1)+'</b>'+t.angles.map((a,i)=>'<span>'+t.ids[i]+' '+deg(a)+'</span>').join('')+'</div>').join('')+'</details>';
+ $('spNumbers').innerHTML=Object.entries({'Selected RMS error':deg(sp.rms),'Best 4-point RMS':deg(sp.legacy.rms),'Interior angle range':deg(sp.low)+' – '+deg(sp.high),'Footprint · chord × height':fmt(2*x)+' × '+fmt(2*z)+' m',['Transition · '+Math.round(sp.rate*100)+'%']:fmt(l)+' m','Mating radius':fmt(g.R-join)+' m','End section':fmt(1000*w)+' × '+fmt(1000*depth)+' mm','Spoke to reserved centre':fmt(g.R-join-stop)+' m','Reserved radius':fmt(stop)+' m'}).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')
+}
+
+let mode=0,view=0,yaw=-.48,tilt=.66,mask=[],g,cache,cam=0;
+function geometry(){
+ let D=+$('diam').value,R=+$('radius').value,N=+$('count').value,n=+$('shape').value,q=+$('round').value/100,rot=$('roll').selectedIndex*pi/4,grade=$('grade').selectedIndex,
+ [d,f,b]=[[.05,.025,.0171875],[.065,.040625,.0325],[.08,.056,.048]][grade].map(v=>D*v),
+ angle=tau/N,L=angle*R,K=Math.max(1,Math.round(L/(D*.5))),a=tau/n,h=n===4?a/2:a-Math.atan2(sin(a),2.25+cos(a)),H=D/2,
+ v=seq(n,i=>rot+2*a*Math.floor(i/2)+(i%2?h:-h)),normal=i=>rot+i*a;
+ function section(i,t,inset=0){
+ let u=q*H,offset=Math.max(0,inset-u)/cos(pi/n),corner=j=>{let p=pt(v[j%n],(1-q)*H),z=pt(normal(j)-pi/n,-offset);return [p[0]+z[0],p[1]+z[1]]};
+ let base=mix(corner(i),corner(i+1),Math.max(0,Math.min(1,2*t-.5))),arc=pt(normal(i)+Math.min(0,4*t-1)*pi/n+Math.max(0,4*t-3)*pi/n,Math.max(0,u-inset));
+ return [base[0]+arc[0],base[1]+arc[1]]
+ }
+ const steps=q? [0,.0625,.125,.1875,.25,.75,.8125,.875,.9375,1]:[0,1];
+ let max=(1-q)*H*Math.max(...v.map(cos))+q*H,min=(1-q)*H*Math.min(...v.map(cos))-q*H;
+ let lip=d*.5+f*.5+.05,hole=lip+.075,ap=H*((1-q)*cos(h)+q);let profile=seq(n,i=>steps.slice(0,-1).map(t=>section(i,t))).flat(),sampleAp=Math.min(...profile.map(([x,y],j)=>{let [a,b]=profile[(j+1)%profile.length],l=Math.hypot(a-x,b-y);return l<1e-10?Infinity:Math.abs(a*y-b*x)/l}));return {sampleAp,lip,hole,ap,D,R,N,n,q,rot,grade,d,f,b,angle,L,K,H,section,steps,max,min,normal}
+}
+function fill(kind){mask=seq(g.n,i=>seq(g.K,j=>[false,true,j<Math.ceil(g.K/2),cos(g.normal(i))<-.001,!(i===0&&j===Math.floor(g.K/2))][kind]))}
+function closed(i,j){if(!free(i,j))return false;return mode===2?mask[i][j]===true:mode===1}
+function build(){
+ let {D,R,N,n,q,grade,d,f,b,angle,L,K,H,section,steps}=g,mesh=[],cuts=view===2?2:5;
+ const rail=[182,203,220],brace=[74,209,187],frame=[244,167,82],joint=[127,157,179],skin=[154,192,218],
+ p=(u,c)=>[(R+c[0])*sin(u),R-(R+c[0])*cos(u),c[1]],
+ quad=(a,b,c,d,col)=>mesh.push([a,b,c,d,col]),
+ sub=(a,b)=>a.map((x,i)=>x-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{let l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+ function rod(A,B,w,col,endW=w){
+ let U=unit(sub(B,A)),V=unit(cross(U,Math.abs(U[2])<.9?[0,0,1]:[1,0,0])),W=cross(U,V),cnt=view===2?5:9;
+ let C=seq(cnt,i=>V.map((x,j)=>w*.5*(x*cos(tau*i/cnt)+W[j]*sin(tau*i/cnt))));
+ const add=(a,b)=>a.map((x,i)=>x+b[i]);
+ C.forEach((v,i)=>{let t=C[(i+1)%cnt];quad(add(A,v),add(B,v.map(x=>x*endW/w)),add(B,t.map(x=>x*endW/w)),add(A,t),col)})
+ }
+ let edge=.65*d/R,at=j=>-angle/2+edge+j*(angle-2*edge)/K,axis=i=>section(i%n,0,d*.5),parts=view===2?2:4;
+ for(let i=0;i<n;i++){
+ let A=axis(i),B=axis(i+1);
+ if(view!==3)for(let e of [-1,1]){
+ let a=e*angle/2,b=a-e*edge;
+ function rim(t){let x=section(i,t),y=section(i,t,1.3*d);return [p(a,x),p(a,y),p(b,y),p(b,x)]}
+ for(let k=1;k<steps.length;k++){let s=rim(steps[k-1]),t=rim(steps[k]);for(let z=0;z<4;z++)quad(s[z],s[(z+1)%4],t[(z+1)%4],t[z],frame)}
+ }
+ for(let j=0;j<K;j++){
+ if(view===3&&(j<sp.lo||j>=sp.hi))continue;let a=at(j),y=at(j+1),m=(a+y)/2,jump=Math.max(1,Math.ceil((y-a)/.085));
+ if(!cropped(i,j))for(let k=0;k<jump;k++)rod(p(a+(y-a)*k/jump,A),p(a+(y-a)*(k+1)/jump,A),d,rail);
+ if(view===3&&j===sp.hi-1)for(let h=1;h<steps.length;h++){let u=section(i,steps[h-1],d*.5),v=section(i,steps[h],d*.5);if(Math.hypot(...sub(u,v))>1e-8)rod(p(y,u),p(y,v),f,joint)}
+ if((j||view===3)&&(keep(j)||!gapFace(i,j)))for(let k=1;k<steps.length;k++){
+ let x=section(i,steps[k-1],d*.5),z=section(i,steps[k],d*.5);if(Math.hypot(...sub(x,z))>1e-8)rod(p(a,x),p(a,z),f,joint)}
+ if(view===0&&cut&&cos(g.normal(i))>.001||openBay(i,j)||layout[j]===2&&i===n/2)continue;
+ if(!closed(i,j)){
+ if(grade===1){rod(p(a,A),p(m,B),b,brace);rod(p(m,B),p(y,A),b,brace)}
+ else{rod(p(a,A),p(y,B),b,brace);if(grade===2)rod(p(a,B),p(y,A),b,brace)}
+ }else{
+ let shape=skinDoors[i+','+j];
+ if(shape){
+ let {pos}=sizeAt(i,j),mid=(a+y)/2,r=clearance()/2,k=view===2?16:48;
+ function coord(x,h,z){
+ let v=pos(h),u=mid+x/(R+v[0]),out=pt(g.normal(i),z);
+ return p(u,[v[0]+out[0],v[1]+out[1]])
+ }
+ function loop(s,z,square=shape===2){return seq(k,h=>{let t=tau*h/k,w=s/(square?Math.max(Math.abs(cos(t)),Math.abs(sin(t))):1);return coord(w*cos(t),w*sin(t),z)})}
+ function trim(A,B,color){for(let h=0;h<k;h++){let l=(h+1)%k;quad(A[h],A[l],B[l],B[h],color)}}
+ let W=loop(r+.075,.045),V=loop(r,.045),Z=loop(r-.03,.055);
+ trim(loop(r+.075,-.01),W,[133,85,40]);trim(W,V,frame);trim(V,Z,[39,57,72]);
+ for(let z=0;z<5;z++)trim(loop((r-.03)*z/5,.055),loop((r-.03)*(z+1)/5,.055),[211,215,217]);
+ trim(loop(.13,.075,false),loop(.095,.075,false),[215,103,27]);
+ for(let h=0;h<6;h++)rod(coord(0,0,.07),coord(...pt(tau*h/6,.115),.07),.022,[42,64,80])
+ }
+
+ let t0=a,t1=y,shade=skin.map(v=>v*((i+j)%2?.94:1));
+ for(let k=0;k<jump;k++)for(let l=1;l<steps.length;l++){
+ let u=t0+(t1-t0)*k/jump,v=t0+(t1-t0)*(k+1)/jump,x=section(i,steps[l-1],.008*D),z=section(i,steps[l],.008*D);
+ quad(p(u,x),p(u,z),p(v,z),p(v,x),shade);
+ if(k===0&&j>0){let s=section(i,steps[l-1],.007*D),t=section(i,steps[l],.007*D),end=u+.009*D/R;quad(p(u,s),p(u,t),p(end,t),p(end,s),[65,94,115])}
+ }
+ }
+ }
+ }
+function insert(j,v){
+ let a=at(j),tx=cos(a),ty=sin(a),th=.009*D,depth=th/2,metal=[107,145,176],rim=[235,160,79],door=[205,213,216],dark=[40,61,75],active=j===selected&&view===0;
+ let Q=(x,y)=>{let A=p(a,x);return [A[0]+y*tx,A[1]+y*ty,A[2]]};
+ let contour=inset=>seq(n,i=>steps.slice(0,-1).map(t=>section(i,t,inset))).flat(),ell=r=>seq(view===2?16:48,i=>pt(tau*i/(view===2?16:48),r));
+ function band(A,B,z,col){for(let i=0;i<A.length;i++){let k=(i+1)%A.length;quad(Q(A[i],z),Q(A[k],z),Q(B[k],z),Q(B[i],z),col)}}
+ function wall(A,x,y,col){for(let i=0;i<A.length;i++){let k=(i+1)%A.length;quad(Q(A[i],x),Q(A[k],x),Q(A[k],y),Q(A[i],y),col)}}
+ function disc(A,z,col){band(A,A.map(()=>[0,0]),z,col)}
+ let outside=contour(.5*d),border=hatchPoints(clearance()/2+.075),inner=hatchPoints(clearance()/2);
+ for(let e of [-1,1]){
+ let z=e*depth,on=v.dir&(e<0?1:2);
+ if(v.kind===3){disc(outside,z,metal);continue}
+ if(v.kind===1){
+ disc(outside,z,metal);
+ if(on){let W=ringData(v),A=ell(W.B/2),B=ell(W.B/2-W.w),top=z+e*W.t/2;
+ band(A,B,top,rim);wall(A,z,top,dark);wall(B,z,top,dark)}
+ }else{
+ band(outside,border,z,metal);band(border,inner,z+.0001*e,on?rim:dark);
+ if(!v.open){disc(inner,z,door);
+ if(on){let r=.15*clearance();for(let i=0;i<6;i++)rod(Q([0,0],z),Q(pt(i*pi/3,r),z),D*.014,dark);
+ band(ell(r),ell(.8*r),z+e*.006*D,rim)}
+ }
+ }
+ }
+ if(v.kind===2&&v.open)wall(inner,-depth,depth,dark)
+}
+for(let j=1;j<K;j++)if(!auto.has(j)&&frames[j]?.kind)insert(j,frames[j]);
+function spider(j,dir){
+ const a=at(j),tx=cos(a),ty=sin(a),ring=D*.25,wide=.65*d,ax=.325*d,cnt=view===2?20:64;
+ function point2(c,z){let v=p(a,c);return [v[0]+tx*z,v[1]+ty*z,v[2]]}
+ let section2=i=>{let u=i*tau/cnt;return [[ring,-ax/2],[ring-wide,-ax/2],[ring-wide,ax/2],[ring,ax/2]].map(([r,z])=>point2(pt(u,r),z))};
+ for(let i=0;i<cnt;i++){let x=section2(i),y=section2(i+1);for(let k=0;k<4;k++)quad(x[k],x[(k+1)%4],y[(k+1)%4],y[k],frame)}
+ for(let i=0;i<n;i++){let v=p(a,pt(g.normal(i),ring-wide/2));for(let k of [i,i+1])rod(p(a,axis(k)),v,d*.42,brace)}
+}
+for(let [j,dir] of auto){if($('mount').selectedIndex===1)insert(j,mountAt(j));else spider(j,dir)}
+for(let {a,b:y,k} of runs)if(k===2){
+ let i=n/2,theta=g.normal(i),u=(at(a)+at(y))/2,span=at(y)-at(a),axisY=[cos(u),sin(u),0],base=section(i,.5,d/2),normal=[-sin(u)*cos(theta),cos(u)*cos(theta),-sin(theta)],axisX=cross(normal,axisY),
+ center=p(u,base),width=Math.hypot(...sub(axis(i),axis(i+1))),dia=Math.min(.48*D,.83*width,.79*span*(R+base[0])),r=dia/2,w=dia*1.3*d/D;
+ let pos=(x,y,z)=>center.map((c,m)=>c+x*axisY[m]+y*axisX[m]+z*normal[m]);
+ let steps2=Math.max(2,Math.ceil(span/.055));
+ for(let k=0;k<steps2;k++){
+ let x=at(a)+span*k/steps2,z=at(a)+span*(k+1)/steps2;
+ for(let h=1;h<steps.length;h++){
+ let v=section(i,steps[h-1],d*.5),q=section(i,steps[h],d*.5);
+ quad(p(x,v),p(x,q),p(z,q),p(z,v),[97,141,174])
+ }}
+ let loop=(h,rad,z)=>pos(rad*cos(h*pi/24),rad*sin(h*pi/24),z);
+ for(let h=0;h<48;h++){
+ let lift=d*.55,top=lift+w*.25;
+ quad(loop(h,r,top),loop(h+1,r,top),loop(h+1,r-w,top),loop(h,r-w,top),frame);
+ quad(loop(h,r,0),loop(h+1,r,0),loop(h+1,r,top),loop(h,r,top),joint);
+ quad(loop(h,r-w,top),loop(h+1,r-w,top),pos(0,0,top),pos(0,0,top),[65,107,139])
+ }
+}
+
+
+extraStart=mesh.length;
+ if(spMode&&!sp.issue){
+ let {B,k,round,face,lo,hi,x,z,wall,plane,join,start,end,angles,roots,tips,links,outer,t,w,depth}=sp;
+ const xyz=(pair,y)=>[pair[0],y,pair[1]],silver2=[162,193,221],green=[91,223,191],amber=[246,176,94],blue=[114,174,223];
+ function collar(y1,y2){
+ let n=round?(view===2?40:96):k,outline=i=>{
+ let a=round?pt(tau*i/n,B/2):outer(i%k),b=round?pt(tau*i/n,B/2-w):outer(i%k,w);
+ return [xyz(a,y1),xyz(a,y2),xyz(b,y2),xyz(b,y1)]};
+ for(let i=0;i<n;i++){let p=outline(i),q=outline(i+1);for(let j=0;j<4;j++)quad(p[j],p[(j+1)%4],q[(j+1)%4],q[j],amber)}
+ }
+ // Endpoints coincide with existing rail / transverse frame intersections.
+ for(let [i,q,direct] of links)rod(roots[i],xyz(q,plane),d,direct?silver2:green,t);
+ collar(plane-depth/2,join);
+ if(spMode>=2){
+ let half=depth*.5,finish=view===3?Math.min(end-depth,start+B*.65):end-depth,span=finish-start,cnt=Math.max(1,Math.round(span/(B*.5)));
+ let vertex=(i,y)=>xyz(pt(angles[i%k],(B-t)/2),y);
+ if(sp.circular)for(let j=1;j<cnt;j++){let y=start+span*j/cnt;for(let i=0;i<48;i++)rod(xyz(pt(i*tau/48,(B-t)/2),y),xyz(pt((i+1)*tau/48,(B-t)/2),y),f*B/D,joint)}
+ collar(join,start);if(view!==3)collar(finish,end);
+ for(let i=0;i<k;i++){
+ let P=y=>vertex(i,y),Q=y=>vertex(i+1,y);
+ rod(P(start),P(finish),t,rail);
+ for(let j=0;j<cnt;j++){
+ let a=start+span*j/cnt,b1=start+span*(j+1)/cnt,mid=(a+b1)/2;
+ if(j&&!sp.circular)rod(P(a),Q(a),f*B/D,joint);
+ if(grade===1){rod(P(a),Q(mid),b*B/D,blue);rod(Q(mid),P(b1),b*B/D,blue)}
+ else{rod(P(a),Q(b1),b*B/D,blue);if(grade===2)rod(Q(a),P(b1),b*B/D,blue)}
+ }
+ }
+ }
+ }
+
+ return mesh
+}
+function paint(fast=false){
+ const canvas=$('model'),W=canvas.width=fast?760:1440,H=canvas.height=fast?386:730,ctx=canvas.getContext('2d'),im=ctx.createImageData(W,H),pix=im.data,depth=new Float32Array(W*H).fill(-1e9),
+ count=[1,2,g.N,1][view],R=g.R,rot=seq(count,i=>(i-(count-1)/2)*g.angle),
+ turns=rot.map(a=>[cos(a),sin(a)]),C=cos(yaw),S=sin(yaw),T=sin(tilt),V=cos(tilt);
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ function cam(p,u){
+ let x=p[0]*u[0]-(p[1]-R)*u[1],y=p[0]*u[1]+(p[1]-R)*u[0],z=p[2],f=y*C-x*S;
+ return [C*x+S*y,-T*f-V*z,-V*f+T*z]
+ }
+ if(view!==3)for(let u of turns)for(let k=0;k<=16;k++)for(let i=0;i<g.n;i++)for(let t of [0,.25,.75]){
+ let a=g.angle*(k/16-.5),[r,z]=g.section(i,t),[x,y]=cam([(R+r)*sin(a),R-(R+r)*cos(a),z],u);
+ x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1)
+ }
+ if(spMode&&!sp.issue&&view!==2){
+ for(let u of turns)for(let i=view===3?0:extraStart;i<cache.length;i++)for(let j=0;j<4;j++){
+ let [x,y]=cam(cache[i][j],u);x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1)
+ }}
+ let scale=.88*Math.min(W/(x1-x0),H/(y1-y0)),dx=(W-scale*(x0+x1))/2,dy=(H-scale*(y0+y1))/2;
+ function tri(a,b,c,col){
+ let x=a[0],y=a[1],z=a[2],i=b[0]-x,j=b[1]-y,k=b[2]-z,l=c[0]-x,m=c[1]-y,n=c[2]-z,det=i*m-j*l;if(Math.abs(det)<.00001)return;
+ let X=j*n-k*m,Y=k*l-i*n,light=.44+.66*Math.max(0,(-.35*X-.61*Y+.71*det)*Math.sign(det)/Math.hypot(X,Y,det));
+ let end=Math.min(W-1,Math.ceil(Math.max(x,b[0],c[0]))),start=Math.max(0,Math.floor(Math.min(x,b[0],c[0]))),last=Math.min(H-1,Math.ceil(Math.max(y,b[1],c[1])));
+ for(let v=Math.max(0,Math.floor(Math.min(y,b[1],c[1])));v<=last;v++)for(let u=start;u<=end;u++){
+ let s=((u-x)*m-(v-y)*l)/det,t=((v-y)*i-(u-x)*j)/det;
+ if(s<-.00001||t<-.00001||s+t>1.00001)continue;
+ let D=z+s*k+t*n,h=v*W+u;if(D<depth[h])continue;depth[h]=D;let r=4*h;pix[r]=col[0]*light;pix[r+1]=col[1]*light;pix[r+2]=col[2]*light;pix[r+3]=255
+ }}
+ for(let [index,u] of turns.entries()){
+ const screen=p=>{let [x,y,z]=cam(p,u);return [x*scale+dx,y*scale+dy,z*scale]};
+ let limit=spMode&&!sp.issue&&index%sp.step!==0?extraStart:cache.length;for(let i=0;i<limit;i++){let f=cache[i];let a=screen(f[0]),b=screen(f[1]),c=screen(f[2]),d=screen(f[3]);tri(a,b,c,f[4]);tri(a,c,d,f[4])}
+ }
+ ctx.putImageData(im,0,0)
+}
+const letter=i=>'ABCDEFGH'[i],label=(x,y,t,c='#d8e6ee',s=13)=>'<text x="'+x+'" y="'+y+'" font-size="'+s+'" text-anchor="middle" fill="'+c+'">'+t+'</text>';
+function profile(){
+ const {R,n,q,N,K,H,L,steps,d,section,normal,angle,max,min}=g;
+ let point=p=>[91+66*p[0]/H,89-66*p[1]/H],loop=w=>'M'+seq(n,i=>steps.map(t=>point(section(i,t,w)))).flat().join('L')+'Z';
+ let art='<circle cx="91" cy="89" r="66" fill="none" stroke="#50718a" stroke-dasharray="3 4"/><path d="'+loop(0)+loop(1.3*d)+'" fill-rule="evenodd" fill="#ffb365"/>';
+ for(let i=0;i<n;i++){let [x,y]=point(section(i,0,d*.5)),a=normal(i);art+='<circle cx="'+x+'" cy="'+y+'" r="'+(66*d/g.D)+'" fill="#e1edf6" stroke="#2f5669"/>'+label(91+80*cos(a),93-80*sin(a),letter(i),'#86ebd8',12)}
+ for(let i=0;i<N;i++){
+ let a=(i-.5)*angle,b=(i+.5)*angle,P=r=>[239+49*cos(r),89+49*sin(r)];
+ art+='<path d="M'+P(a)+' A49,49 0 0 1 '+P(b)+'" fill="none" stroke="'+(i===0?'#ffb365':'#63849b')+'" stroke-width="14"/><circle cx="'+P(a)[0]+'" cy="'+P(a)[1]+'" r="1.7" fill="#102231"/>'
+ }
+ art+=label(239,86,N+' ×', '#f0f7ff',16)+label(239,104,fmt(360/N)+'°','#79e5d2')+label(91,190,'Inner ←    → Outer')+label(239,190,'Ring plan');
+ $('profile').innerHTML='<svg viewBox="0 0 304 202">'+art+'</svg>';
+ $('metrics').innerHTML=Object.entries({'Module angle':fmt(360/N)+'°','Centreline arc':fmt(L)+' m','Inner / outer arc':fmt((R+min)*angle)+' / '+fmt((R+max)*angle)+' m','Bays per module':K+' × '+fmt(L/K)+' m','Rail Ø':fmt(d*1000)+' mm','Frame · width × axial':fmt(1300*d)+' × '+fmt(650*d)+' mm','Ring outer Ø':fmt(2*(R+max))+' m','Central opening Ø':fmt(2*(R+min))+' m'}).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
+ $('pct').textContent=Math.round(q*100)+'%';
+}
+function matrix(){
+ let {K,n}=g,style=' style="grid-template-columns:68px repeat('+K+',minmax(37px,1fr))"',s='<div'+style+'><span>Face / Bay</span>'+seq(K,j=>'<button class="axis" data-col="'+j+'">'+(j+1)+'</button>').join('')+'</div>',cnt=0;
+ for(let i=0;i<n;i++){
+ let a=letter(i);s+='<div'+style+'><button data-row="'+i+'" class="axis">'+a+'</button>'+seq(K,j=>{let c=closed(i,j),o=openBay(i,j);cnt+=+c;return '<button '+(free(i,j)?'':'disabled')+' class="'+(o?'hole':c?'skin':'bare')+'" data-cell="'+i+','+j+'" title="'+a+' · Bay '+(j+1)+'">'+(layout[j]===2&&i===n/2?'F':o?'O':c?(['P','R','S'][skinDoors[i+','+j]||0]):'L')+'</button>'}).join('')+'</div>'
+ }
+ let scroll=$('matrix').scrollLeft;$('matrix').innerHTML=s;$('matrix').scrollLeft=scroll;
+ $('stats').textContent=K+' bays · '+runs.length+' section(s) · '+cnt+' skin panels';
+ $('status').textContent='P = panel · L = lattice · O = open · F = saddle floor　·　Bay 1 at the left end in Outer face view. Face letters follow the profile above.';
+}
+function refresh(){
+ let next=geometry(),reset=!g||g.K!==next.K||g.n!==next.n;let resize=g&&g.D!==next.D;g=next;removed=0;if(reset){layout=[];skinDoors={};target='';fill(2);frames=seq(g.K,blank);selected=Math.floor(g.K/2);if(first){setLayout(0);mode=0;fill(0);first=false}}else if(resize)frames.forEach(x=>x.B=g.D/2);
+ $('cut').disabled=view!==0;$('cut').setAttribute('aria-pressed',view===0&&cut);for(let j=1;j<g.K;j++)if(frames[j].kind===2&&!innerFit(j,frames[j].dir).ok){frames[j].kind=0;removed++}
+ ranges();spokeUI();if(view===3&&(!spMode||sp.issue))view=0;$('detailBtn').disabled=!spMode||!!sp.issue;outerUI();innerUI();
+ for(let [key,val] of [['mode',mode],['view',view],['cam',cam]])document.querySelectorAll('[data-'+key+']').forEach(e=>e.setAttribute('aria-pressed',+e.dataset[key]===val));
+ profile();matrix();cache=build();paint()
+}
+function camera(i){cam=i;[yaw,tilt]=[[-.48,.66],[0,pi/2],[0,0],[pi,0],[2.46,.57]][i]}
+document.addEventListener('click',e=>{
+ let t=e.target.closest('button');if(!t||t.disabled)return;let v=t.dataset;
+ if('lock'in v||t.id==='unlockWeights'){
+   if(t.id==='unlockWeights')locked.clear();
+   else if(locked.has(+v.lock))locked.delete(+v.lock);
+   else if(locked.size<2)locked.add(+v.lock);
+   lastMoved=-1;syncWeights();costUI(sp);return;
+ }
+ if(t.id==='factoryConfig'){usePresets(factory,'Built-in presets');return}
+ if(t.id==='reset'){if(!demoReset){locked.clear();current=presets[0].slice();lastMoved=-1;syncWeights()}spMode=0;spNprev=0;for(let [id,i] of Object.entries({spN:1,spD:1,spL:1,anchors:0,spRound:0}))$(id).selectedIndex=i;$('mount').selectedIndex=0;$('start').innerHTML='';for(let [id,i] of Object.entries({clear:1,shape:1,diam:3,grade:1,radius:2,count:4,roll:0}))$(id).selectedIndex=i;$('round').value=0;mode=view=0;g=null;first=true;layout=[];cut=false;camera(0)}
+ else if('weights'in v||t.id==='applyTrade'){if('weights'in v){current=allocate(presets[+v.weights]);lastMoved=-1;syncWeights()}$('anchors').value='trade'}
+ else if(v.pick){$('anchors').value=v.pick}
+ else if(t.id==='saddleDemo'){demoReset=true;try{$('reset').click()}finally{demoReset=false}$('shape').value='8';$('spN').value='8';$('spD').value='2.5';spMode=2;view=0;camera(4);refresh();for(let j=sp.lo;j<sp.hi;j++)layout[j]=2}
+ else if(v.demo){demoReset=true;try{$('reset').click()}finally{demoReset=false}$('shape').value=v.demo==='round'?'8':v.demo;$('spN').value=v.demo;$('spD').value='2.5';spMode=2;view=3;camera(4)}
+ else if('sp'in v){spMode=+v.sp;cut=false;view=spMode===3?2:0;camera(spMode===3?1:spMode?4:0)}
+ else if('layout'in v)setLayout(+v.layout);
+ else if('bay'in v){$('start').value=$('end').value=v.bay;layout[+v.bay]=(layout[+v.bay]+1)%3}
+ else if(t.id==='applyRange'){let a=+$('start').value,b=+$('end').value;layout.fill($('scheme').selectedIndex,Math.min(a,b),Math.max(a,b)+1)}
+ else if('hatch'in v){if(t.disabled||!target)return;let val=+v.hatch;if(val)skinDoors[target]=val;else delete skinDoors[target];cut=false}
+ else if(t.id==='cut')cut=!cut;
+ else if(t.id==='exit')openSide();
+ else if('example'in v){if(v.example!=='clear')layout=[];example(v.example)}
+ else if('station'in v)selected=+v.station;
+ else if('kind'in v){let obj=frames[selected];obj.kind=+v.kind;if(obj.kind===2&&obj.dir===3)obj.dir=2}
+ else if('dir'in v)frames[selected].dir=+v.dir;
+ else if('door'in v)frames[selected].open=!!+v.door;
+ else if(t.id==='circle')$('round').value=100;
+ else if('mode'in v)mode=+v.mode;
+ else if('view'in v){view=+v.view;if(view===3)camera(4)}
+ else if('cam'in v)camera(+v.cam);
+ else{
+ if(mode!==2)fill(mode);mode=2;
+ if('fill'in v){skinDoors={};fill(+v.fill)}
+ if('cell'in v){delete skinDoors[v.cell];let [i,j]=v.cell.split(',').map(Number);mask[i][j]=mask[i][j]===2?false:mask[i][j]?2:true}
+ if('row'in v){for(let key in skinDoors)if(key.split(',')[0]===v.row)delete skinDoors[key];let r=mask[+v.row];r.fill(!r.every(Boolean))}
+ if('col'in v){for(let key in skinDoors)if(key.split(',')[1]===v.col)delete skinDoors[key];let j=+v.col,z=!mask.every(row=>row[j]);mask.forEach(row=>row[j]=z)}
+ }
+ refresh()
+});
+$('mount').onchange=refresh;$('outer').onchange=()=>{target=$('outer').value;outerUI()};$('ring').onchange=()=>{frames[selected].B=+$('ring').value;refresh()};$('spOpts').oninput=refresh;
+syncWeights();
+$('weightBars').oninput=e=>{
+ if(!/^wt[0-3]$/.test(e.target.id))return;
+ const i=+e.target.id.slice(2);
+ if(i!==lastMoved){basis=current.slice();lastMoved=i}
+ current=allocate(basis,i,+e.target.value);syncWeights();$('anchors').value='trade';refresh()
+};$('controls').oninput=refresh;
+let drag=null,busy=false,c=$('model');c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,tilt]};
+c.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.009;tilt=Math.max(-pi/2,Math.min(pi/2,drag[3]+(e.clientY-drag[1])*.009));cam=-1;
+ if(!busy){busy=true;requestAnimationFrame(()=>{busy=false;if(drag)paint(true)})}};
+c.onlostpointercapture=()=>{drag=null;document.querySelectorAll('[data-cam]').forEach(e=>e.setAttribute('aria-pressed',cam===+e.dataset.cam));paint()};refresh();
+</script></html>
