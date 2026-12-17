@@ -34,6 +34,7 @@ namespace ProceduralHubs.Multi
 
         private void BeginWorkspace()
         {
+            if(exporting!=null){exporting=null;ReleaseGhost();}
             shelf=false;
             activeField=null;
             plan=lastPlan;

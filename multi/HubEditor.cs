@@ -277,7 +277,7 @@ namespace ProceduralHubs.Multi
 
         private void Lock(bool value)
         {
-            bool keyboard=value && (activeField!=null || shelf);
+            bool keyboard=value && (activeField!=null || shelf || exporting!=null);
             if (locked == value && keyboard==keyboardLocked) return;
             keyboardLocked=keyboard;
             if (value) InputLockManager.SetControlLock(ControlTypes.EDITOR_LOCK | (keyboard ? ControlTypes.KEYBOARDINPUT : 0), lockKey);
@@ -312,7 +312,7 @@ namespace ProceduralHubs.Multi
                 return;
             }
             if (displayed != owner.Current) { Sync(); BeginWorkspace(); }
-            else if (shipChanged && (!station || !invalidPlan)) Evaluate();
+            else if (exporting==null && shipChanged && (!station || !invalidPlan)) Evaluate();
             shipChanged = false;
             var matrix = GUI.matrix;
             try
@@ -328,10 +328,10 @@ namespace ProceduralHubs.Multi
                 if (draft.Tubes) window.height += (geometry ? 64 : 0) - 64 + (ports ? 32 : 0);
                 if (!draft.Tubes) window.height+=32+(dimensions ? 288 : 0);
                 window.width=station || shelf ? 608 : 398;
-                window.height=shelf ? 525 : station ? 755 : window.height+34;
+                window.height=exporting!=null ? 405 : shelf ? 525 : station ? 755 : window.height+34;
                 float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/(window.width+32)), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-                if (Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
+                if (exporting==null && Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
@@ -459,6 +459,7 @@ namespace ProceduralHubs.Multi
             }
             clearFocus=false;
             if (Button(window.width-44,3,35,"X")) { Close(); return; }
+            if(exporting!=null){DrawExport();GUI.DragWindow(new Rect(0,0,550,30));return;}
             int y = 33;
             if(Pick(10,y,131,"Station editor",station && !shelf,
                 "Plan linked ring segments, spokes and a hub."))
@@ -468,6 +469,13 @@ namespace ProceduralHubs.Multi
             { shelf=false; SwitchWorkspace(false); return; }
             if(Pick(309,y,79,"Presets",shelf))
             { ToggleShelf(); return; }
+            if(station && !shelf)
+            {
+                GUI.enabled=!invalidPlan && target!=null;
+                bool generate=Button(395,y,201,"Generate station");
+                GUI.enabled=true;
+                if(generate){PrepareStation();return;}
+            }
             if(shelf) { DrawShelf(); GUI.DragWindow(new Rect(0,0,550,30)); return; }
             y+=34;
             bool nextShow = GUI.Toggle(new Rect(10,y,160,26),show,"Show Preview");

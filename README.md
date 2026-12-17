@@ -1,5 +1,7 @@
 # Procedural Hubs
 
+**0.10.0 source preview** adds [named preset libraries and direct station craft export](docs/multi.md#station-export-0100). Build and in-game validation are pending.
+
 **0.9.0 experimental** adds a [station editor and reusable plans](docs/multi.md#station-editor-090) to PH-02. Standalone hubs remain independent.
 
 Build a station junction around the modules you already have. Procedural Hubs is a planned standalone mod for Kerbal Space Program 1.12.5. The goal is to let builders choose the position, diameter and finish of each connection in the editor.

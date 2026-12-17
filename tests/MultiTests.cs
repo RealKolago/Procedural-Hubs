@@ -342,9 +342,50 @@ internal static class MultiTests
         Console.WriteLine("Station geometry, round trips and 24 stock spacing cases passed");
     }
 
+    private static void StationExportCases()
+    {
+        foreach(int segments in new[]{7,12,16})
+        {
+            var p=StationPlan.Default;
+            p.Segments=segments;
+            p.Spokes=segments==7 ? 7 : segments==12 ? 6 : 4;
+            p.Pieces=segments==12 ? 1 : 2;
+            if(p.Spokes==7) { p.Core=p.MinimumCore(); p.Overall=Math.Max(p.Overall,p.Core+200); }
+            var tree=new StationTree(p);
+            Check(tree.Parts.Count==1+p.Spokes*p.Pieces+segments && tree.Seams==p.Spokes);
+            int pairs=0,free=0;
+            var ids=new HashSet<string>();
+            foreach(var item in tree.Parts)
+            {
+                Check(item.Parent==null ? ids.Count==0 : ids.Contains(item.Parent.Id));
+                Check(ids.Add(item.Id));
+                foreach(var link in item.Neighbors)
+                {
+                    Check(link.Value.Neighbors.ContainsValue(item));
+                    pairs++;
+                }
+                if(item.Shape.Curved)
+                    for(int i=2;i<=3;i++) if(!item.Neighbors.ContainsKey(i))free++;
+            }
+            Check(pairs==2*(tree.Parts.Count-1) && free==2*p.Spokes);
+            string craft=tree.Craft("Station");
+            Check(craft.Split(new[]{"link = "},StringSplitOptions.None).Length==tree.Parts.Count);
+            Check(craft.Split(new[]{"stationPlan = "},StringSplitOptions.None).Length==tree.Parts.Count+1);
+            Check(craft.Contains("schema = 13") && craft.Contains("attN = phSide0,"));
+        }
+        foreach(bool dock in new[]{false,true})
+        {
+            var p=StationPlan.Default;
+            if(dock)p.Dock=1;else p.Extra=100;
+            try { new StationTree(p); throw new Exception("Unexpected export"); }
+            catch(ArgumentException) {}
+        }
+    }
+
     public static void Main()
     {
         StationCases();
+        StationExportCases();
         NodeRemovalTests.Run();
         BodyTests.Run();
         CheckFit();
