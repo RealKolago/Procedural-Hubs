@@ -4,11 +4,11 @@ Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available un
 
 ## Station export 0.10.0
 
-**Source preview.** Windows compilation, stock KSP 1.12.5 loading, editor and flight validation are pending. Use a disposable save and back up PluginData. No ReCoupler installation is required to exercise the tree.
+**Experimental Windows build.** See the [field results](#field-results) and the [next editor plan](architecture/station-planner.md). Use a disposable save and back up PluginData. No ReCoupler installation is required to exercise the tree.
 
 ### Named presets
 
-Open Presets, choose Stations or Independent parts, and search by title. Save new stores a new file under GameData/ProceduralHubs/PluginData with a generated identifier. The two libraries are independent. There is no slot limit. The old Station0–7 and Part0–7 text files appear in their respective lists without a migration write. Select a row to load it, rename it, replace it or delete it. Confirm destructive actions with a second click. Loading a station role still prepares a single-part draft for Apply.
+Open Presets, choose Stations or Independent parts, and search by title. Save new stores a new file under GameData/ProceduralHubs/PluginData with a generated identifier. The two libraries are independent. There is no slot limit. The old Station0–7 and Part0–7 text files appear in their respective lists without a migration write. Select a row to load it, rename it, replace it or delete it. Confirm destructive actions with a second click. Each of the four Load buttons restores the **entire station plan**. The button selects which role to preview and prepare for Apply. Apply changes only the selected PH-02. Generate station uses the complete plan.
 
 ### Generate a complete craft
 
@@ -19,12 +19,33 @@ Open Presets, choose Stations or Independent parts, and search by title. Save ne
 
 Before export the editor held only a single role draft. The new overlay uses the same part profiles at their planned positions. The window owns the overlay and releases it on Back, replacement or shutdown. Only explicit shelf actions scan or write files. The generator builds a bounded tree on request and serialises on save. No active ship replacement or flight hooks are added.
 
-### Pending acceptance
+### Field results
 
-- Build with `python tools/build.py "<KSP root>" --multi` on Windows. Run the packaged offline checks. Confirm the DLL version, archive and existing station chart regression.
-- Open both legacy shelves, add at least nine entries each and verify search, scrolling, cancel, rename, duplicate names, replacement, deletion and restart. Check a malformed file and a read-only folder.
-- Export the default, seven segments with seven spokes and a split spoke plan. Check all names, transforms, dynamic node IDs, attachment directions and schema 13 fields after load and a second save. Check the hub root and both axial nodes when attaching the subassembly. Confirm blocked exports for external hardware and duplicate filenames.
-- Verify that closing the preview leaves the existing ship and attachments unchanged. Check the cockpit or probe needed for control separately. Test launch, quickload, revert and free seams without ReCoupler first. Check collider clearance, memory and repeated overlay cost. No game or performance results are claimed.
+Reported on 2026-12-17 and 2026-12-18 for PH-02 0.10.0 in the Windows KSP 1.12.5 development installation without ReCoupler. Build with `python tools/build.py "<KSP root>" --multi`. The local build, packaged offline tests, DLL version, archive integrity, backup and installation passed. Existing presets and PluginData were preserved. The following results are player reports, separate from the build checks.
+
+| ID | Check | Result |
+| --- | --- | --- |
+| T01 | Generate a station and import the VAB craft | PASS |
+| T02 | Named presets | PARTIAL. Saving, scrolling, renaming, replacing and deleting were observed. Confirm the four load actions below. |
+| T03 | Export and use a subassembly | PASS |
+| T04 | Split spokes | PASS. The 4-segment, 4-spoke example with two pieces per spoke shows 13 parts and 2.1875 m per piece. |
+| T05 | Odd segment count | PASS |
+| T06 | Save and reload | PASS |
+| T07 | Flight and physics without ReCoupler | NOT TESTED |
+| T08 | Flight with optional ReCoupler seam closure | DEFERRED. ReCoupler was absent. |
+
+**Finish T02.** Save a distinctive plan with 12 segments and 6 spokes, then change a dimension in the draft. Select the saved row and choose **Load Ring + inner**. Check that the saved dimensions return and the branch segment is selected. Repeat from the same preset with **Load Spoke**, **Load Station hub** and **Load Plain ring**. Expect the same plan each time with a different active role. No Apply is needed. Generate station should show all 19 parts with one piece per spoke, direct connections and zero extra length. A 4/4 station uses only branch segments, so it cannot demonstrate a plain segment in the assembled preview.
+
+**Ring section warning.** With Width 2000 mm, Height 1000 mm and both port diameters 1250 mm, “Enlarge ring section for ports” blocks generation. Set Height to at least 1250 mm. Width must accommodate the rim port and Height must accommodate both diameters. Ring dia. controls the centreline diameter and can stay at 20000 mm.
+
+### Remaining coverage
+
+Group results above do not certify every edge case. Retain these checks for regression testing.
+
+- Check both legacy libraries, at least nine entries each, search, cancellation, duplicate names, restart, malformed files and a read-only folder.
+- Inspect transforms, dynamic node IDs, attachment directions and schema 13 fields after a second save. Check both axial attachment choices on the hub and rejection of duplicate exports or external hardware.
+- Check preview teardown, unchanged existing attachments, collider clearance, memory and repeated overlay cost.
+- For T07 provide control and power, then check launch, quickload, revert and stability at the free seams. For T08 repeat with the optional mod and verify physical closure in flight. A visually continuous ring does not establish a joint.
 
 ## Station chart fix 0.9.0.1
 
