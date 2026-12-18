@@ -424,8 +424,26 @@ internal static class MultiTests
         p.Diameter=10000;
         p.Core=1250; p.Overall=2000;
         options=PlannerRules.Propose(p,0,out message);
-        Check(options.Count==1 && options[0].Diameter>10000 &&
-            options[0].Core>=p.MinimumCore() && options[0].Overall>=options[0].Core+200);
+        // The corrected hub still leaves enough space at the requested diameter.
+        int core=p.MinimumCore();
+        Check(options.Count==1 && options[0].Diameter==p.Diameter &&
+            options[0].Core==core && options[0].Overall==core+200 &&
+            options[0].Length>p.Port);
+
+        // At the exact spoke limit, one extra mm of section width needs
+        // exactly one extra mm of centreline diameter. Keep all other inputs.
+        p.Width=p.Diameter-2*p.Stub-(core+200)-2*p.Port;
+        for(int extraWidth=0;extraWidth<=1;extraWidth++)
+        {
+            var sample=p;
+            sample.Width+=extraWidth;
+            var expected=sample;
+            expected.Core=core;
+            expected.Overall=core+200;
+            expected.Diameter+=extraWidth;
+            options=PlannerRules.Propose(sample,0,out message);
+            Check(options.Count==1 && options[0].Equals(expected) && options[0].Length==sample.Port);
+        }
         p.Port=1700; p.Dock=1;
         Check(PlannerRules.Propose(p,0,out message).Count==0 && message.Contains("stock"));
         p=StationPlan.Default;
