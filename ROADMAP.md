@@ -15,6 +15,12 @@ The order reflects technical dependencies. Milestones have no committed release 
 
 [PH-Test-02](docs/measurements.md) verified one occupied generated side through launch and revert. The first paired VAB comparison is recorded. The [separate PH-02 experiment](docs/multi.md) is available for focused verification while the remaining milestone 1 measurements stay open. Start with 0, 1, 2 and 16 sides, then cover the intermediate counts, angle offsets, independent axial toggles and per-port diameters. Keep phSide0 on migrated craft. Check both ends of each connection before disabling a port. Reject overlap or use Auto Fit before mutating any attachment.
 
+## PH-02 station planner
+
+The [0.10.0 field results](docs/multi.md#field-results) cover export and editor workflows. Finish the preset role check, then test flight without ReCoupler. Track optional seam closure separately.
+
+The [0.11.0 plan and acceptance checks](docs/architecture/station-planner.md) cover a station draft independent of placed parts, a stock toolbar button, a scene preview, one Load station action, shared undo and redo, field diagnostics and Auto-Fix with parameter locks. Keep Configure hub for edits to a specific part. These changes are planned. The ring and truss studies remain separate.
+
 ## Planned modules
 
 The [ring and spoke study](docs/design/station-rings.md) adds an offline comparison for milestone 3. Validate saddle supports, hatch clearance and six-axis load behaviour before adopting the [preset file](docs/design/StationRingSettings.cfg) in the game.
