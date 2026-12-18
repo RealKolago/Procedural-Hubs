@@ -19,7 +19,7 @@ The order reflects technical dependencies. Milestones have no committed release 
 
 The [0.10.0 field results](docs/multi.md#field-results) cover export and editor workflows. Finish the preset role check, then test flight without ReCoupler. Track optional seam closure separately.
 
-The [0.11.0 plan and acceptance checks](docs/architecture/station-planner.md) cover a station draft independent of placed parts, a stock toolbar button, a scene preview, one Load station action, shared undo and redo, field diagnostics and Auto-Fix with parameter locks. Keep Configure hub for edits to a specific part. These changes are planned. The ring and truss studies remain separate.
+The [0.11.0 plan and acceptance checks](docs/architecture/station-planner.md) cover a station draft independent of placed parts, a stock toolbar button, a scene preview, one Load station action, shared undo and redo, field diagnostics and Auto-Fix with parameter locks. Keep Configure hub for edits to a specific part. The 0.11.0 source preview is ready for Windows build and editor validation. The ring and truss studies remain separate.
 
 ## Planned modules
 

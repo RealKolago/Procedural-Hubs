@@ -2,7 +2,7 @@
 
 **PH-02 0.10.0 experimental** adds [named presets and direct station export](docs/multi.md#station-export-0100). The Windows build and five editor test groups passed. [Preset testing is partial and flight checks remain open](docs/multi.md#field-results).
 
-**Planned for 0.11.0** · [Open the station planner from the VAB or SPH toolbar](docs/architecture/station-planner.md), even in an empty editor. The plan includes one-step preset loading, undo and redo, and guided geometry corrections.
+**PH-02 0.11.0 source preview** · [Open the station planner from the VAB or SPH toolbar](docs/multi.md#independent-planner-0110), even in an empty editor. Try Load station, draft history and lock-aware Auto-Fix. Windows compilation and in-game acceptance are pending.
 
 **0.9.0 experimental** adds a [station editor and reusable plans](docs/multi.md#station-editor-090) to PH-02. Standalone hubs remain independent.
 

@@ -1,6 +1,6 @@
 # PH+S station planner · 0.11.0
 
-**Agreed scope, 2026-12-18.** This is a plan for stock KSP 1.12.5. The [0.10.0 workflow and results](../multi.md#field-results) describe the installed version. Follow the [standalone architecture](ADR-0001-standalone-architecture.md) and [editor lifecycle](README.md#editor-lifecycle).
+**Agreed scope, 2026-12-18.** The [source preview](../multi.md#independent-planner-0110) targets stock KSP 1.12.5. The checks below remain acceptance targets until verified in the game. The [0.10.0 workflow and results](../multi.md#field-results) describe the installed version. Follow the [standalone architecture](ADR-0001-standalone-architecture.md) and [editor lifecycle](README.md#editor-lifecycle).
 
 ## Two ways to open the editor
 

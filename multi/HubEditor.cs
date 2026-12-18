@@ -64,18 +64,52 @@ namespace ProceduralHubs.Multi
             "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
         private readonly string[] presets = { "0.625", "1.25", "1.875", "2.5", "3.75", "5" };
 
-        internal static void Open(PHMulti hub)
+        internal System.Action OnPlannerClosed;
+        private bool plannerMode;
+        private Matrix4x4 anchor;
+        private Ghost NewGhost() => plannerMode ? new Ghost(null,anchor) : new Ghost(owner.part.transform,Matrix4x4.identity);
+
+        // A world-space frame fixed on opening. No temporary Part or GameObject.
+        private void CentrePreview()
+        {
+            var camera=EditorLogic.fetch.editorCamera;
+            if(camera==null) { anchor=Matrix4x4.identity; return; }
+            float span=station ? (plan.Diameter+plan.Width)*.001f : 12f;
+            float depth=Mathf.Max(10f,span/Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f));
+            var position=camera.ViewportToWorldPoint(new Vector3(.69f,.5f,depth));
+            anchor=Matrix4x4.TRS(position,camera.transform.rotation*Quaternion.Euler(62,0,0),Vector3.one);
+            ReleaseGhost();
+        }
+
+        internal static HubEditor Open(PHMulti hub)
         {
             var host = EditorLogic.fetch.gameObject;
-            var ui = host.GetComponent<HubEditor>();
-            if (ui == null || !ui.enabled) ui = host.AddComponent<HubEditor>();
+            foreach(var existing in host.GetComponents<HubEditor>())
+                if(existing.enabled) existing.Close();
+            var ui=host.AddComponent<HubEditor>();
+            ui.plannerMode=hub==null;
             ui.owner = hub;
             ui.draw = ui.Draw;
             ui.lockKey = "PH02-" + ui.GetInstanceID();
             ui.ReleaseGhost();
             ui.expert = false;
-            ui.Sync();
-            ui.BeginWorkspace();
+            if(ui.plannerMode)
+            {
+                ui.initial=Spec.Fresh;
+                ui.initial.EnableStubs();
+                ui.displayed=new Layout(ui.initial);
+                ui.selected=2;
+                ui.show=false;
+                ui.Stage(ui.initial);
+                ui.show=true;
+                ui.BeginWorkspace();
+                ui.station=true;
+                ui.CentrePreview();
+                ui.Replan();
+            }
+            else { ui.Sync(); ui.BeginWorkspace(); }
+            ui.StartHistory();
+            return ui;
         }
 
         private void OnEnable() => GameEvents.onEditorShipModified.Add(ShipModified);
@@ -235,6 +269,30 @@ namespace ProceduralHubs.Multi
                 Invalid(ex.Message);
                 return;
             }
+            if(plannerMode)
+            {
+                allowed=false;
+                preview="Planning only  /  Current craft unchanged";
+                metrics="Use Generate station for direct craft export";
+                status="Ready";
+                tint=Color.white;
+                if(!show) { ReleaseGhost(); return; }
+                if(dragging || sliderGrabbed)
+                {
+                    status="Release slider to refresh the 3D preview";
+                    return;
+                }
+                try
+                {
+                    if(ghost==null) ghost=NewGhost();
+                    if(!ghost.Available) { status="Overlay unavailable"; return; }
+                    if(station && plan.Dock==0 && plan.Extra==0)
+                        ghost.Station(new StationTree(plan));
+                    else { ghost.Single(target); status="Single part preview"; }
+                }
+                catch(System.ArgumentException ex) { ReleaseGhost(); status=ex.Message; }
+                return;
+            }
             int conflict;
             var error = owner.CheckEdit(target,out shift,out conflict);
             bool grows = target.TotalHeight > displayed.TotalHeight+.00001f || target.DisplayDiameter > displayed.DisplayDiameter+.00001f ||
@@ -268,7 +326,7 @@ namespace ProceduralHubs.Multi
             metrics = string.Format("Ports {0} -> {1}    Mass / cost factor {2:F2} -> {3:F2}",
                 PortCount(displayed.Spec),PortCount(draft),displayed.Factor,target.Factor);
             if (!show || !changed || (error != null && conflict < 0)) { ReleaseGhost(); return; }
-            if (ghost == null) ghost = new Ghost(owner.part.transform);
+            if (ghost == null) ghost = NewGhost();
             if (!ghost.Available) { status += " / Overlay unavailable"; return; }
             ghost.Set(displayed,target,shift,tint,conflict);
         }
@@ -277,7 +335,7 @@ namespace ProceduralHubs.Multi
 
         private void Lock(bool value)
         {
-            bool keyboard=value && (activeField!=null || shelf || exporting!=null);
+            bool keyboard=value;
             if (locked == value && keyboard==keyboardLocked) return;
             keyboardLocked=keyboard;
             if (value) InputLockManager.SetControlLock(ControlTypes.EDITOR_LOCK | (keyboard ? ControlTypes.KEYBOARDINPUT : 0), lockKey);
@@ -290,10 +348,12 @@ namespace ProceduralHubs.Multi
             GameEvents.onEditorShipModified.Remove(ShipModified);
             Lock(false);
             ReleaseChart();
+            OnPlannerClosed?.Invoke();
+            OnPlannerClosed=null;
             ReleaseGhost();
         }
 
-        private void Close()
+        internal void Close()
         {
             enabled = false;
             owner = null;
@@ -304,15 +364,15 @@ namespace ProceduralHubs.Multi
         private void OnGUI()
         {
             var editor = EditorLogic.fetch;
-            if (!HighLogic.LoadedSceneIsEditor || editor == null || owner == null ||
+            if (!HighLogic.LoadedSceneIsEditor || editor == null || (!plannerMode && (owner == null ||
                 owner.part == null || owner.Current == null || editor.ship == null ||
-                !editor.ship.parts.Contains(owner.part))
+                !editor.ship.parts.Contains(owner.part))))
             {
                 Close();
                 return;
             }
-            if (displayed != owner.Current) { Sync(); BeginWorkspace(); }
-            else if (exporting==null && shipChanged && (!station || !invalidPlan)) Evaluate();
+            if (!plannerMode && displayed != owner.Current) { Sync(); BeginWorkspace(); StartHistory(); }
+            else if (!plannerMode && exporting==null && shipChanged && (!station || !invalidPlan)) Evaluate();
             shipChanged = false;
             var matrix = GUI.matrix;
             try
@@ -329,14 +389,24 @@ namespace ProceduralHubs.Multi
                 if (!draft.Tubes) window.height+=32+(dimensions ? 288 : 0);
                 window.width=station || shelf ? 608 : 398;
                 window.height=exporting!=null ? 405 : shelf ? 525 : station ? 755 : window.height+34;
+                if(historyOpen) window.height=458;
+                else if(fixes!=null) window.height=540;
+                else if(!shelf && exporting==null) window.height+=42;
                 float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/(window.width+32)), 1.8f);
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
-                if (exporting==null && Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
+                if (!plannerMode && exporting==null && Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
                 window.y = Mathf.Clamp(window.y, 0, Screen.height/scale-window.height);
                 bool inside = window.Contains(Event.current.mousePosition);
                 var ev = Event.current;
                 clearFocus |= !inside && ev.rawType == EventType.MouseDown;
+                if(inside && !shelf && exporting==null && fixes==null && activeField==null &&
+                    ev.type==EventType.KeyDown && ev.control &&
+                    (ev.keyCode==KeyCode.Z || ev.keyCode==KeyCode.Y))
+                {
+                    Navigate(history.Cursor+(ev.keyCode==KeyCode.Y || ev.shift ? 1 : -1));
+                    ev.Use();
+                }
                 if(activeField!=null && ev.type==EventType.KeyDown) Key(ev);
                 if (clearFocus && !inside) Lock(false);
                 window = GUI.Window(GetInstanceID(), window, draw, "PH+S   /   Procedural Hubs and Stations");
@@ -440,7 +510,7 @@ namespace ProceduralHubs.Multi
         private static bool Whole(string input, out int value) =>
             int.TryParse(input,NumberStyles.None,CultureInfo.InvariantCulture,out value);
 
-        private void Draw(int id)
+        private void DrawBody(int id)
         {
             tip = null;
             committed=null;
@@ -580,14 +650,20 @@ namespace ProceduralHubs.Multi
             y += 28;
             if (Button(10,y,112,"Reset","Preview default settings before applying."))
             {
+                actionName="Reset";
                 if(station) { plan=StationPlan.Default; Replan(); return; }
                 var reset = Spec.Fresh;
                 reset.EnableStubs();
                 Stage(reset);
             }
             if (Button(127,y,120,"Cancel","Discard the draft and close the window.")) { Close(); return; }
+            if(plannerMode && Button(252,y,136,"Centre preview"))
+            {
+                CentrePreview();
+                if(target!=null && (!station || !invalidPlan)) Evaluate();
+            }
             GUI.enabled = allowed;
-            if (Button(252,y,136,"Apply","Apply the preview and move attached parts.") && allowed && target != null)
+            if (!plannerMode && Button(252,y,136,"Apply","Apply the preview and move attached parts.") && allowed && target != null)
             {
                 GUI.FocusControl(null);
                 var candidate = target;
@@ -596,6 +672,7 @@ namespace ProceduralHubs.Multi
                 {
                     owner.Select(selected);
                     Sync(true);
+                    StartHistory();
                     if(station) Replan();
                 }
                 else if (owner != null) { status = owner.result; tint = Color.red; }
@@ -685,13 +762,13 @@ namespace ProceduralHubs.Multi
                     Evaluate();
                 }
                 float start = Mathf.Sqrt(value/16000f);
-                float slide = GUI.HorizontalSlider(new Rect(225,y+6,163,20),start,0,1);
+                float slide = Slider(new Rect(225,y+6,163,20),start,0,1);
                 if (slide != start) SetEnd(top,Mathf.Max(1,Mathf.RoundToInt(slide*slide*16000)));
             }
             else if (value < -1)
             {
                 GUI.Label(new Rect(10,y,92,26),top ? topDegrees : bottomDegrees);
-                int next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(137,y+6,211,20),-value,10,850));
+                int next = Mathf.RoundToInt(Slider(new Rect(137,y+6,211,20),-value,10,850));
                 if (Button(103,y,30,"-","Decrease angle by 0.1 degrees.")) next=Mathf.Max(10,-value-1);
                 if (Button(354,y,34,"+","Increase angle by 0.1 degrees.")) next=Mathf.Min(850,-value+1);
                 if (next != -value) SetEnd(top,-next);
@@ -720,7 +797,7 @@ namespace ProceduralHubs.Multi
                         : (kind==0 ? draft.EdgeMm : kind==1 ? draft.PortMm : draft.CornerMm);
             int max=pct ? Spec.Full : kind==0 ? edgeMax : kind==1 ? portMax : cornerMax;
             int start=Mathf.Min(old,max), step=pct ? 1000 : 1;
-            int next=Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(191,y+6,119,20),start,0,Mathf.Max(1,max)));
+            int next=Mathf.RoundToInt(Slider(new Rect(191,y+6,119,20),start,0,Mathf.Max(1,max)));
             if (next==start) next=old;
             else if (pct) next=Mathf.RoundToInt(next/1000f)*1000;
             if (Button(126,y,32,"--",pct ? "-1 percentage point" : "-10 mm")) next=old-10*step;
@@ -760,6 +837,7 @@ namespace ProceduralHubs.Multi
                 "Overall is twice the side node radius. Top and Bottom change height.")) dimensions=!dimensions;
             if(Button(268,y,120,"Auto Fit","Recover the draft with Compact fit and keep the ports."))
             {
+                actionName="Auto Fit";
                 var fit=draft;
                 fit.Fit=FitMode.Compact;
                 fit.ManualMm=0;
@@ -811,7 +889,7 @@ namespace ProceduralHubs.Multi
             high=Mathf.Max(low,high);
             Field(y,sizeIds[i],sizeText[i]);
             float pos=high==low ? 0 : Mathf.Sqrt(Mathf.Clamp01((float)(value-low)/(high-low)));
-            float next=GUI.HorizontalSlider(new Rect(224,y+7,162,20),pos,0,1);
+            float next=Slider(new Rect(224,y+7,162,20),pos,0,1);
             if(next!=pos) SetSize(i,low+Mathf.RoundToInt((high-low)*next*next));
         }
 
@@ -860,7 +938,7 @@ namespace ProceduralHubs.Multi
             GUI.Label(new Rect(10,y,124,27),countText);
             int next = value;
             if (Button(135,y,26,"-") && next > min) --next;
-            next = Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(166,y+6,186,20),next,min,max));
+            next = Mathf.RoundToInt(Slider(new Rect(166,y+6,186,20),next,min,max));
             if (Button(360,y,28,"+") && next < max) ++next;
             if (next != value)
             {
@@ -943,7 +1021,7 @@ namespace ProceduralHubs.Multi
                     else Invalid("Length outside available range");
                 }
                 float start=Mathf.Clamp(length,min,max);
-                float slide=GUI.HorizontalSlider(new Rect(224,y+6,164,20),start,min,Mathf.Max(min+1,max));
+                float slide=Slider(new Rect(224,y+6,164,20),start,min,Mathf.Max(min+1,max));
                 if (slide!=start) ChangeArm(Mathf.Clamp(Mathf.RoundToInt(slide),min,max));
             }
             y+=32;
