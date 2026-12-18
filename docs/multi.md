@@ -2,6 +2,20 @@
 
 Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
+## Independent planner 0.11.0
+
+**Source preview.** Windows compilation, the extended offline suite, KSP editor checks, flight and performance measurements are pending. Build with `python tools/build.py "<KSP root>" --multi`. Preserve PluginData. Schema 13 and the direct craft format are unchanged.
+
+1. In an empty VAB or SPH, click the ring with six white spokes and a cyan hub. The stock toolbar button opens the station planner. **Centre preview** places the overlay in front of the current editor camera. The initial view stays fixed in world space while you move the camera. Use Configure hub on a placed PH-02 to edit that part with Apply.
+2. Select a row under Presets → Stations and click **Load station**. The complete plan opens on Station hub. Switch roles to inspect other dimensions. Keep independent part presets on their own tab.
+3. For direct plans the toolbar shows the entire station. With docking hardware or extra lengths it previews the selected part. Generate station still requires direct connections and zero extra length. Export to a VAB craft or subassembly, including from the SPH. Existing craft and files remain protected.
+4. **Auto-Fix** is available for invalid plans. Mark a field with **L** to exclude it from automatic correction. Manual changes, preset loads and Reset can still change its value. Auto-Fix preserves spoke count, ports, docking and extra hardware. Choose between tied segment counts, inspect the proposed values, then confirm or cancel. Select compatible stock docking sizes manually.
+5. Use **Undo**, **Redo** or **History** across draft tabs. With the pointer over the draft window and no text field active, use Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z. History covers draft edits including locks and corrections. Applying a part edit, resynchronising with KSP or closing the window ends the current history. Files and applied craft changes are outside draft undo. Set `PH_PLANNER.historyLimit` in Multi.cfg (default 100, range 1–1000).
+
+### Acceptance for the source preview
+
+Follow the [seven work packages](architecture/station-planner.md). Repeat the 12/6 export and 4/4 height case below. Include an empty editor, a loaded craft and an occupied part. Confirm a slider drag yields one edit, switching tabs yields none, invalid values return on Undo and a new edit clears Redo. Check focus against stock keyboard shortcuts, scene changes, icon cleanup and repeated preview memory use. Record 0.11.0 results separately from the historical tests.
+
 ## Station export 0.10.0
 
 **Experimental Windows build.** See the [field results](#field-results) and the [next editor plan](architecture/station-planner.md). Use a disposable save and back up PluginData. No ReCoupler installation is required to exercise the tree.

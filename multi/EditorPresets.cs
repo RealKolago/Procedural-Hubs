@@ -107,10 +107,11 @@ namespace ProceduralHubs.Multi
             catch(Exception e){presetStatus="Preset error: "+e.GetType().Name;}
         }
 
-        private void LoadSlot(string path,int partRole)
+        private void LoadSlot(string path)
         {
             try
             {
+                actionName=stationList ? "Load station" : "Load part";
                 string[] data=File.ReadAllLines(path);
                 if(stationList)
                 {
@@ -119,8 +120,8 @@ namespace ProceduralHubs.Multi
                     new Layout(loaded.Part(StationPlan.Hub));
                     if(!station) { solo=draft; soloSlot=selected; }
                     plan=loaded;
-                    role=partRole;
-                    page=2;
+                    role=StationPlan.Hub;
+                    page=0;
                     station=true;
                     Replan();
                 }
@@ -143,8 +144,6 @@ namespace ProceduralHubs.Multi
                     Stage(loaded.Spec);
                 }
                 shelf=false;
-                ReleaseGhost();
-                if(show) Evaluate();
                 GUI.FocusControl(null);
             }
             catch(Exception e) { presetStatus="Load failed: "+e.GetType().Name; }
@@ -172,9 +171,9 @@ namespace ProceduralHubs.Multi
             GUI.enabled=chosen!=null;
             if(stationList)
             {
-                for(int j=0;j<4;j++)if(Button(10+147*j,330,143,"Load "+roles[j]))LoadSlot(chosen.Path,j);
+                if(Button(10,330,582,"Load station")) LoadSlot(chosen.Path);
             }
-            else if(Button(10,330,582,"Load part"))LoadSlot(chosen.Path,-1);
+            else if(Button(10,330,582,"Load part"))LoadSlot(chosen.Path);
             GUI.enabled=true;
             GUI.Label(new Rect(10,366,80,26),"Name");
             string name=GUI.TextField(new Rect(90,366,500,26),presetName,56);

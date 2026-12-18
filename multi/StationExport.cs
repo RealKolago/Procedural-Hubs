@@ -18,7 +18,7 @@ namespace ProceduralHubs.Multi
                 activeField=null;
                 GUI.FocusControl(null);
                 ReleaseGhost();
-                ghost=new Ghost(owner.part.transform);
+                ghost=NewGhost();
                 if(ghost.Available)ghost.Station(candidate);
                 exporting=candidate;
                 exportSummary=candidate.Parts.Count+" parts / "+(candidate.Parts.Count-1)+" links / "+candidate.Seams+" open ring seams";

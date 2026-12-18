@@ -22,8 +22,7 @@ namespace ProceduralHubs.Multi
             new Color32(97,219,209,255), new Color32(255,215,73,255)
         };
         private static readonly string[] roles={"Ring + inner","Spoke","Station hub","Plain ring"};
-        private static readonly string[] titles={"Ring dia.","Segments","Width","Height","Inner stub","Spokes",
-            "Hub overall","Hub core","Port dia.","Rim dia.","Pieces","Other parts"};
+        private static readonly string[] titles=PlannerRules.Names;
         private static readonly string[] planIds={"D","N","W","H","E","S","B","C","P","R","K","A"};
         private static readonly int[] low={10000,3,1000,1000,100,2,2000,1250,625,625,1,0};
         private static readonly int[] high={150000,64,8000,8000,1200,16,32000,31800,5000,5000,12,10000};
@@ -68,11 +67,12 @@ namespace ProceduralHubs.Multi
         private void Replan()
         {
             activeField=null;
-            values[0]=plan.Diameter; values[1]=plan.Segments; values[2]=plan.Width;
-            values[3]=plan.Height; values[4]=plan.Stub; values[5]=plan.Spokes;
-            values[6]=plan.Overall; values[7]=plan.Core; values[8]=plan.Port;
-            values[9]=plan.Rim; values[10]=plan.Pieces; values[11]=plan.Extra;
-            for(int i=0;i<values.Length;i++) planText[i]=values[i].ToString();
+            for(int i=0;i<values.Length;i++)
+            {
+                values[i]=PlannerRules.Value(plan,i);
+                planText[i]=values[i].ToString();
+            }
+            issues=0;
             radialGap=string.Format("Inner {0:0.#} - hub {1:0.#} mm",plan.Inner,plan.Overall*.5);
             radialParts=string.Format("Gap {0:0.#} mm / {1} piece(s)",plan.Gap,plan.Pieces);
             measure=string.Format("Piece   {0:0.######} m   ({1} x {2})",
@@ -91,15 +91,17 @@ namespace ProceduralHubs.Multi
                 var hub=new Layout(plan.Part(StationPlan.Hub));
                 selected=2;
                 Stage(role==StationPlan.Hub ? hub.Spec : plan.Part(role));
-                if(target==null) { planMessage="Adjust the plan before applying"; return; }
+                if(target==null) { planMessage="Adjust the plan or review Auto-Fix"; return; }
                 invalidPlan=false;
                 lastPlan=plan;
-                planMessage=roles[role]+"  /  Apply changes this PH-02 only";
+                planMessage=roles[role]+(plannerMode ? "  /  Independent planner" : "  /  Apply changes this PH-02 only");
             }
             catch(ArgumentException e)
             {
-                planMessage="Adjust the plan before applying";
-                Invalid(e.Message);
+                planMessage="Adjust the plan or review Auto-Fix";
+                string detail;
+                issues=PlannerRules.Diagnose(plan,out detail);
+                Invalid(detail ?? e.Message);
             }
         }
 
@@ -115,30 +117,26 @@ namespace ProceduralHubs.Multi
                 case 3: plan.Height=value; break;
                 case 4: plan.Stub=value; break;
                 case 5: plan.Spokes=value; break;
-                case 6: plan.Overall=Math.Max(value,plan.Core+200); break;
-                case 7: plan.Core=value; plan.Overall=Math.Max(plan.Overall,value+200); break;
+                case 6: plan.Overall=value; break;
+                case 7: plan.Core=value; break;
                 case 8: plan.Port=value; break;
                 case 9: plan.Rim=value; break;
                 case 10: plan.Pieces=value; break;
                 case 11: plan.Extra=value; break;
-            }
-            if(k==1 || k==5)
-            {
-                int best=0;
-                for(int i=2;i<=16;i++)
-                    if(plan.Segments%i==0 && (best==0 || Math.Abs(i-plan.Spokes)<Math.Abs(best-plan.Spokes))) best=i;
-                if(best!=0) plan.Spokes=best;
             }
             Replan();
         }
 
         private void PlanRow(int k,ref int y)
         {
-            GUI.Label(new Rect(10,y,114,26),titles[k]);
+            FieldLabel(k,y,titles[k],85);
+            var old=GUI.backgroundColor;
+            if((issues&(1<<k))!=0) GUI.backgroundColor=Color.red;
             var value=Field(y,planIds[k],planText[k]);
+            GUI.backgroundColor=old;
             int parsed;
             if(value!=planText[k] && Whole(value,out parsed)) Change(k,parsed);
-            int next=Mathf.RoundToInt(GUI.HorizontalSlider(new Rect(224,y+7,93,20),values[k],low[k],high[k]));
+            int next=Mathf.RoundToInt(Slider(new Rect(224,y+7,93,20),values[k],low[k],high[k]));
             if(next!=values[k]) Change(k,next);
             y+=32;
         }
@@ -146,7 +144,7 @@ namespace ProceduralHubs.Multi
         private void PortRow(int k,bool restricted,ref int y)
         {
             if(!restricted) { PlanRow(k,ref y); return; }
-            GUI.Label(new Rect(10,y,312,26),k==8 ? sharedText : rimText);
+            FieldLabel(k,y,k==8 ? sharedText : rimText,280);
             y+=28;
             for(int i=0;i<3;i++)
                 if(Pick(10+i*103,y,99,sizes[i],values[k]==stock[i])) Change(k,stock[i]);
@@ -208,7 +206,7 @@ namespace ProceduralHubs.Multi
 
         private void DrawStation(ref int y)
         {
-            GUI.Label(new Rect(10,y,306,26),"Station plan   /   dimensions in mm");
+            GUI.Label(new Rect(10,y,306,26),"mm   /   L locks a value for Auto-Fix");
             for(int i=0;i<3;i++) if(Pick(314+i*96,y,92,pages[i],page==i))
             { page=i; activeField=null; }
             y+=33;
@@ -242,16 +240,9 @@ namespace ProceduralHubs.Multi
             Chart();
             GUI.Label(new Rect(333,410,262,26),sector);
             GUI.Label(new Rect(333,438,262,26),spokeText);
-            if(Button(336,469,255,"Auto fit hub","Enlarge the core and node circle only as needed."))
-            {
-                try
-                {
-                    plan.Core=Math.Max(plan.Core,plan.MinimumCore());
-                    plan.Overall=Math.Max(plan.Overall,plan.Core+200);
-                    Replan();
-                }
-                catch(ArgumentException e) { Invalid(e.Message); }
-            }
+            GUI.enabled=invalidPlan;
+            if(Button(336,469,255,"Auto-Fix","Review corrections. L protects a value from Auto-Fix.")) OfferFix();
+            GUI.enabled=true;
             GUI.Box(new Rect(10,504,588,92),"");
             GUI.Label(new Rect(18,508,277,26),radialGap);
             GUI.Label(new Rect(300,508,298,26),hardware);
@@ -265,7 +256,7 @@ namespace ProceduralHubs.Multi
         private static readonly string[] partHelp={
             "Place one branch segment per spoke. The inner node points toward the hub. Rim A and B face the next segments. Use plain segments between branches.",
             "Straight round tube with two ends. Place the selected number of equal pieces in each spoke. Other parts is their combined extra length per spoke, excluding Stock ports.",
-            "A regular hub with one radial port per spoke and two axial ports. Use Auto fit hub for large radial fittings.",
+            "A regular hub with one radial port per spoke and two axial ports. Use Auto-Fix for large radial fittings.",
             "A matching curved segment without the inner branch. Use between spoke positions. Keep the same station preset for all parts."
         };
     }

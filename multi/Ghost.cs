@@ -23,9 +23,13 @@ namespace ProceduralHubs.Multi
         private Color tint;
         public bool Available => ink != null;
 
-        public Ghost(Transform root)
+        private readonly Matrix4x4 anchor;
+        private readonly bool independent;
+        public Ghost(Transform root, Matrix4x4 anchor)
         {
             this.root = root;
+            this.anchor=anchor;
+            independent=root==null;
             var shader = Shader.Find("Hidden/Internal-Colored");
             if (shader == null || !shader.isSupported) return;
             ink = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
@@ -234,6 +238,17 @@ namespace ProceduralHubs.Multi
         }
 
         // Build one overlay on demand, reusing the same part profiles as the draft.
+        internal void Single(Layout shape)
+        {
+            faces.Clear();
+            edges.Clear();
+            tint=Color.cyan;
+            Shell(shape);
+            for(int i=0;i<Layout.Slots;i++)
+                if(shape.Ports[i].Enabled && BodyMeshes.NeedsSeat(shape,i))
+                    Seat(shape,shape.Ports[i]);
+        }
+
         internal void Station(StationTree tree)
         {
             faces.Clear();edges.Clear();pendingLive=pendingDraft=null;
@@ -254,7 +269,7 @@ namespace ProceduralHubs.Multi
 
         private void Render(Camera camera)
         {
-            if (root == null || ink == null || !HighLogic.LoadedSceneIsEditor ||
+            if ((!independent && root == null) || ink == null || !HighLogic.LoadedSceneIsEditor ||
                 EditorLogic.fetch == null || camera != EditorLogic.fetch.editorCamera) return;
             if (pendingLive != null && Time.realtimeSinceStartup >= refreshAfter) Refresh();
             if ((faces.Count == 0 && edges.Count == 0) || !ink.SetPass(0)) return;
@@ -263,7 +278,7 @@ namespace ProceduralHubs.Multi
             {
                 GL.modelview = camera.worldToCameraMatrix;
                 GL.LoadProjectionMatrix(camera.projectionMatrix);
-                GL.MultMatrix(Matrix4x4.Translate(shift)*root.localToWorldMatrix);
+                GL.MultMatrix(Matrix4x4.Translate(shift)*(independent ? anchor : root.localToWorldMatrix));
                 Draw(faces,GL.TRIANGLES,.115f);
                 Draw(edges,GL.LINES,.94f);
             }

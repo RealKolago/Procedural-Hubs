@@ -382,8 +382,60 @@ internal static class MultiTests
         }
     }
 
+    private static void PlannerCases()
+    {
+        string message;
+        var p=StationPlan.Default;
+        p.Diameter=20000; p.Segments=p.Spokes=4;
+        p.Width=2000; p.Stub=250;
+        foreach(int h in new[]{1000,1249,1250,1500})
+        {
+            p.Height=h;
+            int mask=PlannerRules.Diagnose(p,out message);
+            Check(mask==(h<1250 ? 8 : 0));
+            if(h<1250) Check(message.Contains("1250"));
+            else PlannerRules.Validate(p);
+        }
+        p.Height=1000;
+        var options=PlannerRules.Propose(p,4095^8,out message);
+        Check(options.Count==1 && options[0].Height==1250 && p.Height==1000);
+        Check(PlannerRules.Changes(p,options[0])==8);
+        Check(PlannerRules.Propose(p,4095,out message).Count==0 && message.Contains("Height"));
+        var history=new DraftHistory<StationPlan>(2);
+        history.Push(p,options[0],"Correct height");
+        Check(history.Move(0).Height==1000 && history.Move(1).Height==1250);
+        p.Height=2500; p.Rim=2500;
+        Check(PlannerRules.Diagnose(p,out message)==4);
+        Check(PlannerRules.Propose(p,0,out message)[0].Width==2500);
+        p=StationPlan.Default;
+        p.Segments=9;
+        options=PlannerRules.Propose(p,0,out message);
+        Check(options.Count==2 && options[0].Segments==6 && options[1].Segments==12);
+        Check(PlannerRules.Propose(p,2,out message).Count==0 && message.Contains("Segments"));
+        history.Push(p,options[0],"Fewer");
+        Check(history.Move(1).Segments==9);
+        history.Push(p,options[1],"More");
+        Check(history.Count==2 && history.Cursor==2 && history.Title(2)=="More");
+        history.Push(options[1],p,"Edit");
+        Check(history.Count==2 && history.Move(0).Segments==9 && history.Move(2).Segments==9);
+        p=StationPlan.Default;
+        p.Diameter=100000;
+        Check(PlannerRules.Propose(p,0,out message)[0].Pieces==2);
+        p.Diameter=10000;
+        p.Core=1250; p.Overall=2000;
+        options=PlannerRules.Propose(p,0,out message);
+        Check(options.Count==1 && options[0].Diameter>10000 &&
+            options[0].Core>=p.MinimumCore() && options[0].Overall>=options[0].Core+200);
+        p.Port=1700; p.Dock=1;
+        Check(PlannerRules.Propose(p,0,out message).Count==0 && message.Contains("stock"));
+        p=StationPlan.Default;
+        Check(PlannerRules.Changes(p,PlannerRules.Propose(p,0,out message)[0])==0);
+        Console.WriteLine("PASS: planner bounds, locks, alternatives, coupled fixes and draft history");
+    }
+
     public static void Main()
     {
+        PlannerCases();
         StationCases();
         StationExportCases();
         NodeRemovalTests.Run();
