@@ -10,6 +10,7 @@ Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available un
 
 - T11 passed in the empty VAB. The toolbar, tooltip, window and cleanup worked.
 - T12 was partial. Framing, position, visibility, role changes and teardown worked. No perceptible slowdown was reported. Stock camera motion required a placed part in the tested setup. A 100 m ring required two pieces because 45.875 m exceeds the 32 m limit. The preview drew an extra line across the centre of each piece and switched to a single part when external space was requested.
+- T13 passed station loading, all four roles, library management and restart persistence. The 16-segment, eight-spoke plan used 33 parts after raising Hub core from 2563 to 3326 mm. Independent part loading worked, but the selected title was Hub instead of PH-Hub-T13. The cause remains unconfirmed.
 - T14 has a confirmed grouping defect. A single drag recorded multiple changes. Other history checks remain open.
 
 ### Retest on 0.11.1
@@ -19,6 +20,8 @@ Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available un
 3. **Reserve** was Other parts. It is the total space in mm per spoke for manually fitted hardware in addition to stock docking pairs. With one piece, direct connections and Reserve 97, expect 20778 mm per spoke. Show the full assembly with an illustrative gap at the ring end. Check stock docking gaps separately. Export still requires all Direct and Reserve 0.
 4. Drag Hub core continuously and release, including a release outside the track. Verify one history entry, one Undo back to the original and one Redo to the final value. Repeat with a standalone slider. Test dragging back to the starting value, changing tabs and cancelling. Check that a later click is separate.
 5. On Geometry select a numeric field or slider and check the fine-step row. Try ±1, ±10 and ±100 mm, then enter a value directly. Hold Shift before a drag for finer adjustments. Counts remain integers. The upper and lower bounds still apply.
+6. Check the button order Ring junction, Ring segment, Spoke, Station hub. Hover over the first two for the distinction. Load the 16/8 station and verify eight highlighted junctions or eight intervening segments. Preset role IDs remain unchanged.
+7. Open Independent parts with no selection. Verify the empty name blocks Save new. Enter a unique title, save and check the selected row and confirmation against the title. Refresh, reopen and restart. Check the exact title again. Repeat for Stations. Existing titles are preserved. Use Rename to correct a previously saved title.
 
 ## Independent planner 0.11.0
 

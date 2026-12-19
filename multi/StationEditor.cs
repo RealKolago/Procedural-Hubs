@@ -21,7 +21,15 @@ namespace ProceduralHubs.Multi
             new Color32(0,0,0,0), new Color32(65,226,213,255), new Color32(240,249,255,255),
             new Color32(97,219,209,255), new Color32(255,215,73,255)
         };
-        private static readonly string[] roles={"Ring + inner","Spoke","Station hub","Plain ring"};
+        // Preserve the saved role IDs. Only the button order changes.
+        private static readonly int[] roleOrder={StationPlan.Ring,StationPlan.Plain,StationPlan.Spoke,StationPlan.Hub};
+        private static readonly string[] roles={"Ring junction","Spoke","Station hub","Ring segment"};
+        private static readonly string[] roleTips={
+            "Ring segment with an inward-facing spoke connection.",
+            "Radial connection between the hub and a ring junction.",
+            "Central hub with one radial port per spoke.",
+            "Ring segment without a spoke connection."
+        };
         private static readonly string[] titles=PlannerRules.Names;
         private static readonly string[] planIds={"D","N","W","H","E","S","B","C","P","R","K","A"};
         private static readonly int[] low={10000,3,1000,1000,100,2,2000,1250,625,625,1,0};
@@ -214,8 +222,12 @@ namespace ProceduralHubs.Multi
             for(int i=0;i<3;i++) if(Pick(314+i*96,y,92,pages[i],page==i))
             { page=i; activeField=null; }
             y+=33;
-            for(int i=0;i<4;i++) if(Pick(10+i*148,y,144,roles[i],role==i))
-            { role=i; Replan(); }
+            for(int i=0;i<roleOrder.Length;i++)
+            {
+                int id=roleOrder[i];
+                if(Pick(10+i*148,y,144,roles[id],role==id,roleTips[id]))
+                { role=id; Replan(); }
+            }
             y+=35;
             firstRow=-1;
             visibleRows=0;
