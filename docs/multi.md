@@ -2,9 +2,33 @@
 
 Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
+## Visible chart controls 0.11.3
+
+**Source preview.** Windows build, offline tests and in-game validation pending. Keep the 0.11.2 installation until the new package passes its checks.
+
+In the toolbar station planner, drag inside the outlined diagram. The frame turns cyan on hover and during a drag. The mouse symbols below the diagram mark the left button for rotation, the right button for panning and the wheel for zoom. **Centre preview** sits next to **Auto-Fix**. Segment and shared port information now appear above the history buttons. The existing chart bounds and input processing are unchanged. The window draws the outline and icons on repaint with the existing Unity white texture. No additional texture or callback needs cleanup.
+
+### Next in-game checks
+
+- **T12-R3** · Open the empty VAB and SPH. Check the frame against the actual hit area after moving the window. Verify each mouse symbol, active hint, centre action and footer with Details on and off. Hide the preview, then try an invalid plan. Check the disabled controls and confirm Auto-Fix remains accessible. Check that the standalone planner still offers Centre preview and part editing still offers Apply.
+- **T13 follow-up** · Save an independent hub with a unique name. Verify the exact title in the list and name field after refresh and restart. Keep existing presets.
+- **T14** · Deferred from 0.11.2 at the player's request. No in-game pass yet.
+
+### T14 draft history
+
+1. Start a fresh toolbar session. Check Initial draft and disabled Undo and Redo. Drag Hub core continuously through several values. Release outside the slider. Expect one entry, one Undo to the original and one Redo to the final value. Repeat with Shift and in the standalone part editor. Drag back to the starting value and check that no edit is added.
+2. Try separate fine-step clicks, a confirmed numeric edit, a parameter lock and a docking change. Undo and redo each. Verify values, warnings, diagram and preview together. With the pointer over the window and no active text field check Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z.
+3. Enter an invalid plan. Cancel the Auto-Fix review, then reopen and confirm. Only confirmation adds a correction entry. Undo must restore the invalid draft and its warning. Redo must restore the corrected draft.
+4. Load a different station preset, then Reset. Undo both in sequence. Jump to an earlier step via History. Make a new edit and confirm Redo is disabled. Switching roles, toggling preview, moving the ghost and centring it should add no edits.
+5. Check the configured 100-edit limit and scrolling separately. Record any unexpected grouping with the starting value, final value and a history screenshot.
+
 ## Chart input 0.11.2
 
-**Source preview.** Windows build, offline suite and KSP 1.12.5 verification pending. Run `python tools/build.py "<KSP root>" --multi`. Preserve PluginData.
+**Windows build and installation passed** at `e22790873d2c1c640e154709ffb08db575ae74c5`. All C# checks including ChartBounds and all nine Python tests passed. Nine presets, PluginData and 90 managed files were preserved.
+
+**T12-R2 passed all six reported groups** in KSP-Dev. The empty VAB detected chart hover before and after moving the window. Rotation, pan, zoom and centring worked without changing the stock camera or history. Drag release outside, Alt+Tab, hidden preview, History, Auto-Fix and editor close behaved as expected. The player observed no 3D preview during Auto-Fix. A placed capsule remained unchanged. Compact and longer tooltips were readable. The empty SPH passed opening, motion and reset. The player requested a more obvious control surface.
+
+**Build** · Run `python tools/build.py "<KSP root>" --multi`. Preserve PluginData.
 
 The toolbar planner now samples mouse input once per frame over the small diagram. The window owns the drag and uses the same bounds and scale as the texture. A drag can continue outside until release. Focus loss, disabled preview, another workspace or a modal dialog cancels capture. Movement changes the ghost transform only. No temporary part, new camera, event subscription or mesh rebuild is needed. The tooltip box follows the text size. Performance and flight remain unmeasured.
 

@@ -258,12 +258,30 @@ namespace ProceduralHubs.Multi
             if(page==0 && firstRow>=0) FineSteps();
             if(page==0 && role==StationPlan.Spoke)
                 GUI.Label(new Rect(10,305,310,95),"Pieces = PH parts per spoke. Reserve = mm per spoke left for other hardware at the ring end. Use 0 for direct export.");
-            if(plannerMode && show) ViewControls();
             Chart();
-            GUI.Label(new Rect(333,410,262,26),sector);
-            GUI.Label(new Rect(333,438,262,26),spokeText);
+            if(plannerMode)
+            {
+                bool ready=show && !invalidPlan && ghost!=null && ghost.Available;
+                if(ready) ViewControls();
+                else GUI.Label(new Rect(335,408,262,48),show ?
+                    "3D controls require a valid preview." : "Enable Show Preview for 3D controls.");
+                GUI.enabled=ready;
+                if(Button(336,469,141,"Centre preview"))
+                {
+                    CentrePreview();
+                    if(target!=null) Evaluate();
+                }
+                GUI.enabled=true;
+                GUI.Label(new Rect(10,731,290,26),sector);
+                GUI.Label(new Rect(300,731,290,26),spokeText);
+            }
+            else
+            {
+                GUI.Label(new Rect(333,410,262,26),sector);
+                GUI.Label(new Rect(333,438,262,26),spokeText);
+            }
             GUI.enabled=invalidPlan;
-            if(Button(336,469,255,"Auto-Fix","Review corrections. L protects a value from Auto-Fix.")) OfferFix();
+            if(Button(plannerMode ? 482 : 336,469,plannerMode ? 109 : 255,"Auto-Fix","Review corrections. L protects a value from Auto-Fix.")) OfferFix();
             GUI.enabled=true;
             GUI.Box(new Rect(10,504,588,92),"");
             GUI.Label(new Rect(18,508,277,26),radialGap);

@@ -30,15 +30,48 @@ namespace ProceduralHubs.Multi
         private Vector2 lastPointer;
         private bool chartHover;
 
+        // Reuse the built-in white texture for the outline and mouse glyphs.
+        private static void Stroke(int x,int y,int w,int h)
+        {
+            GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);
+        }
+
+        private static void Gesture(int x,int button,string text)
+        {
+            const int y=436;
+            var color=GUI.color;
+            Stroke(x+2,y,12,1);
+            Stroke(x,y+1,1,17);
+            Stroke(x+15,y+1,1,17);
+            Stroke(x+2,y+18,12,1);
+            Stroke(x+1,y+9,14,1);
+            GUI.color=Color.cyan;
+            if(button==2) Stroke(x+7,y+2,2,6);
+            else Stroke(x+(button==0 ? 2 : 9),y+2,5,6);
+            GUI.color=color;
+            GUI.Label(new Rect(x+18,y-4,66,26),text);
+        }
+
         private void ViewControls()
         {
+            if(Event.current.type!=EventType.Repaint) return;
             var color=GUI.color;
-            if(chartHover || viewDrag!=0) GUI.color=Color.cyan;
+            bool active=chartHover || viewDrag!=0;
+            GUI.color=active ? Color.cyan : new Color(.8f,.9f,1f,.55f);
+            const int x=ChartBounds.X-1,y=ChartBounds.Y-1,n=ChartBounds.Side+2;
+            Stroke(x,y,n,1);
+            Stroke(x,y+n-1,n,1);
+            Stroke(x,y,1,n);
+            Stroke(x+n-1,y,1,n);
+            GUI.color=active ? Color.cyan : color;
             string hint=viewDrag==1 ? "Rotating preview" : viewDrag==2 ? "Panning preview" :
-                chartHover ? "Chart active" : "3D via chart";
-            GUI.Label(new Rect(10,731,146,26),hint);
+                chartHover ? "Chart active" : "Drag on chart";
+            GUI.Label(new Rect(335,402,131,26),"3D View Controls");
+            GUI.Label(new Rect(466,402,131,26),hint);
             GUI.color=color;
-            GUI.Label(new Rect(158,731,440,26),"Left drag rotates   /   Right drag pans   /   Wheel zooms");
+            Gesture(336,0,"Rotate");
+            Gesture(424,1,"Pan");
+            Gesture(511,2,"Zoom");
         }
 
         // Sample once per frame outside GUI.Window. Only the ghost frame moves.

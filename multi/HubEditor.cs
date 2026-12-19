@@ -676,7 +676,7 @@ namespace ProceduralHubs.Multi
                 Stage(reset);
             }
             if (Button(127,y,120,"Cancel","Discard the draft and close the window.")) { Close(); return; }
-            if(plannerMode && Button(252,y,136,"Centre preview"))
+            if(plannerMode && !station && Button(252,y,136,"Centre preview"))
             {
                 CentrePreview();
                 if(target!=null && (!station || !invalidPlan)) Evaluate();
