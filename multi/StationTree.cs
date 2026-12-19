@@ -57,7 +57,7 @@ namespace ProceduralHubs.Multi
         internal StationTree(StationPlan p)
         {
             p.Check();
-            if(p.Dock!=0 || p.Extra!=0) throw new ArgumentException("Direct only. Disable docking and set other parts to zero.");
+            if(p.Dock!=0 || p.Extra!=0) throw new ArgumentException("Direct only. Disable docking and set Reserve to zero.");
             Seams=p.Spokes;
             var hub=Add(new Layout(p.Part(StationPlan.Hub)),0,0,false,null,0,0);
             var spoke=new Layout(p.Part(StationPlan.Spoke));
@@ -72,7 +72,7 @@ namespace ProceduralHubs.Multi
                 double angle=2*Math.PI*i/p.Spokes;
                 Piece previous=hub;
                 for(int j=0;j<p.Pieces;j++)
-                    previous=Add(spoke,(p.Overall*.5+(j+.5)*p.Length)*.001,angle,false,
+                    previous=Add(spoke,p.SpokeCentreMm(j)*.001,angle,false,
                         previous,j==0?2+i:2,3);
                 var branch=Add(ring,p.Diameter*.0005,angle,true,previous,2,4);
                 if(last!=null) Check(last,3,branch,2);

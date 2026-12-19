@@ -2,9 +2,27 @@
 
 Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
+## Planner controls 0.11.1
+
+**Source preview.** Build and in-game verification pending. Use the same Windows build command as 0.11.0.
+
+### Findings from 0.11.0
+
+- T11 passed in the empty VAB. The toolbar, tooltip, window and cleanup worked.
+- T12 was partial. Framing, position, visibility, role changes and teardown worked. No perceptible slowdown was reported. Stock camera motion required a placed part in the tested setup. A 100 m ring required two pieces because 45.875 m exceeds the 32 m limit. The preview drew an extra line across the centre of each piece and switched to a single part when external space was requested.
+- T14 has a confirmed grouping defect. A single drag recorded multiple changes. Other history checks remain open.
+
+### Retest on 0.11.1
+
+1. Open the toolbar in an empty VAB and SPH. Check readability over the parts list and tooltips. Drag **on the small station chart** with the left button to rotate the ghost or the right button to pan. Use the wheel there to zoom. Centre preview resets the frame. Check that the ship, camera, plan and history are unchanged by these controls.
+2. With the default 12/6 plan, check the ring outline and segment ends. At one piece per spoke expect 19 parts and no mid-spoke seam. Two pieces give 25 parts with one real seam per spoke. Check both exports. Only the preview lines changed. Keep the existing mesh and collider tests.
+3. **Reserve** was Other parts. It is the total space in mm per spoke for manually fitted hardware in addition to stock docking pairs. With one piece, direct connections and Reserve 97, expect 20778 mm per spoke. Show the full assembly with an illustrative gap at the ring end. Check stock docking gaps separately. Export still requires all Direct and Reserve 0.
+4. Drag Hub core continuously and release, including a release outside the track. Verify one history entry, one Undo back to the original and one Redo to the final value. Repeat with a standalone slider. Test dragging back to the starting value, changing tabs and cancelling. Check that a later click is separate.
+5. On Geometry select a numeric field or slider and check the fine-step row. Try ±1, ±10 and ±100 mm, then enter a value directly. Hold Shift before a drag for finer adjustments. Counts remain integers. The upper and lower bounds still apply.
+
 ## Independent planner 0.11.0
 
-**Source preview.** Windows compilation, the extended offline suite, KSP editor checks, flight and performance measurements are pending. Build with `python tools/build.py "<KSP root>" --multi`. Preserve PluginData. Schema 13 and the direct craft format are unchanged.
+**Windows build verified.** The player reported that compilation, C# offline tests, 9/9 Python tests and installation passed. Five presets were preserved. Flight and performance measurements remain open. Build with `python tools/build.py "<KSP root>" --multi`. Preserve PluginData. Schema 13 and the direct craft format are unchanged.
 
 1. In an empty VAB or SPH, click the ring with six white spokes and a cyan hub. The stock toolbar button opens the station planner. **Centre preview** places the overlay in front of the current editor camera. The initial view stays fixed in world space while you move the camera. Use Configure hub on a placed PH-02 to edit that part with Apply.
 2. Select a row under Presets → Stations and click **Load station**. The complete plan opens on Station hub. Switch roles to inspect other dimensions. Keep independent part presets on their own tab.

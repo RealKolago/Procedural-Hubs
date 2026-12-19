@@ -158,7 +158,10 @@ namespace ProceduralHubs.Multi
             Triangle(center,c,d,n,n,n);
             if(edges!=null)
             {
-                edges.Add(a); edges.Add(b); edges.Add(c); edges.Add(d);
+                // A station spoke is built from two opposing arms. Their common
+                // centre is internal. Only outline the two actual mating planes.
+                if(layout.Plan.Pieces==0) { edges.Add(a); edges.Add(b); }
+                edges.Add(c); edges.Add(d);
             }
         }
 
@@ -263,11 +266,11 @@ namespace ProceduralHubs.Multi
             }
         }
 
-        private void Panel(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n)
+        private void Panel(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n,bool outline=true)
         {
             Triangle(a,b,c,n,n,n);
             Triangle(a,c,d,n,n,n);
-            if(edges==null) return;
+            if(edges==null || !outline) return;
             edges.Add(a); edges.Add(b); edges.Add(b); edges.Add(c);
             edges.Add(c); edges.Add(d); edges.Add(d); edges.Add(a);
         }
@@ -294,8 +297,16 @@ namespace ProceduralHubs.Multi
                 var outer=Polar(Math.PI-(u+v)*.5*layout.Plan.HalfAngle,1,0);
                 for(int s=-1;s<=1;s+=2)
                 {
-                    Panel(ArcPoint(u,s,-1),ArcPoint(v,s,-1),ArcPoint(v,s,1),ArcPoint(u,s,1),Scale(outer,s));
-                    Panel(ArcPoint(u,-1,s),ArcPoint(v,-1,s),ArcPoint(v,1,s),ArcPoint(u,1,s),Scale(up,s));
+                    Panel(ArcPoint(u,s,-1),ArcPoint(v,s,-1),ArcPoint(v,s,1),ArcPoint(u,s,1),Scale(outer,s),false);
+                    if(edges!=null)
+                    {
+                        for(int h=-1;h<=1;h+=2)
+                        {
+                            edges.Add(ArcPoint(u,s,h));
+                            edges.Add(ArcPoint(v,s,h));
+                        }
+                    }
+                    Panel(ArcPoint(u,-1,s),ArcPoint(v,-1,s),ArcPoint(v,1,s),ArcPoint(u,1,s),Scale(up,s),false);
                 }
             }
             for(int s=-1;s<=1;s+=2)
@@ -313,7 +324,8 @@ namespace ProceduralHubs.Multi
                 var y=new Vector3((float)Math.Cos(b),(float)Math.Sin(b),0);
                 var q=Scale(x,layout.Ports[4].Diameter*.5);
                 var w=Scale(y,layout.Ports[4].Diameter*.5);
-                Panel(q,w,Add(w,tip),Add(q,tip),x);
+                Panel(q,w,Add(w,tip),Add(q,tip),x,false);
+                if(edges!=null) { edges.Add(Add(q,tip)); edges.Add(Add(w,tip)); }
                 Triangle(tip,Add(q,tip),Add(w,tip),axis,axis,axis);
             }
         }

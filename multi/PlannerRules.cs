@@ -7,7 +7,7 @@ namespace ProceduralHubs.Multi
     internal static class PlannerRules
     {
         internal static readonly string[] Names={"Ring dia.","Segments","Width","Height","Inner stub","Spokes",
-            "Hub overall","Hub core","Port dia.","Rim dia.","Pieces","Other parts"};
+            "Hub overall","Hub core","Port dia.","Rim dia.","Pieces","Reserve"};
 
         internal static int Value(StationPlan p,int index)
         {

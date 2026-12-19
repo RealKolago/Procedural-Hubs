@@ -92,25 +92,78 @@ namespace ProceduralHubs.Multi
             history.Push(before,after,label ?? "Part geometry");
         }
 
-        private bool sliderGrabbed;
+        private float startX,startValue,dragRate;
+        private int sliderId;
 
-        private float Slider(Rect area,float value,float min,float max)
+        // Own the entire pointer gesture. A stock slider can change hotControl
+        // inside IMGUI before the window sees a complete press/release pair.
+        private float Slider(Rect area,float value,float min,float max,int field=-1)
         {
-            int old=GUIUtility.hotControl;
-            float next=GUI.HorizontalSlider(area,value,min,max);
-            if(Event.current.rawType==EventType.MouseDown && old!=GUIUtility.hotControl)
-                sliderGrabbed=true;
-            return next;
+            int id=GUIUtility.GetControlID(FocusType.Passive,area);
+            var e=Event.current;
+            float width=Mathf.Max(1,area.width-12);
+            float x=e.mousePosition.x-area.x-6;
+            float fraction=Mathf.InverseLerp(min,max,value);
+            if(e.type==EventType.Repaint)
+            {
+                GUI.skin.horizontalSlider.Draw(new Rect(area.x,area.y,area.width,12),GUIContent.none,false,false,false,false);
+                GUI.skin.horizontalSliderThumb.Draw(new Rect(area.x+width*fraction,area.y-1,12,14),
+                    GUIContent.none,area.Contains(e.mousePosition),sliderId==id,false,false);
+            }
+            if(e.type==EventType.MouseDown && e.button==0 && GUI.enabled &&
+                GUIUtility.hotControl==0 && area.Contains(e.mousePosition))
+            {
+                if(field>=0) fineField=field;
+                dragStart=Capture();
+                dragging=true;
+                GUIUtility.hotControl=sliderId=id;
+                startX=x;
+                startValue=e.shift || Mathf.Abs(x-width*fraction)<=6 ? value : Mathf.Lerp(min,max,x/width);
+                dragRate=e.shift ? (field>=0 ? 1f : (max-min)/(width*100f)) : (max-min)/width;
+                e.Use();
+                return startValue;
+            }
+            if(dragging && sliderId==id && e.type==EventType.MouseDrag)
+            {
+                e.Use();
+                return Mathf.Clamp(startValue+(x-startX)*dragRate,min,max);
+            }
+            return value;
+        }
+
+        private bool lostPointer;
+        private void OnApplicationFocus(bool focused)
+        {
+            if(!focused) lostPointer=true;
+        }
+
+        private void ReleasePointer()
+        {
+            lostPointer=false;
+            if(dragging) EndSlider();
+            if(viewDrag!=0 && GUIUtility.hotControl==viewDrag) GUIUtility.hotControl=0;
+            viewDrag=0;
+            Lock(false);
+        }
+
+        private void EndSlider()
+        {
+            if(GUIUtility.hotControl==sliderId) GUIUtility.hotControl=0;
+            sliderId=0;
+            dragging=false;
+            if(plannerMode && show && target!=null && (!station || !invalidPlan)) Evaluate();
+            Record(dragStart);
         }
 
         private void Draw(int id)
         {
+            if(lostPointer) ReleasePointer();
             var type=Event.current.rawType;
             bool input=type==EventType.MouseDown || type==EventType.MouseDrag ||
                 type==EventType.MouseUp || type==EventType.KeyDown;
             var before=input ? Capture() : default(Snapshot);
             var current=history;
-            navigating=sliderGrabbed=false;
+            navigating=false;
             actionName=null;
             if((historyOpen || fixes!=null) && Button(window.width-44,3,35,"X")) { Close(); return; }
             if(historyOpen) { DrawHistory(); return; }
@@ -135,16 +188,10 @@ namespace ProceduralHubs.Multi
                 DrawBody(id);
             }
             if(!enabled || !input || navigating || current!=history) return;
-            // Only a captured slider groups mouse events. Buttons fire on release.
-            if(type==EventType.MouseDown && sliderGrabbed)
-            { dragStart=before; dragging=true; }
-            if(dragging && type==EventType.MouseDrag) return;
-            if(dragging && type==EventType.MouseDown) return;
-            if(dragging && type==EventType.MouseUp)
+            if(dragging)
             {
-                before=dragStart;
-                dragging=false;
-                if(plannerMode && show && target!=null && (!station || !invalidPlan)) Evaluate();
+                if(type==EventType.MouseUp && Event.current.button==0) EndSlider();
+                return;
             }
             Record(before);
         }
