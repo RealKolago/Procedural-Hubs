@@ -77,7 +77,10 @@ namespace ProceduralHubs.Multi
             float span=station ? (plan.Diameter+plan.Width)*.001f : 12f;
             float depth=Mathf.Max(10f,span/Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f));
             var position=camera.ViewportToWorldPoint(new Vector3(.69f,.5f,depth));
-            anchor=Matrix4x4.TRS(position,camera.transform.rotation*Quaternion.Euler(62,0,0),Vector3.one);
+            viewPoint=position;
+            viewRotation=camera.transform.rotation*Quaternion.Euler(62,0,0);
+            viewZoom=1;
+            anchor=Matrix4x4.TRS(viewPoint,viewRotation,Vector3.one);
             ReleaseGhost();
         }
 
@@ -277,7 +280,7 @@ namespace ProceduralHubs.Multi
                 status="Ready";
                 tint=Color.white;
                 if(!show) { ReleaseGhost(); return; }
-                if(dragging || sliderGrabbed)
+                if(dragging)
                 {
                     status="Release slider to refresh the 3D preview";
                     return;
@@ -288,6 +291,11 @@ namespace ProceduralHubs.Multi
                     if(!ghost.Available) { status="Overlay unavailable"; return; }
                     if(station && plan.Dock==0 && plan.Extra==0)
                         ghost.Station(new StationTree(plan));
+                    else if(station)
+                    {
+                        ghost.WithGaps(plan);
+                        status="Reserved gaps shown. Export needs Direct and Reserve 0.";
+                    }
                     else { ghost.Single(target); status="Single part preview"; }
                 }
                 catch(System.ArgumentException ex) { ReleaseGhost(); status=ex.Message; }
@@ -346,6 +354,8 @@ namespace ProceduralHubs.Multi
         private void OnDisable()
         {
             GameEvents.onEditorShipModified.Remove(ShipModified);
+            if((dragging && GUIUtility.hotControl==sliderId) || (viewDrag!=0 && GUIUtility.hotControl==viewDrag))
+                GUIUtility.hotControl=0;
             Lock(false);
             ReleaseChart();
             OnPlannerClosed?.Invoke();
@@ -400,7 +410,7 @@ namespace ProceduralHubs.Multi
                 bool inside = window.Contains(Event.current.mousePosition);
                 var ev = Event.current;
                 clearFocus |= !inside && ev.rawType == EventType.MouseDown;
-                if(inside && !shelf && exporting==null && fixes==null && activeField==null &&
+                if(!dragging && inside && !shelf && exporting==null && fixes==null && activeField==null &&
                     ev.type==EventType.KeyDown && ev.control &&
                     (ev.keyCode==KeyCode.Z || ev.keyCode==KeyCode.Y))
                 {
@@ -409,8 +419,15 @@ namespace ProceduralHubs.Multi
                 }
                 if(activeField!=null && ev.type==EventType.KeyDown) Key(ev);
                 if (clearFocus && !inside) Lock(false);
+                if(ev.type==EventType.Repaint)
+                {
+                    var color=GUI.color;
+                    GUI.color=new Color(.065f,.08f,.095f,.9f);
+                    GUI.DrawTexture(new Rect(window.x+2,window.y+2,window.width-4,window.height-4),Texture2D.whiteTexture);
+                    GUI.color=color;
+                }
                 window = GUI.Window(GetInstanceID(), window, draw, "PH+S   /   Procedural Hubs and Stations");
-                if (enabled) Lock(inside || activeField!=null);
+                if (enabled) Lock(inside || activeField!=null || dragging || viewDrag!=0);
             }
             finally { GUI.matrix = matrix; }
         }
@@ -541,8 +558,8 @@ namespace ProceduralHubs.Multi
             { ToggleShelf(); return; }
             if(station && !shelf)
             {
-                GUI.enabled=!invalidPlan && target!=null;
-                bool generate=Button(395,y,201,"Generate station");
+                GUI.enabled=!invalidPlan && target!=null && plan.Dock==0 && plan.Extra==0;
+                bool generate=Button(395,y,201,"Generate station","Requires Direct connections and zero Reserve.");
                 GUI.enabled=true;
                 if(generate){PrepareStation();return;}
             }

@@ -25,7 +25,7 @@ namespace ProceduralHubs.Multi
             activeField=null;
             if(!shelf) return;
             stationList=station;
-            presetName=station ? "Station" : "Hub";
+            presetName="";
             RefreshSlots();
         }
 
@@ -102,7 +102,24 @@ namespace ProceduralHubs.Multi
                         if(f.Name!="Station")lines.Add(f.Name+"="+Convert.ToString(f.GetValue(draft),CultureInfo.InvariantCulture));
                     Publish(path,String.Join(Environment.NewLine,lines)+Environment.NewLine,!fresh);
                 }
-                RefreshSlots();presetStatus=action+" complete.";
+                GUI.FocusControl(null);
+                RefreshSlots();
+                if(action=="Delete")
+                {
+                    presetName="";
+                    presetStatus="Delete complete.";
+                    return;
+                }
+                int index=matches.FindIndex(item=>string.Equals(item.Path,path,StringComparison.OrdinalIgnoreCase));
+                if(index<0 || matches[index].Name!=name)
+                {
+                    presetStatus="File written. Could not verify the saved title. Refresh before retrying.";
+                    return;
+                }
+                chosen=matches[index];
+                presetName=chosen.Name;
+                shelfScroll.y=Math.Max(0,index*32-128);
+                presetStatus=action+" complete. Saved as "+chosen.Name;
             }
             catch(Exception e){presetStatus="Preset error: "+e.GetType().Name;}
         }
@@ -154,7 +171,13 @@ namespace ProceduralHubs.Multi
         {
             bool stations=Pick(10,66,280,"Stations",stationList);
             bool individual=Pick(295,66,303,"Independent parts",!stationList);
-            if(stations || individual){stationList=stations;RefreshSlots();}
+            if((stations || individual) && stations!=stationList)
+            {
+                GUI.FocusControl(null);
+                stationList=stations;
+                presetName="";
+                RefreshSlots();
+            }
             GUI.Label(new Rect(10,101,80,26),"Search");
             string query=GUI.TextField(new Rect(90,101,390,26),search,64);
             if(query!=search){search=query;FilterShelf();presetStatus="";}
@@ -176,17 +199,20 @@ namespace ProceduralHubs.Multi
             else if(Button(10,330,582,"Load part"))LoadSlot(chosen.Path);
             GUI.enabled=true;
             GUI.Label(new Rect(10,366,80,26),"Name");
+            GUI.SetNextControlName("PH-PresetTitle");
             string name=GUI.TextField(new Rect(90,366,500,26),presetName,56);
             if(name!=presetName){presetName=name;confirm=presetStatus="";}
-            GUI.enabled=stationList==station && target!=null && (!station || !invalidPlan);
+            bool named=!string.IsNullOrWhiteSpace(presetName);
+            GUI.enabled=named && stationList==station && target!=null && (!station || !invalidPlan);
             if(Button(10,401,142,"Save new"))ChangePreset("Save new");
             GUI.enabled=GUI.enabled && chosen!=null;
             if(Button(157,401,142,"Replace"))ChangePreset("Replace");
-            GUI.enabled=chosen!=null;
+            GUI.enabled=named && chosen!=null;
             if(Button(304,401,142,"Rename"))ChangePreset("Rename");
+            GUI.enabled=chosen!=null;
             if(Button(451,401,142,"Delete"))ChangePreset("Delete");
             GUI.enabled=true;
-            GUI.Label(new Rect(10,440,586,65),presetStatus);
+            GUI.Label(new Rect(10,440,586,65),!named && presetStatus=="" ? "Enter a name to save a new preset." : presetStatus);
         }
     }
 }

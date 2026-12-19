@@ -21,7 +21,15 @@ namespace ProceduralHubs.Multi
             new Color32(0,0,0,0), new Color32(65,226,213,255), new Color32(240,249,255,255),
             new Color32(97,219,209,255), new Color32(255,215,73,255)
         };
-        private static readonly string[] roles={"Ring + inner","Spoke","Station hub","Plain ring"};
+        // Preserve the saved role IDs. Only the button order changes.
+        private static readonly int[] roleOrder={StationPlan.Ring,StationPlan.Plain,StationPlan.Spoke,StationPlan.Hub};
+        private static readonly string[] roles={"Ring junction","Spoke","Station hub","Ring segment"};
+        private static readonly string[] roleTips={
+            "Ring segment with an inward-facing spoke connection.",
+            "Radial connection between the hub and a ring junction.",
+            "Central hub with one radial port per spoke.",
+            "Ring segment without a spoke connection."
+        };
         private static readonly string[] titles=PlannerRules.Names;
         private static readonly string[] planIds={"D","N","W","H","E","S","B","C","P","R","K","A"};
         private static readonly int[] low={10000,3,1000,1000,100,2,2000,1250,625,625,1,0};
@@ -77,7 +85,7 @@ namespace ProceduralHubs.Multi
             radialParts=string.Format("Gap {0:0.#} mm / {1} piece(s)",plan.Gap,plan.Pieces);
             measure=string.Format("Piece   {0:0.######} m   ({1} x {2})",
                 plan.Length/1000,plan.Spokes,plan.Pieces);
-            hardware=string.Format("Ports {0:0.####} + other {1} mm",plan.Hardware,plan.Extra);
+            hardware=string.Format("Ports {0:0.####} + reserve {1} mm",plan.Hardware,plan.Extra);
             sector=string.Format("{0} x {1:0.##} deg   /   {2} inner",plan.Segments,360.0/plan.Segments,plan.Spokes);
             spokeText="Shared port  "+plan.Port+" mm";
             sharedText="Radial: "+StationPlan.Model(plan.Port)+"  /  "+plan.Port+" mm";
@@ -129,6 +137,10 @@ namespace ProceduralHubs.Multi
 
         private void PlanRow(int k,ref int y)
         {
+            if(firstRow<0) firstRow=k;
+            visibleRows|=1<<k;
+            if(Event.current.type==EventType.MouseDown && new Rect(41,y,276,27).Contains(Event.current.mousePosition))
+                fineField=k;
             FieldLabel(k,y,titles[k],85);
             var old=GUI.backgroundColor;
             if((issues&(1<<k))!=0) GUI.backgroundColor=Color.red;
@@ -136,7 +148,7 @@ namespace ProceduralHubs.Multi
             GUI.backgroundColor=old;
             int parsed;
             if(value!=planText[k] && Whole(value,out parsed)) Change(k,parsed);
-            int next=Mathf.RoundToInt(Slider(new Rect(224,y+7,93,20),values[k],low[k],high[k]));
+            int next=Mathf.RoundToInt(Slider(new Rect(224,y+7,93,20),values[k],low[k],high[k],k));
             if(next!=values[k]) Change(k,next);
             y+=32;
         }
@@ -210,9 +222,15 @@ namespace ProceduralHubs.Multi
             for(int i=0;i<3;i++) if(Pick(314+i*96,y,92,pages[i],page==i))
             { page=i; activeField=null; }
             y+=33;
-            for(int i=0;i<4;i++) if(Pick(10+i*148,y,144,roles[i],role==i))
-            { role=i; Replan(); }
+            for(int i=0;i<roleOrder.Length;i++)
+            {
+                int id=roleOrder[i];
+                if(Pick(10+i*148,y,144,roles[id],role==id,roleTips[id]))
+                { role=id; Replan(); }
+            }
             y+=35;
+            firstRow=-1;
+            visibleRows=0;
             if(page==0)
             {
                 if(role==0 || role==3) { PlanRow(0,ref y); PlanRow(1,ref y); PlanRow(2,ref y); PlanRow(3,ref y); PlanRow(4,ref y); }
@@ -237,6 +255,10 @@ namespace ProceduralHubs.Multi
                 GUI.Label(new Rect(10,y+182,314,26),rimText);
                 GUI.Label(new Rect(10,y+212,314,45),"Change linked sizes under Geometry.");
             }
+            if(page==0 && firstRow>=0) FineSteps();
+            if(page==0 && role==StationPlan.Spoke)
+                GUI.Label(new Rect(10,305,310,95),"Pieces = PH parts per spoke. Reserve = mm per spoke left for other hardware at the ring end. Use 0 for direct export.");
+            if(plannerMode && show) ViewControls();
             Chart();
             GUI.Label(new Rect(333,410,262,26),sector);
             GUI.Label(new Rect(333,438,262,26),spokeText);
@@ -255,7 +277,7 @@ namespace ProceduralHubs.Multi
 
         private static readonly string[] partHelp={
             "Place one branch segment per spoke. The inner node points toward the hub. Rim A and B face the next segments. Use plain segments between branches.",
-            "Straight round tube with two ends. Place the selected number of equal pieces in each spoke. Other parts is their combined extra length per spoke, excluding Stock ports.",
+            "Pieces counts PH parts per spoke. Reserve leaves room in mm per spoke for other hardware, excluding Stock ports. The preview places this gap at the ring end.",
             "A regular hub with one radial port per spoke and two axial ports. Use Auto-Fix for large radial fittings.",
             "A matching curved segment without the inner branch. Use between spoke positions. Keep the same station preset for all parts."
         };

@@ -21,6 +21,9 @@ namespace ProceduralHubs.Multi
         public double Setback => (Dock&Seam)==0 ? 0 : Stack(Rim);
         public double Length => (Gap-Hardware-Extra)/Pieces;
         public int ExternalCount => 2*(Spokes*((Dock&1)+((Dock>>1)&1))+Segments*((Dock>>2)&1));
+        // For visual planning, place the unassigned reserve at the ring end.
+        public double SpokeCentreMm(int index) =>
+            Overall*.5+((Dock&HubPair)!=0 ? 2*Stack(Port) : 0)+(index+.5)*Length;
         public double HalfAngle => Math.PI/Segments;
 
         // Nominal distances between stack nodes in the KSP 1.12.5 configs.

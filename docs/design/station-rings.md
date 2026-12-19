@@ -12,6 +12,12 @@ Start and reset with a continuous lattice girder and no spoke. A ring of N ident
 - Inner frames support a bare perimeter, a plain panel without a fitting, a node panel or a profile-following EVA hatch. Follow the [axial mount rules](inner-frame-nodes.md) for Spider and Panel. Lattice hubs have no internal nodes. The earlier hub study uses V pairs plus direct members for round and polygonal ports. Its rectangular end sections also apply to plain truss ends.
 - Allow a square or circular outer hatch on any panel that fits. The study checks both usable dimensions against the selected clearance plus 0.25 m. For an inner hatch check the clear opening and adjacent bay depth against the selected Kerbal clearance. Reject undersized openings. The initial 1.0 m allowance needs an in-game suited Kerbal test.
 
+### Planned lattice preview
+
+Once lattice rings are available, draw the actual structural bays **within each ring segment**. Use the same frame positions, rails and diagonals as the generated section. Emphasise the two segment end planes and draw intermediate frames more lightly. Respect open, saddle and panelled bays. Omit tessellation lines. A bay division does not create an extra KSP part or attachment seam.
+
+For example, with 12 ring segments and four bays per segment, the preview shows 48 bays grouped into 12 arcs of 30° each. The ring still contributes 12 parts. This example does not set a default bay count.
+
 ## Spoke geometry
 
 Keep the port centred on the arc and directed inward. Its transition length is Short, Medium or Long at 20%, 40% or 60% of the larger diameter. Default to Medium. Compare layouts at one fixed mating plane. A round spoke uses eight rails and circular hoops. A circular end can also terminate a polygonal profile.

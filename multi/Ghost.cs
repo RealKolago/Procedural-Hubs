@@ -23,7 +23,8 @@ namespace ProceduralHubs.Multi
         private Color tint;
         public bool Available => ink != null;
 
-        private readonly Matrix4x4 anchor;
+        private Matrix4x4 anchor;
+        internal void Place(Matrix4x4 frame) { if(independent) anchor=frame; }
         private readonly bool independent;
         public Ghost(Transform root, Matrix4x4 anchor)
         {
@@ -253,18 +254,42 @@ namespace ProceduralHubs.Multi
         {
             faces.Clear();edges.Clear();pendingLive=pendingDraft=null;
             shift=Vector3.zero;tint=Color.cyan;
-            foreach(var item in tree.Parts)
+            foreach(var item in tree.Parts) AddShape(item.Shape,item.Yaw,item.X,item.Z);
+        }
+
+        // A plan with gaps has no connected KSP tree. Keep this visual only.
+        internal void WithGaps(StationPlan p)
+        {
+            Single(new Layout(p.Part(StationPlan.Hub)));
+            var spoke=new Layout(p.Part(StationPlan.Spoke));
+            var ring=new Layout(p.Part(StationPlan.Ring));
+            int span=p.Segments/p.Spokes;
+            var plain=span>1 ? new Layout(p.Part(StationPlan.Plain)) : null;
+            for(int i=0;i<p.Segments;i++)
             {
-                int f=faces.Count,e=edges.Count;
-                Shell(item.Shape);
-                for(int i=0;i<Layout.Slots;i++)
-                    if(item.Shape.Ports[i].Enabled && BodyMeshes.NeedsSeat(item.Shape,i))
-                        Seat(item.Shape,item.Shape.Ports[i]);
-                var q=Quaternion.AngleAxis((float)item.Yaw*Mathf.Rad2Deg,Vector3.up);
-                var pos=new Vector3((float)item.X,0,(float)item.Z);
-                for(int i=f;i<faces.Count;i++)faces[i]=pos+q*faces[i];
-                for(int i=e;i<edges.Count;i++)edges[i]=pos+q*edges[i];
+                double a=2*i*p.HalfAngle,x=Math.Sin(a),z=Math.Cos(a);
+                bool branch=i%span==0;
+                AddShape(branch ? ring : plain,a+Math.PI,x*p.Diameter*.0005,z*p.Diameter*.0005);
+                if(!branch) continue;
+                for(int j=0;j<p.Pieces;j++)
+                {
+                    double distance=p.SpokeCentreMm(j)*.001;
+                    AddShape(spoke,a,x*distance,z*distance);
+                }
             }
+        }
+
+        private void AddShape(Layout shape,double yaw,double x,double z)
+        {
+            int f=faces.Count,e=edges.Count;
+            Shell(shape);
+            for(int i=0;i<Layout.Slots;i++)
+                if(shape.Ports[i].Enabled && BodyMeshes.NeedsSeat(shape,i))
+                    Seat(shape,shape.Ports[i]);
+            var q=Quaternion.AngleAxis((float)yaw*Mathf.Rad2Deg,Vector3.up);
+            var pos=new Vector3((float)x,0,(float)z);
+            for(int i=f;i<faces.Count;i++)faces[i]=pos+q*faces[i];
+            for(int i=e;i<edges.Count;i++)edges[i]=pos+q*edges[i];
         }
 
         private void Render(Camera camera)

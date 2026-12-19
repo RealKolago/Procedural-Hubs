@@ -382,6 +382,49 @@ internal static class MultiTests
         }
     }
 
+    private static void PreviewCases()
+    {
+        var p=StationPlan.Default;
+        var faces=new List<UnityEngine.Vector3>();
+        var edges=new List<UnityEngine.Vector3>();
+        foreach(int pieces in new[]{1,2})
+        {
+            p.Pieces=pieces;
+            var tree=new StationTree(p);
+            int spokes=0;
+            foreach(var item in tree.Parts)
+                if(item.Shape.Spec.Tubes && !item.Shape.Curved) spokes++;
+            Check(spokes==6*pieces && tree.Parts.Count==13+spokes);
+            var shape=new Layout(p.Part(StationPlan.Spoke));
+            faces.Clear();
+            edges.Clear();
+            TubeMesh.Preview(shape,faces,edges);
+            Check(edges.Count>0 && faces.Count>0);
+            foreach(var v in edges)
+                Check(Math.Abs(Math.Abs(v.z)-p.Length*.0005)<.00001);
+        }
+
+        // Four longitudinal curves and the two real end contours only.
+        faces.Clear();
+        edges.Clear();
+        TubeMesh.Preview(new Layout(p.Part(StationPlan.Plain)),faces,edges);
+        Check(edges.Count==24*4*2+2*4*2);
+        p.Pieces=1;
+        p.Extra=97;
+        Check(p.Length==20778);
+        foreach(int mask in new[]{0,1,2,3,7})
+        {
+            p.Dock=mask;
+            p.Pieces=2;
+            double start=p.SpokeCentreMm(0)-p.Length*.5;
+            double end=p.SpokeCentreMm(1)+p.Length*.5;
+            double pair=2*StationPlan.Stack(p.Port);
+            Check(Math.Abs(start-p.Overall*.5-((mask&1)!=0 ? pair : 0))<1e-6);
+            Check(Math.Abs(p.Inner-end-p.Extra-((mask&2)!=0 ? pair : 0))<1e-6);
+        }
+        Console.WriteLine("PASS: piece counts, preview outlines and reserved gaps");
+    }
+
     private static void PlannerCases()
     {
         string message;
@@ -453,6 +496,7 @@ internal static class MultiTests
 
     public static void Main()
     {
+        PreviewCases();
         PlannerCases();
         StationCases();
         StationExportCases();
