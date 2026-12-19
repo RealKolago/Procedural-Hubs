@@ -25,10 +25,10 @@ namespace ProceduralHubs.Multi
         private static readonly int[] roleOrder={StationPlan.Ring,StationPlan.Plain,StationPlan.Spoke,StationPlan.Hub};
         private static readonly string[] roles={"Ring junction","Spoke","Station hub","Ring segment"};
         private static readonly string[] roleTips={
-            "Ring segment with an inward-facing spoke connection.",
-            "Radial connection between the hub and a ring junction.",
-            "Central hub with one radial port per spoke.",
-            "Ring segment without a spoke connection."
+            "Ring with spoke port.",
+            "Links hub and ring.",
+            "One port per spoke.",
+            "Ring without spoke port."
         };
         private static readonly string[] titles=PlannerRules.Names;
         private static readonly string[] planIds={"D","N","W","H","E","S","B","C","P","R","K","A"};
@@ -205,7 +205,7 @@ namespace ProceduralHubs.Multi
                 chartDirty=false;
             }
             // Let the window handle its own translation, clipping and UI scale once.
-            GUI.DrawTexture(new Rect(342,176,224,224),chartTexture);
+            GUI.DrawTexture(new Rect(ChartBounds.X,ChartBounds.Y,ChartBounds.Side,ChartBounds.Side),chartTexture);
         }
 
         private void ReleaseChart()

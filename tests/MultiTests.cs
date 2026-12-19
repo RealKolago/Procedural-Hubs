@@ -384,6 +384,20 @@ internal static class MultiTests
 
     private static void PreviewCases()
     {
+        // Empty VAB screenshot, top-left pixels at 1181 px height.
+        Check(ChartBounds.Contains(550,453,24,106,1.181f));
+        Check(!ChartBounds.Contains(330,453,24,106,1.181f));
+        foreach(float scale in new[]{.8f,1f,1.181f,1.8f})
+        {
+            float x=(200+342)*scale,y=(91+176)*scale,side=224*scale;
+            Check(ChartBounds.Contains(x,y,200,91,scale));
+            Check(ChartBounds.Contains(x+side-1,y+side-1,200,91,scale));
+            Check(!ChartBounds.Contains(x-1,y,200,91,scale));
+            Check(!ChartBounds.Contains(x,y-1,200,91,scale));
+            Check(!ChartBounds.Contains(766*scale,y,200,91,scale));
+            Check(!ChartBounds.Contains(x,491*scale,200,91,scale));
+        }
+
         var p=StationPlan.Default;
         var faces=new List<UnityEngine.Vector3>();
         var edges=new List<UnityEngine.Vector3>();

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyFileVersion("0.11.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.11.2.0")]
 [assembly: KSPAssembly("ProceduralHubsMulti", 0, 11)]
 
 namespace ProceduralHubs.Multi

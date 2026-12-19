@@ -2,9 +2,28 @@
 
 Experimental Windows KSP 1.12.5 part. [PH-01](prototype.md) remains available under its original part and module names. Use a disposable sandbox. No additional mod is required. **Start with a fresh craft. The current build accepts only PH-02 schema 13.**
 
+## Chart input 0.11.2
+
+**Source preview.** Windows build, offline suite and KSP 1.12.5 verification pending. Run `python tools/build.py "<KSP root>" --multi`. Preserve PluginData.
+
+The toolbar planner now samples mouse input once per frame over the small diagram. The window owns the drag and uses the same bounds and scale as the texture. A drag can continue outside until release. Focus loss, disabled preview, another workspace or a modal dialog cancels capture. Movement changes the ghost transform only. No temporary part, new camera, event subscription or mesh rebuild is needed. The tooltip box follows the text size. Performance and flight remain unmeasured.
+
+### T12-R2 regression
+
+1. Open a fresh empty VAB without ever placing a part. Hover over the chart centre and its corners. Look for **Chart active** in cyan. Move the window and repeat at another resolution. Outside the chart the hint returns to **3D via chart**.
+2. Left-drag to rotate and right-drag to pan. Check **Rotating preview** and **Panning preview** and verify visible motion. Release outside, move back and check that motion stops. Try losing focus mid-drag. Wheel both ways over the chart. Centre preview must restore the original framing.
+3. Compare history and dimensions before and after. The stock camera and empty craft must stay unchanged. Repeat with a placed part and in the SPH. Check that the shelf, history, hidden preview and Auto-Fix dialog suppress chart input and closing the window releases editor controls.
+4. Check that all four role hints fit on one line and longer editor hints remain readable.
+
 ## Planner controls 0.11.1
 
-**Source preview.** Build and in-game verification pending. Use the same Windows build command as 0.11.0.
+**Windows build and installation passed** with all C# checks, 9/9 Python tests and nine presets preserved. T12-R1 in KSP-Dev was partial.
+
+- R1.1 and R1.5 passed. The UI was legible, with a request for smaller role tips. Normal and Shift drags, step buttons and numeric edits worked.
+- R1.2 failed. In an empty VAB all three chart gestures had no effect. Centre preview worked after a part was added, the view moved and the part removed. Camera isolation and unchanged history during successful gestures remain unverified. The cause was not established.
+- R1.3 passed. The 12/6 plan showed one through four real pieces per spoke and 19, 25, 31 and 37 total parts respectively.
+- R1.4 passed. Reserve kept the full station visible, left a ring-side gap and blocked generation above zero. The gap closed at zero.
+- Independent preset naming and T14 drag grouping still need explicit retests.
 
 ### Findings from 0.11.0
 
