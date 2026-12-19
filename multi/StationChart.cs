@@ -2,6 +2,18 @@ using System;
 
 namespace ProceduralHubs.Multi
 {
+    // Window-local coordinates, shared by the texture and pointer hit test.
+    internal static class ChartBounds
+    {
+        internal const int X=342, Y=176, Side=224;
+
+        internal static bool Contains(float x,float y,float left,float top,float scale)
+        {
+            return x>=(left+X)*scale && x<(left+X+Side)*scale &&
+                   y>=(top+Y)*scale && y<(top+Y+Side)*scale;
+        }
+    }
+
     // One local image, with +Y up and segment zero centred on the first spoke.
     internal static class StationChart
     {

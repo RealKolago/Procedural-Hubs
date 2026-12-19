@@ -141,7 +141,6 @@ namespace ProceduralHubs.Multi
         {
             lostPointer=false;
             if(dragging) EndSlider();
-            if(viewDrag!=0 && GUIUtility.hotControl==viewDrag) GUIUtility.hotControl=0;
             viewDrag=0;
             Lock(false);
         }

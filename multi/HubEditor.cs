@@ -354,7 +354,8 @@ namespace ProceduralHubs.Multi
         private void OnDisable()
         {
             GameEvents.onEditorShipModified.Remove(ShipModified);
-            if((dragging && GUIUtility.hotControl==sliderId) || (viewDrag!=0 && GUIUtility.hotControl==viewDrag))
+            viewDrag=0;
+            if(dragging && GUIUtility.hotControl==sliderId)
                 GUIUtility.hotControl=0;
             Lock(false);
             ReleaseChart();
@@ -403,6 +404,7 @@ namespace ProceduralHubs.Multi
                 else if(fixes!=null) window.height=540;
                 else if(!shelf && exporting==null) window.height+=42;
                 float scale = Mathf.Min(Mathf.Min(Screen.height/Mathf.Max(1000f,window.height+24), Screen.width/(window.width+32)), 1.8f);
+                chartScale=scale;
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
                 if (!plannerMode && exporting==null && Event.current.type == EventType.Repaint) Marker(editor.editorCamera, scale);
                 window.x = Mathf.Clamp(window.x, 0, Screen.width/scale-window.width);
@@ -697,14 +699,19 @@ namespace ProceduralHubs.Multi
             GUI.enabled = true;
             if (tip != null)
             {
-                float mouse = Event.current.mousePosition.y;
-                float pos = mouse > window.height-76 ? mouse-65 : mouse+23;
-                var box = new Rect(8,pos,382,42);
+                var mouse=Event.current.mousePosition;
+                number.text=tip;
+                var label=GUI.skin.label;
+                float w=Mathf.Min(370,Mathf.Ceil(label.CalcSize(number).x)+2);
+                float h=Mathf.Ceil(label.CalcHeight(number,w));
+                float x=Mathf.Clamp(mouse.x-10,8,window.width-w-20);
+                float pos=mouse.y+h+32>window.height ? mouse.y-h-14 : mouse.y+21;
+                var box=new Rect(x,pos,w+12,h+6);
                 var color = GUI.color;
                 GUI.color = new Color(.05f,.08f,.1f,.98f);
                 GUI.DrawTexture(box,Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(15,pos+1,370,41),tip);
+                GUI.Label(new Rect(x+6,pos+3,w,h),number);
                 GUI.color = color;
             }
             GUI.DragWindow(new Rect(0,0,350,30));

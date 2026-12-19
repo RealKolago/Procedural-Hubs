@@ -26,48 +26,61 @@ namespace ProceduralHubs.Multi
         private float viewZoom=1;
         private int viewDrag;
 
-        // The chart is an input surface. Leave the stock camera and the ship alone.
+        private float chartScale;
+        private Vector2 lastPointer;
+        private bool chartHover;
+
         private void ViewControls()
         {
-            var area=new Rect(342,176,224,224);
-            int id=GUIUtility.GetControlID(FocusType.Passive,area);
-            var e=Event.current;
-            bool over=area.Contains(e.mousePosition);
-            var camera=EditorLogic.fetch.editorCamera;
-            GUI.Label(new Rect(10,731,580,26),"3D via chart   /   Left drag rotates   /   Right drag pans   /   Wheel zooms");
-            if(camera==null) return;
-            if(over && e.type==EventType.MouseDown && e.button<=1 && GUIUtility.hotControl==0)
+            var color=GUI.color;
+            if(chartHover || viewDrag!=0) GUI.color=Color.cyan;
+            string hint=viewDrag==1 ? "Rotating preview" : viewDrag==2 ? "Panning preview" :
+                chartHover ? "Chart active" : "3D via chart";
+            GUI.Label(new Rect(10,731,146,26),hint);
+            GUI.color=color;
+            GUI.Label(new Rect(158,731,440,26),"Left drag rotates   /   Right drag pans   /   Wheel zooms");
+        }
+
+        // Sample once per frame outside GUI.Window. Only the ghost frame moves.
+        private void Update()
+        {
+            chartHover=false;
+            if(!plannerMode || !station || !show || shelf || historyOpen || fixes!=null ||
+                exporting!=null || dragging || lostPointer || !Application.isFocused ||
+                chartScale<=0 || ghost==null || !ghost.Available || !HighLogic.LoadedSceneIsEditor ||
+                EditorLogic.fetch==null || EditorLogic.fetch.editorCamera==null)
             {
-                GUIUtility.hotControl=viewDrag=id;
-                e.Use();
-                return;
-            }
-            if(viewDrag!=0 && e.rawType==EventType.MouseUp)
-            {
-                if(GUIUtility.hotControl==viewDrag) GUIUtility.hotControl=0;
                 viewDrag=0;
-                e.Use();
                 return;
             }
-            if(over && e.type==EventType.ScrollWheel)
-                viewZoom=Mathf.Clamp(viewZoom*Mathf.Exp(-.08f*e.delta.y),.05f,15f);
-            else if(viewDrag!=0 && e.type==EventType.MouseDrag)
+            var raw=UnityEngine.Input.mousePosition;
+            var point=new Vector2(raw.x,Screen.height-raw.y);
+            chartHover=ChartBounds.Contains(point.x,point.y,window.x,window.y,chartScale);
+            if(viewDrag!=0 && !UnityEngine.Input.GetMouseButton(viewDrag-1)) viewDrag=0;
+            if(chartHover && viewDrag==0)
             {
-                var t=camera.transform;
-                if(e.button==0)
-                    viewRotation=Quaternion.AngleAxis(-e.delta.x,t.up)*
-                        Quaternion.AngleAxis(-e.delta.y,t.right)*viewRotation;
-                else
-                {
-                    float depth=Vector3.Dot(viewPoint-t.position,t.forward);
-                    float scale=2*depth*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f)/600;
-                    viewPoint+=(t.right*e.delta.x-t.up*e.delta.y)*scale;
-                }
+                if(UnityEngine.Input.GetMouseButtonDown(0)) viewDrag=1;
+                else if(UnityEngine.Input.GetMouseButtonDown(1)) viewDrag=2;
+                lastPointer=point;
             }
-            else return;
+            float wheel=chartHover ? UnityEngine.Input.mouseScrollDelta.y : 0;
+            var delta=point-lastPointer;
+            lastPointer=point;
+            if(wheel==0 && (viewDrag==0 || delta.sqrMagnitude==0)) return;
+            if(wheel!=0) viewZoom=Mathf.Clamp(viewZoom*Mathf.Exp(.16f*wheel),.05f,15f);
+            var camera=EditorLogic.fetch.editorCamera;
+            var t=camera.transform;
+            if(viewDrag==1)
+                viewRotation=Quaternion.AngleAxis(-delta.x*.6f,t.up)*
+                    Quaternion.AngleAxis(-delta.y*.6f,t.right)*viewRotation;
+            else if(viewDrag==2)
+            {
+                float depth=Vector3.Dot(viewPoint-t.position,t.forward);
+                float scale=2*depth*Mathf.Tan(camera.fieldOfView*Mathf.Deg2Rad*.5f)/Mathf.Max(1,camera.pixelHeight);
+                viewPoint+=(t.right*delta.x-t.up*delta.y)*scale;
+            }
             anchor=Matrix4x4.TRS(viewPoint,viewRotation,Vector3.one*viewZoom);
-            ghost?.Place(anchor);
-            e.Use();
+            ghost.Place(anchor);
         }
     }
 }
