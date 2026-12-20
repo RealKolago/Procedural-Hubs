@@ -1,4 +1,4 @@
-# PH-01 · Evidence and optional runtime probe
+# PH-01 · Evidence and measurement method
 
 [Build and manual tests](prototype.md) · [Performance plan](architecture/performance.md)
 
@@ -47,31 +47,14 @@ Both craft also contained a Mk1 cockpit and a small tank. The stock control used
 
 The observed difference was −0.43 FPS (−0.48%), smaller than the spread within either sequence. This comparison cannot isolate per-hub cost. Both sequences recorded one generation-zero collection per window and unchanged Unity reserved bytes within each sequence. Changes span the first through last snapshots including breaks. CPU and GPU timings and graphics driver bytes were unavailable. No leak conclusion follows from process-wide memory deltas.
 
-## Measure a stationary craft
+## Reproducing the historical measurements
 
-Build the optional instrument from the project root on Windows using the [prototype prerequisites](prototype.md).
+The optional PHDiagnostics 0.2 probe was built separately from both mod packages. The [archived build instructions and source](https://github.com/RealKolago/Procedural-Hubs/blob/da636f6ecf6f5ac88beae3992de3a7e6c8c4827b/docs/measurements.md#measure-a-stationary-craft) are available at the original public revision. Use that revision for the historical commands.
 
-```powershell
-py -3 tools/build.py "PATH_TO_KSP" --diagnostics
-py -3 -m unittest discover -s tests -p test_report.py -v
-py -3 tools/report.py "PATH_TO_KSP/KSP.log"
-```
-
-The last command reads one run's log after testing. If KSP.log is buffered, use Unity's Player.log instead. Inspect each session separately when a cancellation precedes a complete run. Copy the log before restarting KSP. An exit code of zero means complete measurement windows and consistent counters only. A log without probe data still yields a lifecycle summary and exits nonzero.
-
-1. With KSP closed, extract `out/PHDiagnostics.zip` at the game root. Only GameData/PHDiagnostics is added. Remove that folder with KSP closed to uninstall. The ordinary build excludes the probe.
-2. Start with PH-Test-02 in the VAB. Hold **left Ctrl + left Shift** and tap **F8**. In version 0.2 the upper-centre **PH: Test running** message stays visible through warm-up, sampling and both breaks. It shows the phase and total remaining time. Keep the game focused and the view and craft unchanged. One sequence takes about **230 seconds** (30 s warm-up, three 60 s samples, two 10 s gaps). Wait for **PH: Test complete | 3/3 runs recorded**. It stays for 15 seconds.
-3. Repeat with the craft stationary in flight. Start each sequence explicitly. The shortcut cancels an active sequence. Losing focus, changing part count or leaving the scene also cancels it. Discard runs with edits, camera movement, pauses or time warp even if the part count stayed constant.
-4. Repeat with the same probe and settings for a stock control, then fixed and generated variants. Record hardware, quality, resolution, camera and craft per the performance plan. An idle comparison alone cannot close milestone 1.
+Each stationary sequence uses a 30-second warm-up, three 60-second windows and two 10-second breaks. Compare the same camera, hardware, quality settings and part count. Discard sequences with focus loss, scene changes, edits, camera movement, pauses or time warp. Account for the probe's own overhead with a matched control.
 
 ## Reading the results
 
 Each [PHPerf] result contains wall-clock intervals between updates and, when supported, Unity CPU and GPU frame times. Fields are sample count / p50 / p95 / maximum in milliseconds. Percentiles use upper edges of 0.1 ms bins with overflow above 200 ms. Timing samples without a fresh completion stamp and nonpositive values are discarded. NA means unavailable. Unity timings may cover fewer frames than the wall clock and do not isolate main-thread or physics time.
 
 Before and after fields are managed memory estimates / Unity allocated / Unity reserved / graphics driver bytes, game-wide. They can overlap. Do not sum them or infer allocation rates from their difference. gc0 is the generation-zero collection count delta. The probe does not force collection. Per-hub allocation traces, edit latency, physics, GPU resource retention and leak attribution require separate profiling. The first editor sequence alone does not establish a performance baseline.
-
-## Ownership
-
-The 0.2 probe precomputes 230 countdown labels per scene. It updates one screen message at second boundaries and removes it on completion, cancellation or scene teardown. The KSP UI may introduce additional rendering or allocation costs. The countdown was tested offline. In-game verification is pending.
-
-One optional scene component checks the shortcut in editor and flight. It has no hub dependency, static craft references, event subscriptions, jobs or output files beyond ordinary log messages. Three bounded histograms total 6,006 integer bins plus one timing slot. Frame sampling runs only during a requested window. State belongs to the scene and is discarded on teardown. No per-frame logging or hub callbacks are added. Measure the instrument overhead with a matched control.

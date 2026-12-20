@@ -25,7 +25,7 @@ Follow [ADR-0001](docs/architecture/ADR-0001-standalone-architecture.md). The co
 
 ## Verification
 
-Run the checks supported by the changed files. For the prototype, follow the [build and test instructions](docs/prototype.md). There is no automated game test runner.
+Run the checks supported by the changed files. For the prototype, follow the [build and test instructions](docs/prototype.md). The public builds and tests must run independently of external in-game automation. Record native results separately from offline checks.
 
 1. For documentation, check relative links, images and agreement between the README, roadmap and design tables. Run `git diff --check` and `git diff --cached --check` as appropriate.
 2. For viewer edits, open `docs/design/viewer.html` offline. Check all 12 layouts in both styles, rotation, top view, the EVA rails and the empty opening of the opposed layout. Compare against `docs/design/layouts.svg`. Update affected illustrations.
