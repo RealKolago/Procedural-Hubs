@@ -34,7 +34,7 @@ def config():
                      [("Fixed", "false", fixed), ("Generated", "true", "// Side supplied by PHPrototype")])
 
 
-def build(ksp, diagnostics=False, multi=False):
+def build(ksp, multi=False):
     managed = ksp.resolve() / "KSP_x64_Data/Managed"
     out = ROOT / "out"
     out.mkdir(exist_ok=True)
@@ -63,21 +63,6 @@ def build(ksp, diagnostics=False, multi=False):
             archive.replace(out / archive.name)
             print(out / archive.name)
             return
-        if diagnostics:
-            dll = folder / "PHDiagnostics.dll"
-            compile_cs(managed, dll, sorted((ROOT / "diagnostics").glob("*.cs")), "library",
-                       ("UnityEngine.InputLegacyModule", "UnityEngine.ProfilerModule"))
-            checks = folder / "SamplingTests.exe"
-            compile_cs(managed, checks, [ROOT / "diagnostics/Sampling.cs",
-                                         ROOT / "tests/SamplingTests.cs"], "exe")
-            subprocess.run([str(checks)], check=True)
-            archive = folder / "PHDiagnostics.zip"
-            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
-                package.write(dll, "GameData/PHDiagnostics/Plugins/PHDiagnostics.dll")
-                package.write(ROOT / "LICENSE", "GameData/PHDiagnostics/LICENSE")
-            archive.replace(out / archive.name)
-            print(out / archive.name)
-            return
         dll = folder / "ProceduralHubs.dll"
         compile_cs(managed, dll, sorted((ROOT / "src").glob("*.cs")), "library")
         checks = folder / "LayoutTests.exe"
@@ -98,8 +83,6 @@ def build(ksp, diagnostics=False, multi=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("ksp", type=Path, help="Windows KSP 1.12.5 installation directory")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--multi", action="store_true", help="Build only the PH-02 experimental part")
-    mode.add_argument("--diagnostics", action="store_true", help="Build only the optional scene probe")
+    parser.add_argument("--multi", action="store_true", help="Build only the PH-02 experimental part")
     args = parser.parse_args()
-    build(args.ksp, args.diagnostics, args.multi)
+    build(args.ksp, args.multi)

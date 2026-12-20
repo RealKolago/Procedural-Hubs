@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Architecture](architecture/README.md) · [Performance tests](architecture/performance.md)
 
-**Experimental.** See [PH-Test-02 and the optional timing probe](measurements.md). Use a separate Windows KSP 1.12.5 installation and a disposable sandbox. Do not rely on these part names or save fields for long-lived craft.
+**Experimental.** See [PH-Test-02 and historical timing measurements](measurements.md). Use a separate Windows KSP 1.12.5 installation and a disposable sandbox. Do not rely on these part names or save fields for long-lived craft.
 
 ## Build and check
 

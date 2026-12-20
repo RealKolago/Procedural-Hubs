@@ -7,3 +7,11 @@ __pycache__/
 .vs/
 bin/
 obj/
+
+# Local KSP development sessions
+/LocalConfig/
+/Runs/
+/Evidence/
+/Backups/
+*.sfs
+/activation.json
