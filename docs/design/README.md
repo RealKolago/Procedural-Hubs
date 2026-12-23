@@ -11,6 +11,7 @@ The early concepts explored industrial frames, smooth shells, installed modules 
 - Mount optional grab rails around the cylindrical neck, behind the contact face. Keep the flange clear even when a neighboring module is fitted. Favor consistent hand clearance over proportional rail scaling. Hide rails on Pico-sized fittings by default.
 - Offer white, dark and bare-metal collars independently of the body material. Match texture scale and panel spacing to surrounding parts. Optional local materials depend on [permission and UV compatibility](../licensing/README.md).
 - Keep separate controls for body proportions, structural density, port extension and the blend at the root. A smooth profile must end at a flat circular mating plane.
+- The [docking port plan](docking-ports.md) describes how builders will choose a separate mount or an integrated port for each position and check which visiting ships can dock before generating a hub.
 
 ## Study 05 · Layouts
 
@@ -89,3 +90,6 @@ Generate the rim, evenly spaced spokes and central hub as one KSP part. The play
 Choose construction independently for rim, spokes and hub. For example, combine a windowed Organic Shell habitat rim, tubular spokes and an industrial hub. Support additional styles beyond the two in the viewer. Where the structure has room, allow a separate inner tube for utilities, crew transit or storage. Keep open trusses unobstructed by default.
 
 Expose attachment nodes for external modules, including axial connections on the hub and bridges on the rim. Internal spoke joints belong to the part geometry. Players choose how to connect wheels and what to build around them.
+
+
+Docking research has completed its offline PH-DOCK-001/002A stages. The [docking plan](docking-ports.md#offline-findings-and-remaining-native-gates) separates these findings from still-open native acceptance and keeps ordinary stock mounts available.
