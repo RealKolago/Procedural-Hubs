@@ -45,7 +45,7 @@ Use [focused checks](docs/architecture/performance.md#when-to-measure) between m
 - Follow [ADR-0001](docs/architecture/ADR-0001-standalone-architecture.md). After the standalone baseline, test permitted texture packs with and without Procedural Parts. Verify that a missing integration leaves saved attachments intact.
 
 - Once a working prototype exists, ask Nertea / Post-Kerbin Mining Corporation about local texture and endcap references. Record the scope of any permission before shipping patches.
-- Test a single integrated docking port before attempting several on one part. Retain ordinary attachment points for separate docking parts.
+- Follow the [per-port docking plan](docs/design/docking-ports.md). Keep mounts for separate stock parts and prove one integrated stock-compatible port before testing two independent visitors on one hub. Choose compatible counterparts before generation. Defer universal ports and optional mod profiles until the stock cases pass.
 - Defer shielded ports, moving hatches, retractable ladders and animated airlocks. A forward-facing axial shield is the first use case to evaluate.
 - Evaluate additional structural patterns, cargo, control and life-support integrations after the structural baseline is stable.
 
@@ -69,3 +69,8 @@ Ship loadable craft progressively with the features they demonstrate. Start with
 - Include thumbnails and short English and German build notes, with installation instructions that preserve existing saves.
 - Verify loading and attachment integrity on a clean installation before packaging each craft. Check ring closure separately. Reuse representative large builds as milestone performance fixtures.
 - Distribute craft as data with no example-specific runtime plugin. The 0.5 experimental package contains no example craft yet.
+
+
+### Docking evidence boundary
+
+PH-DOCK-001 and PH-DOCK-002A completed offline feasibility and static reference preparation. Integrated ports, independent multi-port docking, save/reload and SpaceY compatibility remain unverified in native KSP. Follow the [per-port plan](docs/design/docking-ports.md#offline-findings-and-remaining-native-gates): prove the one-port and two-port stock reference before runtime integration. Optional mod profiles remain lower priority than stock mounts and integrated stock targets.
